@@ -1,0 +1,17 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "paths": {
+      "@/*": [
+        "./*"
+      ]
+    }
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    ".expo/types/**/*.ts",
+    "expo-env.d.ts"
+, "constants/theme.js", "app/modal.jsx", "app/_layout.jsx", "hooks/use-color-scheme.js", "app/(tabs)/home.jsx", "app/(tabs)/_layout.jsx", "app/(tabs)/goals.jsx", "components/ui/collapsible.jsx", "components/ui/icon-symbol.ios.jsx", "components/ui/icon-symbol.jsx", "components/external-link.jsx", "components/haptic-tab.jsx", "components/hello-wave.jsx", "components/parallax-scroll-view.jsx", "components/themed-text.jsx", "components/themed-view.jsx", "hooks/use-color-scheme.web.js", "hooks/use-theme-color.js"  ]
+}
