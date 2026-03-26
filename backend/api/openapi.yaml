@@ -1,0 +1,154 @@
+openapi: 3.0.3
+info:
+    title: Test service
+    version: 1.0.0
+servers:
+    - url: /1.0
+tags:
+    - name: Users
+      description: Manage users
+paths:
+    /test:
+        get:
+            tags:
+                - Users
+            summary: test a get endpoint
+            operationId: getTest
+            responses:
+                200:
+                    $ref: '#/components/responses/TestSuccessResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+    /user:
+        put:
+            tags:
+                - Users
+            summary: Create a user
+            operationId: createUser
+            requestBody:
+                $ref: '#/components/requestBodies/UserRequestBody'
+            responses:
+                200:
+                    $ref: '#/components/responses/RequestStatusResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+        get:
+            tags:
+                - Users
+            summary: Get user data
+            operationId: getUser
+            responses:
+                200:
+                    $ref: '#/components/responses/UserSuccessResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+        patch:
+            tags:
+                - Users
+            summary: Update user data
+            operationId: editUser
+            requestBody:
+                $ref: '#/components/requestBodies/UserRequestBody'
+            responses:
+                200:
+                    $ref: '#/components/responses/RequestStatusResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+components:
+    parameters:
+        TestIdParam:
+            name: testId
+            in: path
+            description: ID of the test
+            required: true
+            schema:
+                type: integer
+        GroupIdParam:
+            name: groupId
+            in: path
+            description: ID of the group
+            required: true
+            schema:
+                type: integer
+    schemas:
+        APIError:
+            additionalProperties: false
+            required:
+                - code
+                - message
+            type: object
+            properties:
+                code:
+                    type: integer
+                    format: int32
+                message:
+                    type: string
+        Status:
+            type: object
+            required:
+                - status
+            properties:
+                status:
+                    type: string
+        Test:
+            type: object
+            additionalProperties: false
+            required:
+                - title
+            properties:
+                title:
+                    type: string
+        User:
+            type: object
+            additionalProperties: false
+            properties:
+                age:
+                    type: integer
+                height:
+                    type: number
+                    format: float
+                weight:
+                    type: number
+                    format: float
+                experienceAge:
+                    type: integer
+    requestBodies:
+        TestRequestBody:
+            description: Test request body
+            required: true
+            content:
+                application/json:
+                    schema:
+                        type: object
+        UserRequestBody:
+            description: User request body
+            required: true
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/User'
+    responses:
+        APIErrorResponse:
+            description: An error response
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/APIError'
+        RequestStatusResponse:
+            description: Status of the request
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Status'
+        TestSuccessResponse:
+            description: Successful test response
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Test'
+        UserSuccessResponse:
+            description: Successful user response
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/User'
