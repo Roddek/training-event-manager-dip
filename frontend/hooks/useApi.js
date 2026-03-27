@@ -36,13 +36,14 @@ export function doApiCall(method, uri, onSuccess, onFailure = false, data = unde
 }
 
 export function useApi(method, uri, postData = undefined, deps = []) {
+   
    const [data, setData] = useState(false)
    const [loading, setLoading] = useState(true)
    const [error, setError] = useState(false)
 
    const apiCallCallback = useCallback((apiPostData) => {
       setLoading(true)
-      doApiCall(method, uri, (responseData) => {
+      doApiCall(method, uri, (responseData) => {         
          setData(responseData)
          setError(false)
          setLoading(false)

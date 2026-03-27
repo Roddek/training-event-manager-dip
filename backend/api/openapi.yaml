@@ -8,18 +8,17 @@ tags:
     - name: Users
       description: Manage users
 paths:
-    /test:
+    /user:
         get:
             tags:
                 - Users
-            summary: test a get endpoint
-            operationId: getTest
+            summary: Get user data
+            operationId: getUser
             responses:
                 200:
-                    $ref: '#/components/responses/TestSuccessResponse'
+                    $ref: '#/components/responses/UserSuccessResponse'
                 default:
                     $ref: '#/components/responses/APIErrorResponse'
-    /user:
         put:
             tags:
                 - Users
@@ -30,16 +29,6 @@ paths:
             responses:
                 200:
                     $ref: '#/components/responses/RequestStatusResponse'
-                default:
-                    $ref: '#/components/responses/APIErrorResponse'
-        get:
-            tags:
-                - Users
-            summary: Get user data
-            operationId: getUser
-            responses:
-                200:
-                    $ref: '#/components/responses/UserSuccessResponse'
                 default:
                     $ref: '#/components/responses/APIErrorResponse'
         patch:
@@ -54,6 +43,106 @@ paths:
                     $ref: '#/components/responses/RequestStatusResponse'
                 default:
                     $ref: '#/components/responses/APIErrorResponse'
+    /tag:
+        get:
+            tags:
+                - Tags
+            summary: Get all tags
+            operationId: getTags
+            responses:
+                200:
+                    $ref: '#/components/responses/TagsSuccessResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+        post:
+            tags:
+                - Tags
+            summary: Add a tag
+            operationId: addTag
+            requestBody:
+                $ref: '#/components/requestBodies/TagRequestBody'
+            responses:
+                200:
+                    $ref: '#/components/responses/RequestStatusResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+    /tag/{tagId}:
+        patch:
+            tags:
+                - Tags
+            summary: Update a tag
+            operationId: editTag
+            parameters:
+                - $ref: '#/components/parameters/TagIdParam'
+            requestBody:
+                $ref: '#/components/requestBodies/TagRequestBody'
+            responses:
+                200:
+                    $ref: '#/components/responses/RequestStatusResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+        delete:
+            tags:
+                - Tags
+            summary: Delete a tag
+            operationId: deleteTag
+            parameters:
+                - $ref: '#/components/parameters/TagIdParam'
+            responses:
+                200:
+                    $ref: '#/components/responses/RequestStatusResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+    /event:
+        get:
+            tags:
+                - Events
+            summary: Get all events
+            operationId: getEvents
+            responses:
+                200:
+                    $ref: '#/components/responses/EventsSuccessResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+        post:
+            tags:
+                - Events
+            summary: Add an event
+            operationId: addEvent
+            requestBody:
+                $ref: '#/components/requestBodies/EventRequestBody'
+            responses:
+                200:
+                    $ref: '#/components/responses/RequestStatusResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+    /event/{eventId}:
+        patch:
+            tags:
+                - Events
+            summary: Update an event
+            operationId: editEvent
+            parameters:
+                - $ref: '#/components/parameters/EventIdParam'
+            requestBody:
+                $ref: '#/components/requestBodies/EventRequestBody'
+            responses:
+                200:
+                    $ref: '#/components/responses/RequestStatusResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+        delete:
+            tags:
+                - Events
+            summary: Delete an event
+            operationId: deleteEvent
+            parameters:
+                - $ref: '#/components/parameters/EventIdParam'
+            responses:
+                200:
+                    $ref: '#/components/responses/RequestStatusResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
 components:
     parameters:
         TestIdParam:
@@ -63,10 +152,17 @@ components:
             required: true
             schema:
                 type: integer
-        GroupIdParam:
-            name: groupId
+        TagIdParam:
+            name: tagId
             in: path
-            description: ID of the group
+            description: ID of the tag
+            required: true
+            schema:
+                type: integer
+        EventIdParam:
+            name: eventId
+            in: path
+            description: ID of the event
             required: true
             schema:
                 type: integer
@@ -112,6 +208,41 @@ components:
                     format: float
                 experienceAge:
                     type: integer
+        Tag:
+            type: object
+            additionalProperties: false
+            properties:
+                name:
+                    type: string
+                color:
+                    type: string
+        Tags:
+            type: array
+            items:
+                $ref: '#/components/schemas/Tag'
+        Event:
+            type: object
+            additionalProperties: false
+            properties:
+                name:
+                    type: string
+                date:
+                    type: string
+                isDone:
+                    type: boolean
+                tag:
+                    type: object
+                    properties:
+                        id:
+                            type: string
+                        name:
+                            type: string
+                        color:
+                            type: string
+        Events:
+            type: array
+            items:
+                $ref: '#/components/schemas/Event'
     requestBodies:
         TestRequestBody:
             description: Test request body
@@ -127,6 +258,20 @@ components:
                 application/json:
                     schema:
                         $ref: '#/components/schemas/User'
+        TagRequestBody:
+            description: Tag request body
+            required: true
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Tag'
+        EventRequestBody:
+            description: Event request body
+            required: true
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Event'
     responses:
         APIErrorResponse:
             description: An error response
@@ -140,15 +285,21 @@ components:
                 application/json:
                     schema:
                         $ref: '#/components/schemas/Status'
-        TestSuccessResponse:
-            description: Successful test response
-            content:
-                application/json:
-                    schema:
-                        $ref: '#/components/schemas/Test'
         UserSuccessResponse:
             description: Successful user response
             content:
                 application/json:
                     schema:
                         $ref: '#/components/schemas/User'
+        TagsSuccessResponse:
+            description: Successful tags response
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Tags'
+        EventsSuccessResponse:
+            description: Successful events response
+            content:
+                application/json:
+                    schema:
+                       $ref: '#/components/schemas/Events'

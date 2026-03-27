@@ -1,10 +1,10 @@
 const { Schema, model, models } = require('mongoose');
 
 const EventSchema = new Schema({
-    tagId: {
+    tag: {
         type: Schema.Types.ObjectId,
         ref: 'Tag',
-        required: true,
+        required: false,
     },
     name: {
         type: String,
@@ -16,6 +16,7 @@ const EventSchema = new Schema({
     },
     isDone: {
         type: Boolean,
+        required: true,
         default: false,
     },
 });

@@ -57,7 +57,6 @@ function getOpenApiParams(req) {
 function wrapOperation(operation) {
     return (req, res, next) => {
         const params = getOpenApiParams(req);
-        console.log(params);
         
         let user = null;
         if (typeof req.user !== 'undefined') {

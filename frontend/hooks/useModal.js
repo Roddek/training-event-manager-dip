@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 const styles = StyleSheet.create({
   centeredView: {
@@ -9,10 +9,12 @@ const styles = StyleSheet.create({
   },
   modalView: {
     margin: 20,
+    width: '90%',
+    maxWidth: 420,
     backgroundColor: 'white',
     borderRadius: 20,
     padding: 35,
-    alignItems: 'center',
+    alignItems: 'stretch',
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -24,6 +26,7 @@ const styles = StyleSheet.create({
   },
   button: {
     borderRadius: 20,
+    marginTop: 15,
     padding: 10,
     elevation: 2,
   },
@@ -41,25 +44,32 @@ const styles = StyleSheet.create({
   },
 });
 
-export function useModal(initialVisible = false) {
+export function useModal(initialVisible = false, onClose = () => {}) {
   const [showPopup, setShowPopup] = useState(initialVisible);
 
   const openModal = () => setShowPopup(true);
-  const closeModal = () => setShowPopup(false);
+  const closeModal = (componentOnClose) => {
+    if(componentOnClose){
+      componentOnClose();
+    }
+    setShowPopup(false);
+  };
 
-  const ModalComponent = ({ title, closeLabel, children }) => (
+  const ModalComponent = ({ title, closeLabel, children, onClose: modalOnClose }) => (
     <Modal
+      // makes the keyboard overlap the content
+      statusBarTranslucent={true}
       animationType="slide"
       transparent
       visible={showPopup}
       onRequestClose={() => {
-        closeModal();
+        closeModal(modalOnClose);
       }}>
       <View style={styles.centeredView}>
         <View style={styles.modalView}>
             <Text style={styles.modalText}>{title}</Text>
             {children}
-            <Pressable style={[styles.button, styles.buttonClose]} onPress={closeModal}>
+            <Pressable style={[styles.button, styles.buttonClose]} onPress={() => closeModal(modalOnClose)}>
                 <Text style={styles.textStyle}>{closeLabel}</Text>
             </Pressable>
         </View>

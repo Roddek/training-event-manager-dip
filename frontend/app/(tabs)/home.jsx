@@ -1,19 +1,25 @@
 import React, { useMemo, useState } from 'react';
-import { Dimensions, Pressable, StyleSheet, Text, TouchableOpacity, View, TextInput } from 'react-native';
+import { Dimensions, StyleSheet, Text, TouchableOpacity, View, TextInput } from 'react-native';
 import { Calendar } from 'react-native-calendars';
 import { BarChart } from 'react-native-chart-kit';
-
+import ColorPicker, { HueSlider, OpacitySlider, Panel1, PreviewText } from 'reanimated-color-picker';
+import DropdownSelect from '@/components/dropdown-select';
 import { useModal } from '@/hooks/useModal';
+import { AXIOS_METHODS, doApiCall, useApi } from '@/hooks/useApi';
+import { colorPickerStyle } from '@/components/colorPickerStyle';
+
+const DEFAULT_DAY_COLOR = '#ffffff';
+const HEX_COLOR_REGEX = /^#([0-9A-F]{3}|[0-9A-F]{6})$/i;
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#f6f6f6',
     paddingTop: 24,
     paddingHorizontal: 16,
   },
   calendar: {
-    paddingTop: 24,
+    paddingTop: 8,
     borderRadius: 16,
     overflow: 'hidden',
     backgroundColor: '#ffffff',
@@ -34,24 +40,21 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 2,
     gap: 2,
-    backgroundColor: '#ffdc91',
-  },
-  daySelected: {
-    backgroundColor: '#2563eb',
+    backgroundColor: DEFAULT_DAY_COLOR,
   },
   dayNumber: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#0051ff',
+    color: '#000000',
     lineHeight: 16,
   },
   dayLabel: {
-    fontSize: 10,
-    color: '#0055ff',
+    fontSize: 8,
+    color: '#000000',
     lineHeight: 11,
   },
   dayDisabled: {
-    color: '#e1cbcb',
+    color: '#9a9a9a',
   },
   daySelectedText: {
     color: '#ffffff',
@@ -70,32 +73,30 @@ const styles = StyleSheet.create({
   },
   chartSubtitle: {
     fontSize: 12,
-    color: '#64748b',
+    color: '#68717f',
     marginBottom: 8,
     paddingHorizontal: 4,
   },
   chart: {
     borderRadius: 14,
   },
-    button: {
-    marginTop: 12,
-    height: 44,
-    backgroundColor: '#2563eb',
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },  
   buttonText: {
     color: '#ffffff',
     fontSize: 15,
     fontWeight: '700',
   },
+  field: {
+    marginBottom: 14,
+    width: '100%',
+  },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    width: '100%',
   },
   input: {
+    flex: 1,
     height: 40,
     borderWidth: 1,
     borderColor: '#cbd5e1',
@@ -107,26 +108,49 @@ const styles = StyleSheet.create({
 });
 
 const toDateKey = (date) => date.toISOString().split('T')[0];
-const MOCK_EVENTS = ['Lower1', 'Upper1', 'Upper2', 'Wrestle', 'Static', 'Cardio'];
 
-const buildLabelsForCurrentMonth = () => {
-  const labels = {};
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = today.getMonth();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-  for (let day = 1; day <= daysInMonth; day += 1) {
-    const date = new Date(year, month, day);
-    const key = toDateKey(date);
-    labels[key] = MOCK_EVENTS[(day - 1) % MOCK_EVENTS.length];
+const normalizeHexColor = (value, fallback = DEFAULT_DAY_COLOR) => {
+  if (typeof value !== 'string') {
+    return fallback;
   }
 
-  return labels;
+  const trimmed = value.trim();
+  return HEX_COLOR_REGEX.test(trimmed) ? trimmed : fallback;
 };
 
-const buildEventFrequencyChartData = (dayLabels) => {
-  const counts = MOCK_EVENTS.reduce((acc, eventName) => {
+const getDayContainerStyle = (color) => [
+  styles.dayContainer,
+  { backgroundColor: normalizeHexColor(color) },
+];
+
+const buildDayMetaFromEvents = (events) => {
+  if (!Array.isArray(events)) {
+    return {};
+  }
+
+  return events.reduce((acc, event) => {
+    if (!event || !event.date) {
+      return acc;
+    }
+
+    const dateKey = event.date;
+    const label = event.name ?? '';
+    const color = event.tag?.color ?? DEFAULT_DAY_COLOR;
+
+    acc[dateKey] = { label, color };
+    return acc;
+  }, {});
+};
+
+const buildEventFrequencyChartData = (dayLabels, events) => {
+  if (!events) {
+    return {
+      labels: [],
+      datasets: [{ data: [] }],
+      legend: ['Sessions'],
+    };
+  }
+  const counts = events.reduce((acc, eventName) => {
     acc[eventName] = 0;
     return acc;
   }, {});
@@ -138,10 +162,10 @@ const buildEventFrequencyChartData = (dayLabels) => {
   });
 
   return {
-    labels: MOCK_EVENTS,
+    labels: events,
     datasets: [
       {
-        data: MOCK_EVENTS.map((eventName) => counts[eventName]),
+        data: events.map((eventName) => counts[eventName]),
       },
     ],
     legend: ['Sessions'],
@@ -149,51 +173,167 @@ const buildEventFrequencyChartData = (dayLabels) => {
 };
 
 export default function HomeScreen() {
-  const [selectedDate, setSelectedDate] = useState(toDateKey(new Date()));
-  const [tagName, setTagName] = useState('');
-  const { openModal, ModalComponent } = useModal();
-  const dayLabels = useMemo(() => buildLabelsForCurrentMonth(), []);
-  const chartData = useMemo(() => buildEventFrequencyChartData(dayLabels), [dayLabels]);
+  const [events, eventsLoading, eventsError, eventsApiCall] = useApi(AXIOS_METHODS.GET, '/event');
+  const [tags] = useApi(AXIOS_METHODS.GET, '/tag');
+  const [selectedEventLabel, setSelectedEventLabel] = useState(null);
+  const [selectedTagName, setSelectedTagName] = useState('');
+  const [tagColor, setTagColor] = useState(DEFAULT_DAY_COLOR);
+  const [selectedDate, setSelectedDate] = useState(null);
+  const [newEventName, setNewEventName] = useState('');
+  const { openModal: openTagModal, ModalComponent: TagModalComponent } = useModal();
+  const { openModal: openEventModal, ModalComponent: AddEventModalComponent } = useModal();
+  const [resultColor, setResultColor] = useState(DEFAULT_DAY_COLOR);
+
+  const onColorPick = (color) => {
+    const nextColor = normalizeHexColor(color.hex);
+    setResultColor(nextColor);
+    setTagColor(nextColor);
+  };
+
+  const onColorInputChange = (value) => {
+    setResultColor(value);
+    setTagColor(value);
+  };
+
+  const eventNames = useMemo(() => {
+    if (!Array.isArray(events)) {
+      return [];
+    }
+
+    return events.map((event) => event?.name).filter(Boolean);
+  }, [events]);
+  const tagNames = useMemo(() => {
+    if (!Array.isArray(tags)) {
+      return [];
+    }
+
+    return tags.map((tag) => tag?.name).filter(Boolean);
+  }, [tags]);
+  const dayMetaByDate = useMemo(() => buildDayMetaFromEvents(events), [events]);
+
+  const uniqueEventNamesForChart = useMemo(
+    () => [...new Set(eventNames)],
+    [eventNames]
+  );
+
+  const chartDayLabels = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(dayMetaByDate).map(([dateKey, meta]) => [dateKey, meta.label])
+      ),
+    [dayMetaByDate]
+  );
+
+  const chartData = useMemo(
+    () => buildEventFrequencyChartData(chartDayLabels, uniqueEventNamesForChart),
+    [chartDayLabels, uniqueEventNamesForChart]
+  );
 
   const chartWidth = Dimensions.get('window').width - 32;
+  const currentDate = toDateKey(new Date());
 
-  const openAddTagModal = () => {
-    openModal();
+  const setSelected = (eventLabel, dateKey) => {
+    setSelectedEventLabel(eventLabel);
+    setSelectedDate(dateKey);
+  };
+
+  const openInfoModal = (eventLabel, dateKey) => {
+    setSelected(eventLabel, dateKey);
+    openTagModal();
+  };
+
+  const openAddEventModal = (eventLabel, dateKey) => {
+    setSelected(eventLabel, dateKey);
+    openEventModal();
+  };
+
+  const saveEvent = () => {
+    doApiCall(AXIOS_METHODS.POST,
+      '/event',
+      () => {
+        eventsApiCall();
+      },
+      (errorMessage) => {
+        console.log(errorMessage);
+      },
+      {
+        name: newEventName,
+        date: selectedDate,
+        tag: {
+          name: selectedTagName,
+          color: tagColor,
+        },
+      }
+    );
   };
 
   return (
     <View style={styles.container}>
-      <ModalComponent title="Tags" closeLabel="Save">
-        <View style={styles.inputRow}>
-          <TextInput
-            style={styles.input}
-            onChangeText={(newValue) => setTagName(newValue)}
-            value={tagName}
-            placeholder="Tag name"
-          />
-        </View>
-      </ModalComponent>
-      <Pressable onPress={openAddTagModal} style={styles.button} >
-        <Text style={styles.buttonText}>Add Tag</Text>
-      </Pressable>
+      <TagModalComponent title={selectedEventLabel} closeLabel="Close">
+        <Text>
+          {selectedDate}
+          {'\n'}
+          {selectedTagName}
+          </Text>
+      </TagModalComponent>
+      <AddEventModalComponent title="Add Event" closeLabel="Save" onClose={saveEvent}>
+        <View style={styles.field}>
+            <View style={styles.inputRow}>
+              <TextInput
+                style={styles.input}
+                onChangeText={setNewEventName}
+                value={newEventName}
+                placeholder="Event Name"
+              />
+            </View>
+            <DropdownSelect initialItems={tagNames} placeholder="Select tag" onSelect={setSelectedTagName} />
+            <View style={styles.inputRow}>
+              <TextInput
+                style={styles.input}
+                onChangeText={onColorInputChange}
+                value={resultColor}
+                placeholder="Color"
+              />
+            </View>
+            <View style={colorPickerStyle.pickerContainer}>
+              <ColorPicker
+                value={resultColor}
+                sliderThickness={10}
+                thumbSize={24}
+                thumbShape="circle"
+                onCompleteJS={onColorPick}
+                style={colorPickerStyle.picker}
+                boundedThumb
+              >
+                <Panel1 style={colorPickerStyle.panelStyle} />
+                <HueSlider style={colorPickerStyle.sliderStyle} />
+                <OpacitySlider style={colorPickerStyle.sliderStyle} />
+
+                <PreviewText style={colorPickerStyle.previewTxt} />
+              </ColorPicker>
+            </View>
+          </View>
+      </AddEventModalComponent>
       <Calendar
-        current={selectedDate}
-        // onDayPress={({ dateString }) => setSelectedDate(dateString)}
+        current={currentDate}
         dayComponent={({ date, state }) => {
           if (!date) {
             return <View style={styles.emptyDay} />;
           }
 
           const dateKey = date.dateString;
-          const isSelected = dateKey === selectedDate;
+          const isSelected = dateKey === currentDate;
           const isDisabled = state === 'disabled';
-          const label = dayLabels[dateKey] ?? '—';
+          const dayMeta = dayMetaByDate[dateKey];
+          const label = dayMeta?.label ?? '—';
+          const cellColor = dayMeta?.color ?? DEFAULT_DAY_COLOR;
 
           return (
             <TouchableOpacity
-              onPress={() => setSelectedDate(dateKey)}
+              onPress={() => openInfoModal(label, dateKey)}
+              onLongPress={() => openAddEventModal(label, dateKey)}
               // activeOpacity={0.85}
-              style={[styles.dayContainer, isSelected && styles.daySelected]}>
+              style={getDayContainerStyle(cellColor)}>
               <Text style={[styles.dayNumber, isDisabled && styles.dayDisabled, isSelected && styles.daySelectedText]}>
                 {date.day}
               </Text>
@@ -221,8 +361,8 @@ export default function HomeScreen() {
           verticalLabelRotation={40}
           chartConfig={{
             decimalPlaces: 0,
-            backgroundGradientFrom: '#1e3a8a',
-            backgroundGradientTo: '#2563eb',
+            backgroundGradientFrom: '#6783d1',
+            backgroundGradientTo: '#1d57d3',
             color: (opacity = 1) => `rgba(255, 255, 255, ${opacity})`,
             labelColor: (opacity = 1) => `rgba(226, 232, 240, ${opacity})`,
             propsForBackgroundLines: {

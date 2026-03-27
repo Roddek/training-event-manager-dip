@@ -3,18 +3,43 @@ const CreateUser = require('../api/user/CreateUser');
 const GetUser = require('../api/user/GetUser');
 const EditUser = require('../api/user/EditUser');
 
+const AddTag = require('../api/tags/AddTag');
+const GetTags = require('../api/tags/GetTags');
+const EditTag = require('../api/tags/EditTag');
+const DeleteTag = require('../api/tags/DeleteTag');
+
+const GetEvents = require('../api/events/GetEvents');
+const DeleteEvent = require('../api/events/DeleteEvent');
+const AddEvent = require('../api/events/AddEvent');
+const EditEvent = require('../api/events/EditEvent');
 
 function configureOperations({ models, services }) {
     const getTest = GetTest({ models, services });
     const createUser = CreateUser({ models, services });
     const getUser = GetUser({ models, services });
     const editUser = EditUser({ models, services });
+    const addTag = AddTag({ models, services });
+    const getTags = GetTags({ models, services });
+    const editTag = EditTag({ models, services });
+    const deleteTag = DeleteTag({ models, services });
+    const getEvents = GetEvents({ models, services });
+    const deleteEvent = DeleteEvent({ models, services });
+    const addEvent = AddEvent({ models, services });
+    const editEvent = EditEvent({ models, services });
 
     return {
         getTest,
         createUser,
         getUser,
         editUser,
+        addTag,
+        getTags,
+        editTag,
+        deleteTag,
+        getEvents,
+        deleteEvent,
+        addEvent,
+        editEvent,
     };
 }
 
