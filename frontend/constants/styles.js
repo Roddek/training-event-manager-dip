@@ -22,9 +22,11 @@ const homeScreenStyles = StyleSheet.create({
     flex: 1,
     backgroundColor: palette.screen,
     paddingTop: 40,
+    paddingBottom: 16,
     paddingHorizontal: 16,
   },
   chartCard: {
+    flex: 1,
     backgroundColor: palette.card,
     borderRadius: 20,
     overflow: 'hidden',
@@ -33,9 +35,16 @@ const homeScreenStyles = StyleSheet.create({
     shadowOpacity: 0.08,
     shadowRadius: 18,
     elevation: 5,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emptyChartContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   chart: {
-    marginLeft: -24,
+    marginLeft: '-15%',
   },
   emptyText: {
     textAlign: 'center',
@@ -59,19 +68,16 @@ const calendarStyles = StyleSheet.create({
   },
   emptyDay: {
     width: 42,
-    height: 52,
+    height: 50,
     marginVertical: 4,
   },
   dayContainer: {
     width: 42,
-    height: 52,
+    height: 50,
     marginVertical: 4,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 6,
-    paddingHorizontal: 2,
-    gap: 2,
     backgroundColor: DEFAULT_DAY_COLOR,
   },
   currentDayContainer: {
@@ -86,11 +92,15 @@ const calendarStyles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.black,
     lineHeight: 16,
+    textAlign: 'center',
+    width: '100%',
   },
   dayLabel: {
     fontSize: 8,
     color: Colors.black,
     lineHeight: 11,
+    textAlign: 'center',
+    width: '100%',
   },
   dayDisabled: {
     color: Colors.grayDisabled,

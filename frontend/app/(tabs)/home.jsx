@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useRef } from 'react';
 import { Dimensions, Text, TouchableOpacity, View, TextInput } from 'react-native';
+import Animated, { LinearTransition, SlideInRight, SlideInLeft, SlideOutLeft, SlideOutRight } from 'react-native-reanimated';
 import { Calendar } from 'react-native-calendars';
 import { BarChart } from 'react-native-chart-kit';
 import ColorPicker, { HueSlider, OpacitySlider, Panel1, PreviewText } from 'reanimated-color-picker';
@@ -96,6 +97,10 @@ export default function HomeScreen() {
   const currentDate = toDateKey(new Date());
   const presentedMonth = selectedDate?.slice(0, 7) ?? currentDate.slice(0, 7);
   const chartWidth = Dimensions.get('window').width - 8;
+  const [chartHeight, setChartHeight] = useState(180);
+  const [slideDirection, setSlideDirection] = useState('next');
+  const currentMonthRef = useRef(presentedMonth);
+  const slideDirectionRef = useRef('next');
 
   const onColorPick = (color) => {
     const nextColor = normalizeHexColor(color.hex, DEFAULT_DAY_COLOR);
@@ -192,6 +197,11 @@ export default function HomeScreen() {
     );
   }; 
 
+  const onChartCardLayout = (event) => {
+    const { height } = event.nativeEvent.layout;
+    setChartHeight(height);
+  };
+
   return (
     <View style={styles.home.container}>
       <TagModalComponent title={selectedEventLabel} closeLabel="Close">
@@ -239,57 +249,90 @@ export default function HomeScreen() {
             </View>
           </View>
       </AddEventModalComponent>
-      <Calendar
-        current={currentDate}
-        onMonthChange={(month) => {
-          setSelectedDate(`${month.year}-${String(month.month).padStart(2, '0')}-01`);
-        }}
-        dayComponent={({ date, state }) => {
-          if (!date) {
-            return <View style={styles.calendar.emptyDay} />;
-          }
+      <Animated.View style={styles.calendar.container} layout={LinearTransition}>
+        <Calendar
+          enableSwipeMonths={true}
+          current={currentDate}
+          firstDay={1}
+          onMonthChange={(month) => {          
+            const nextMonthStr = `${month.year}-${String(month.month).padStart(2, '0')}-01`;
+            
+            if (nextMonthStr > presentedMonth) {
+              setSlideDirection('next');
+            } else {
+              setSlideDirection('prev');
+            }
+            
+            setSelectedDate(nextMonthStr);
+          }}
+          dayComponent={({ date, state }) => {
+            if (!date) {
+              return <View style={styles.calendar.emptyDay} />;
+            }
 
-          const dateKey = date.dateString;
-          const isCurrentDate = dateKey === currentDate;
-          const isDisabled = state === 'disabled';
-          const dayMeta = dayMetaByDate[dateKey];
-          const label = dayMeta?.label ?? '—';
-          const cellColor = dayMeta?.color ?? DEFAULT_DAY_COLOR;
+            const dateKey = date.dateString;
+            const isCurrentDate = dateKey === currentDate;
+            const isDisabled = state === 'disabled';
+            const dayMeta = dayMetaByDate[dateKey];
+            const label = dayMeta?.label ?? '—';
+            const cellColor = dayMeta?.color ?? DEFAULT_DAY_COLOR;
 
-          return (
-            <TouchableOpacity
-              onPress={() => openInfoModal(label, dateKey)}
-              onLongPress={() => openAddEventModal(label, dateKey)}
-              // activeOpacity={0.85}
-              style={getDayContainerStyle(cellColor, isCurrentDate)}>
-              <Text style={[styles.calendar.dayNumber, isDisabled && styles.calendar.dayDisabled, isCurrentDate && styles.calendar.currentDayText]}>
-                {date.day}
-              </Text>
-              <Text
-                // numberOfLines={1}
-                style={[styles.calendar.dayLabel, isDisabled && styles.calendar.dayDisabled, isCurrentDate && styles.calendar.currentDayText]}>
-                {label}
-              </Text>
-            </TouchableOpacity>
-          );
-        }}
-        style={styles.calendar.container}
-      />
+            const renderDayContent = () => (
+              <TouchableOpacity
+                onPress={() => openInfoModal(label, dateKey)}
+                onLongPress={() => openAddEventModal(label, dateKey)}
+                style={getDayContainerStyle(cellColor, isCurrentDate)}>
+                <Text style={[styles.calendar.dayNumber, isDisabled && styles.calendar.dayDisabled, isCurrentDate && styles.calendar.currentDayText]}>
+                  {date.day}
+                </Text>
+                <Text
+                  style={[styles.calendar.dayLabel, isDisabled && styles.calendar.dayDisabled, isCurrentDate && styles.calendar.currentDayText]}>
+                  {label}
+                </Text>
+              </TouchableOpacity>
+            );
 
-      <View style={styles.home.chartCard}>
+            if (slideDirection === 'next') {
+              return (
+                <Animated.View 
+                  key={`next-${dateKey}`} 
+                  entering={SlideInRight.duration(300)} 
+                  exiting={SlideOutLeft.duration(300)}
+                >
+                  {renderDayContent()}
+                </Animated.View>
+              );
+            }
+
+            return (
+              <Animated.View 
+                key={`prev-${dateKey}`} 
+                entering={SlideInLeft.duration(300)} 
+                exiting={SlideOutRight.duration(300)}
+              >
+                {renderDayContent()}
+              </Animated.View>
+            );
+          }}
+        />
+      </Animated.View>
+
+      <Animated.View style={styles.home.chartCard} onLayout={onChartCardLayout} layout={LinearTransition}>
         {uniqueEventNamesForChart.length === 0 ? (
-          <Text style={styles.home.emptyText}>
-            No events for this month
-          </Text>
+          <View style={styles.emptyChartContainer}>
+            <Text style={styles.home.emptyText}>
+              No events for this month
+            </Text>
+        </View>
         ) : (
           <BarChart
             data={chartData}
             width={chartWidth}
-            height={250}
+            height={chartHeight}
             fromZero
             yAxisSuffix=""
-            showValuesOnTopOfBars
-            withInnerLines={false}
+            showValuesOnTopOfBars={false}
+            withInnerLines
             withHorizontalLabels
             chartConfig={{
               decimalPlaces: 0,
@@ -297,6 +340,10 @@ export default function HomeScreen() {
               backgroundGradientTo: Colors.white,
               color: (opacity = 1) => `rgba(0, 0, 0, ${opacity})`,
               labelColor: (opacity = 1) => `rgba(0, 0, 0, ${opacity})`,
+              propsForBackgroundLines: {
+                stroke: 'rgba(191, 219, 254, 0.25)',
+                strokeDasharray: '',
+              },
               propsForLabels: {
                 fontSize: 8,
               },
@@ -305,7 +352,7 @@ export default function HomeScreen() {
             style={styles.home.chart}
           />
         )}
-      </View>
+      </Animated.View>
     </View>
   );
 }
