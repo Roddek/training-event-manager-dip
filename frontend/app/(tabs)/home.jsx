@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Dimensions, StyleSheet, Text, TouchableOpacity, View, TextInput } from 'react-native';
+import { Dimensions, Text, TouchableOpacity, View, TextInput } from 'react-native';
 import { Calendar } from 'react-native-calendars';
 import { BarChart } from 'react-native-chart-kit';
 import ColorPicker, { HueSlider, OpacitySlider, Panel1, PreviewText } from 'reanimated-color-picker';
@@ -7,120 +7,25 @@ import DropdownSelect from '@/components/dropdown-select';
 import { useModal } from '@/hooks/useModal';
 import { AXIOS_METHODS, doApiCall, useApi } from '@/hooks/useApi';
 import { colorPickerStyle } from '@/components/colorPickerStyle';
-
-const DEFAULT_DAY_COLOR = '#ffffff';
-const HEX_COLOR_REGEX = /^#([0-9A-F]{3}|[0-9A-F]{6})$/i;
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f6f6f6',
-    paddingTop: 24,
-    paddingHorizontal: 16,
-  },
-  calendar: {
-    paddingTop: 8,
-    borderRadius: 16,
-    overflow: 'hidden',
-    backgroundColor: '#ffffff',
-    marginBottom: 16,
-  },
-  emptyDay: {
-    width: 42,
-    height: 52,
-    marginVertical: 4,
-  },
-  dayContainer: {
-    width: 42,
-    height: 52,
-    marginVertical: 4,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 6,
-    paddingHorizontal: 2,
-    gap: 2,
-    backgroundColor: DEFAULT_DAY_COLOR,
-  },
-  dayNumber: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#000000',
-    lineHeight: 16,
-  },
-  dayLabel: {
-    fontSize: 8,
-    color: '#000000',
-    lineHeight: 11,
-  },
-  dayDisabled: {
-    color: '#9a9a9a',
-  },
-  daySelectedText: {
-    color: '#ffffff',
-  },
-  chartCard: {
-    borderRadius: 18,
-    backgroundColor: '#ffffff',
-    elevation: 4,
-  },
-  chartTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#0f172a',
-    marginBottom: 2,
-    paddingHorizontal: 4,
-  },
-  chartSubtitle: {
-    fontSize: 12,
-    color: '#68717f',
-    marginBottom: 8,
-    paddingHorizontal: 4,
-  },
-  chart: {
-    borderRadius: 14,
-  },
-  buttonText: {
-    color: '#ffffff',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  field: {
-    marginBottom: 14,
-    width: '100%',
-  },
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    width: '100%',
-  },
-  input: {
-    flex: 1,
-    height: 40,
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    backgroundColor: '#ffffff',
-    color: '#0f172a',
-  },
-});
+import { Colors } from '@/constants/theme';
+import styles, { DEFAULT_DAY_COLOR } from '@/constants/styles';
+import { HEX_COLOR_REGEX } from '@/constants/constants';
 
 const toDateKey = (date) => date.toISOString().split('T')[0];
 
-const normalizeHexColor = (value, fallback = DEFAULT_DAY_COLOR) => {
+const normalizeHexColor = (value, fallback) => {
   if (typeof value !== 'string') {
-    return fallback;
+    return DEFAULT_DAY_COLOR;
   }
 
   const trimmed = value.trim();
-  return HEX_COLOR_REGEX.test(trimmed) ? trimmed : fallback;
+  return HEX_COLOR_REGEX.test(trimmed) ? trimmed : DEFAULT_DAY_COLOR;
 };
 
-const getDayContainerStyle = (color) => [
-  styles.dayContainer,
+const getDayContainerStyle = (color, isCurrentDate) => [
+  styles.calendar.dayContainer,
   { backgroundColor: normalizeHexColor(color) },
+  isCurrentDate && styles.calendar.currentDayContainer,
 ];
 
 const buildDayMetaFromEvents = (events) => {
@@ -142,7 +47,7 @@ const buildDayMetaFromEvents = (events) => {
   }, {});
 };
 
-const buildEventFrequencyChartData = (dayLabels, events) => {
+const buildEventFrequencyChartData = (dayLabels, events, presentedMonthInCalendar) => {  
   if (!events) {
     return {
       labels: [],
@@ -150,12 +55,17 @@ const buildEventFrequencyChartData = (dayLabels, events) => {
       legend: ['Sessions'],
     };
   }
+
+  const monthFilteredLabels = Object.entries(dayLabels ?? {}).filter(([dateKey]) => {
+    return dateKey.slice(0, 7) === presentedMonthInCalendar;
+  });
+
   const counts = events.reduce((acc, eventName) => {
     acc[eventName] = 0;
     return acc;
   }, {});
 
-  Object.values(dayLabels).forEach((eventName) => {
+  monthFilteredLabels.forEach(([, eventName]) => {
     if (counts[eventName] !== undefined) {
       counts[eventName] += 1;
     }
@@ -173,7 +83,7 @@ const buildEventFrequencyChartData = (dayLabels, events) => {
 };
 
 export default function HomeScreen() {
-  const [events, eventsLoading, eventsError, eventsApiCall] = useApi(AXIOS_METHODS.GET, '/event');
+  const [events, eventsApiCall] = useApi(AXIOS_METHODS.GET, '/event');
   const [tags] = useApi(AXIOS_METHODS.GET, '/tag');
   const [selectedEventLabel, setSelectedEventLabel] = useState(null);
   const [selectedTagName, setSelectedTagName] = useState('');
@@ -183,9 +93,12 @@ export default function HomeScreen() {
   const { openModal: openTagModal, ModalComponent: TagModalComponent } = useModal();
   const { openModal: openEventModal, ModalComponent: AddEventModalComponent } = useModal();
   const [resultColor, setResultColor] = useState(DEFAULT_DAY_COLOR);
+  const currentDate = toDateKey(new Date());
+  const presentedMonth = selectedDate?.slice(0, 7) ?? currentDate.slice(0, 7);
+  const chartWidth = Dimensions.get('window').width - 8;
 
   const onColorPick = (color) => {
-    const nextColor = normalizeHexColor(color.hex);
+    const nextColor = normalizeHexColor(color.hex, DEFAULT_DAY_COLOR);
     setResultColor(nextColor);
     setTagColor(nextColor);
   };
@@ -211,9 +124,24 @@ export default function HomeScreen() {
   }, [tags]);
   const dayMetaByDate = useMemo(() => buildDayMetaFromEvents(events), [events]);
 
+  // get unique event names for chart labels for the presented month in calendar
   const uniqueEventNamesForChart = useMemo(
-    () => [...new Set(eventNames)],
-    [eventNames]
+    () => {
+      const monthFilteredLabels = Object.entries(dayMetaByDate).filter(([dateKey]) => {
+        return dateKey.slice(0, 7) === presentedMonth;
+      });
+
+      const uniqueNames = new Set();
+      monthFilteredLabels.forEach(([, dayMeta]) => {
+        const eventName = dayMeta?.label;
+        if (eventName) {
+          uniqueNames.add(eventName);
+        }
+      });
+
+      return Array.from(uniqueNames);
+    },
+    [dayMetaByDate, presentedMonth]
   );
 
   const chartDayLabels = useMemo(
@@ -225,12 +153,9 @@ export default function HomeScreen() {
   );
 
   const chartData = useMemo(
-    () => buildEventFrequencyChartData(chartDayLabels, uniqueEventNamesForChart),
-    [chartDayLabels, uniqueEventNamesForChart]
+    () => buildEventFrequencyChartData(chartDayLabels, uniqueEventNamesForChart, presentedMonth),
+    [chartDayLabels, uniqueEventNamesForChart, presentedMonth]
   );
-
-  const chartWidth = Dimensions.get('window').width - 32;
-  const currentDate = toDateKey(new Date());
 
   const setSelected = (eventLabel, dateKey) => {
     setSelectedEventLabel(eventLabel);
@@ -265,10 +190,10 @@ export default function HomeScreen() {
         },
       }
     );
-  };
+  }; 
 
   return (
-    <View style={styles.container}>
+    <View style={styles.home.container}>
       <TagModalComponent title={selectedEventLabel} closeLabel="Close">
         <Text>
           {selectedDate}
@@ -277,19 +202,19 @@ export default function HomeScreen() {
           </Text>
       </TagModalComponent>
       <AddEventModalComponent title="Add Event" closeLabel="Save" onClose={saveEvent}>
-        <View style={styles.field}>
-            <View style={styles.inputRow}>
+        <View style={styles.form.field}>
+            <View style={styles.form.inputRow}>
               <TextInput
-                style={styles.input}
+                style={styles.form.input}
                 onChangeText={setNewEventName}
                 value={newEventName}
                 placeholder="Event Name"
               />
             </View>
             <DropdownSelect initialItems={tagNames} placeholder="Select tag" onSelect={setSelectedTagName} />
-            <View style={styles.inputRow}>
+            <View style={styles.form.inputRow}>
               <TextInput
-                style={styles.input}
+                style={styles.form.input}
                 onChangeText={onColorInputChange}
                 value={resultColor}
                 placeholder="Color"
@@ -316,13 +241,16 @@ export default function HomeScreen() {
       </AddEventModalComponent>
       <Calendar
         current={currentDate}
+        onMonthChange={(month) => {
+          setSelectedDate(`${month.year}-${String(month.month).padStart(2, '0')}-01`);
+        }}
         dayComponent={({ date, state }) => {
           if (!date) {
-            return <View style={styles.emptyDay} />;
+            return <View style={styles.calendar.emptyDay} />;
           }
 
           const dateKey = date.dateString;
-          const isSelected = dateKey === currentDate;
+          const isCurrentDate = dateKey === currentDate;
           const isDisabled = state === 'disabled';
           const dayMeta = dayMetaByDate[dateKey];
           const label = dayMeta?.label ?? '—';
@@ -333,49 +261,50 @@ export default function HomeScreen() {
               onPress={() => openInfoModal(label, dateKey)}
               onLongPress={() => openAddEventModal(label, dateKey)}
               // activeOpacity={0.85}
-              style={getDayContainerStyle(cellColor)}>
-              <Text style={[styles.dayNumber, isDisabled && styles.dayDisabled, isSelected && styles.daySelectedText]}>
+              style={getDayContainerStyle(cellColor, isCurrentDate)}>
+              <Text style={[styles.calendar.dayNumber, isDisabled && styles.calendar.dayDisabled, isCurrentDate && styles.calendar.currentDayText]}>
                 {date.day}
               </Text>
               <Text
                 // numberOfLines={1}
-                style={[styles.dayLabel, isDisabled && styles.dayDisabled, isSelected && styles.daySelectedText]}>
+                style={[styles.calendar.dayLabel, isDisabled && styles.calendar.dayDisabled, isCurrentDate && styles.calendar.currentDayText]}>
                 {label}
               </Text>
             </TouchableOpacity>
           );
         }}
-        style={styles.calendar}
+        style={styles.calendar.container}
       />
 
-      <View style={styles.chartCard}>
-        <BarChart
-          data={chartData}
-          width={chartWidth}
-          height={250}
-          fromZero
-          yAxisSuffix=""
-          showValuesOnTopOfBars
-          withInnerLines
-          withHorizontalLabels
-          verticalLabelRotation={40}
-          chartConfig={{
-            decimalPlaces: 0,
-            backgroundGradientFrom: '#6783d1',
-            backgroundGradientTo: '#1d57d3',
-            color: (opacity = 1) => `rgba(255, 255, 255, ${opacity})`,
-            labelColor: (opacity = 1) => `rgba(226, 232, 240, ${opacity})`,
-            propsForBackgroundLines: {
-              stroke: 'rgba(191, 219, 254, 0.25)',
-              strokeDasharray: '',
-            },
-            propsForLabels: {
-              fontSize: 11,
-            },
-            barPercentage: 0.65,
-          }}
-          style={styles.chart}
-        />
+      <View style={styles.home.chartCard}>
+        {uniqueEventNamesForChart.length === 0 ? (
+          <Text style={styles.home.emptyText}>
+            No events for this month
+          </Text>
+        ) : (
+          <BarChart
+            data={chartData}
+            width={chartWidth}
+            height={250}
+            fromZero
+            yAxisSuffix=""
+            showValuesOnTopOfBars
+            withInnerLines={false}
+            withHorizontalLabels
+            chartConfig={{
+              decimalPlaces: 0,
+              backgroundGradientFrom: Colors.white,
+              backgroundGradientTo: Colors.white,
+              color: (opacity = 1) => `rgba(0, 0, 0, ${opacity})`,
+              labelColor: (opacity = 1) => `rgba(0, 0, 0, ${opacity})`,
+              propsForLabels: {
+                fontSize: 8,
+              },
+              barPercentage: 0.65,
+            }}
+            style={styles.home.chart}
+          />
+        )}
       </View>
     </View>
   );

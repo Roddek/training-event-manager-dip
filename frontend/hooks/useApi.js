@@ -1,7 +1,7 @@
 import axios from "axios";
 import { useCallback, useEffect, useState } from "react";
 
-const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL
+const BASE_URL = 'http://192.168.1.5:4000/1.0'
 export const AXIOS_METHODS = {
    'GET': 'GET',
    'POST': 'POST',
