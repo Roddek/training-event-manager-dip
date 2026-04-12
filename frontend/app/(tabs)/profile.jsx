@@ -3,7 +3,8 @@ import { doApiCall, useApi } from '../../hooks/useApi';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEffect, useState } from 'react';
 import { METRIC_IMPERIAL_HEIGHT_CONVERSION, METRIC_IMPERIAL_WEIGHT_CONVERSION } from '../../constants/constants';
-import styles, { palette } from '@/constants/styles';
+import styles from '@/constants/styles';
+import { Colors } from '@/constants/theme';
 
 export default function ProfileScreen() {
   const [age, setAge] = useState(0);
@@ -71,9 +72,9 @@ export default function ProfileScreen() {
           <View style={styles.profile.metricRow}>
             <Text style={styles.profile.metricText}>{isMetric ? 'Metric Units' : 'Imperial Units'}</Text>
             <Switch
-              trackColor={{ false: palette.switchTrackOff, true: palette.switchTrackOn }}
-              thumbColor={isMetric ? palette.buttonPrimary : palette.metricRowBg}
-              ios_backgroundColor={palette.switchTrackOff}
+              trackColor={{ false: Colors.switchTrackOff, true: Colors.switchTrackOn }}
+              thumbColor={isMetric ? Colors.buttonPrimary : Colors.metricRowBg}
+              ios_backgroundColor={Colors.switchTrackOff}
               onValueChange={onIsMetricChange}
               value={isMetric}
             />

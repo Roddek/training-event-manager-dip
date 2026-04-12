@@ -1,36 +1,20 @@
 import { StyleSheet } from 'react-native';
 import { Colors } from '@/constants/theme';
 
-export const DEFAULT_DAY_COLOR = Colors.white;
-
-export const palette = {
-  screen: '#eef2ff',
-  card: '#ffffff',
-  title: '#0f172a',
-  subtitle: '#475569',
-  muted: '#334155',
-  metricRowBg: '#f8fafc',
-  unitBadgeBg: '#e2e8f0',
-  buttonPrimary: '#2563eb',
-  switchTrackOff: '#94a3b8',
-  switchTrackOn: '#60a5fa',
-  cardShadow: '#1f2937',
-};
-
 const homeScreenStyles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: palette.screen,
+    backgroundColor: Colors.background,
     paddingTop: 40,
     paddingBottom: 16,
     paddingHorizontal: 16,
   },
   chartCard: {
     flex: 1,
-    backgroundColor: palette.card,
+    backgroundColor: Colors.card,
     borderRadius: 20,
     overflow: 'hidden',
-    shadowColor: palette.cardShadow,
+    shadowColor: Colors.cardShadow,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.08,
     shadowRadius: 18,
@@ -46,11 +30,6 @@ const homeScreenStyles = StyleSheet.create({
   chart: {
     marginLeft: '-15%',
   },
-  emptyText: {
-    textAlign: 'center',
-    paddingVertical: 40,
-    color: Colors.grayDisabled,
-  },
 });
 
 const calendarStyles = StyleSheet.create({
@@ -58,9 +37,9 @@ const calendarStyles = StyleSheet.create({
     paddingTop: 8,
     borderRadius: 20,
     overflow: 'hidden',
-    backgroundColor: palette.card,
+    backgroundColor: Colors.card,
     marginBottom: 16,
-    shadowColor: palette.cardShadow,
+    shadowColor: Colors.cardShadow,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.08,
     shadowRadius: 18,
@@ -78,7 +57,7 @@ const calendarStyles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: DEFAULT_DAY_COLOR,
+    backgroundColor: Colors.white,
   },
   currentDayContainer: {
     borderColor: Colors.currentDay,
@@ -103,7 +82,7 @@ const calendarStyles = StyleSheet.create({
     width: '100%',
   },
   dayDisabled: {
-    color: Colors.grayDisabled,
+    color: Colors.otherMonthDay,
   },
 });
 
@@ -115,7 +94,6 @@ const formStyles = StyleSheet.create({
   fieldLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: palette.muted,
     marginBottom: 8,
   },
   inputRow: {
@@ -128,30 +106,28 @@ const formStyles = StyleSheet.create({
     flex: 1,
     height: 40,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: Colors.inputBorder,
     borderRadius: 8,
     paddingHorizontal: 12,
     backgroundColor: Colors.white,
-    color: Colors.inputText,
   },
   unitBadge: {
     minWidth: 56,
     height: 40,
     paddingHorizontal: 10,
     borderRadius: 8,
-    backgroundColor: palette.unitBadgeBg,
+    backgroundColor: Colors.unitBadgeBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
   unitBadgeText: {
     fontSize: 12,
     fontWeight: '700',
-    color: palette.muted,
   },
   button: {
     marginTop: 10,
     height: 48,
-    backgroundColor: palette.buttonPrimary,
+    backgroundColor: Colors.buttonPrimary,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
@@ -163,10 +139,82 @@ const formStyles = StyleSheet.create({
   },
 });
 
+const dropdownSelectStyles = StyleSheet.create({
+  container: {
+    width: '100%',
+    marginTop: 10,
+    marginBottom: 10,
+    position: 'relative',
+    zIndex: 50,       // iOS layering
+    elevation: 50,    // Android layering
+  },
+  dropdown: {
+    position: 'absolute',
+    top: 40,
+    left: 0,
+    right: 0,
+    backgroundColor: Colors.white,
+    borderRadius: 8,
+    overflow: 'hidden',
+    zIndex: 20,
+    elevation: 10,
+  },
+  list: {
+    maxHeight: 170,
+  },
+  itemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: '#f1f5f9',
+  },
+  itemButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  itemText: {
+    fontSize: 14,
+    color: '#1e293b',
+  },
+  deleteButton: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 4,
+  },
+  deleteText: {
+    color: '#ef4444',
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  emptyText: {
+    padding: 12,
+    color: '#64748b',
+    fontSize: 13,
+  },
+  searchInput: {
+    height: 40,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e2e8f0',
+    paddingHorizontal: 12,
+    color: '#0f172a',
+  },
+  tagColor: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    marginRight: 8,
+  },
+});
+
 const profileScreenStyles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: palette.screen,
+    backgroundColor: Colors.background,
   },
   content: {
     flexGrow: 1,
@@ -174,10 +222,10 @@ const profileScreenStyles = StyleSheet.create({
     padding: 20,
   },
   card: {
-    backgroundColor: palette.card,
+    backgroundColor: Colors.card,
     borderRadius: 20,
     padding: 20,
-    shadowColor: palette.cardShadow,
+    shadowColor: Colors.cardShadow,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.08,
     shadowRadius: 18,
@@ -186,19 +234,19 @@ const profileScreenStyles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: '700',
-    color: palette.title,
+    color: Colors.title,
     marginBottom: 6,
   },
   subtitle: {
     fontSize: 14,
-    color: palette.subtitle,
+    color: Colors.subtitle,
     marginBottom: 18,
   },
   metricRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: palette.metricRowBg,
+    backgroundColor: Colors.metricSwitchRowBg,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -207,7 +255,143 @@ const profileScreenStyles = StyleSheet.create({
   metricText: {
     fontSize: 14,
     fontWeight: '600',
-    color: palette.title,
+    color: Colors.title,
+  },
+});
+
+const colorPickerStyle = StyleSheet.create({
+  title: {
+    textAlign: 'center',
+    fontFamily: 'Quicksand',
+    fontWeight: 'bold',
+    marginVertical: 20,
+  },
+  picker: {
+    gap: 20,
+  },
+  pickerContainer: {
+    alignSelf: 'center',
+    width: 300,
+    backgroundColor: 'transparent',
+    padding: 20,
+  },
+  panelStyle: {
+    borderRadius: 16,
+    shadowColor: Colors.black,
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+
+    elevation: 5,
+  },
+  sliderStyle: {
+    borderRadius: 20,
+
+    shadowColor: Colors.black,
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+
+    elevation: 5,
+  },
+  sliderVerticalStyle: {
+    borderRadius: 20,
+    height: 300,
+
+    shadowColor: Colors.black,
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+
+    elevation: 5,
+  },
+  sliderTitle: {
+    color: Colors.black,
+    fontWeight: 'bold',
+    marginBottom: 5,
+    paddingHorizontal: 4,
+    fontFamily: 'Quicksand',
+  },
+  previewStyle: {
+    height: 40,
+    borderRadius: 14,
+  },
+  previewTxt: {
+    color: Colors.subtitle,
+    fontFamily: 'Quicksand',
+  },
+  inputStyle: {
+    color: '#707070',
+    paddingVertical: 2,
+    borderColor: '#707070',
+    fontSize: 12,
+    marginLeft: 5,
+  },
+  swatchesContainer: {
+    alignItems: 'center',
+    flexWrap: 'nowrap',
+    gap: 10,
+  },
+  swatchStyle: {
+    borderRadius: 20,
+    height: 30,
+    width: 30,
+    margin: 0,
+    marginBottom: 0,
+    marginHorizontal: 0,
+    marginVertical: 0,
+  },
+});
+
+const modalStyle = StyleSheet.create({
+  centeredView: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.5)', // Opcionális: sötétített háttér
+  },
+  container: {
+    backgroundColor: Colors.white,
+    margin: 20,
+    width: '90%',
+    maxWidth: 420,
+    borderRadius: 20,
+    padding: 35,
+    alignItems: 'stretch',
+    shadowColor: Colors.black,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5,
+  },
+  button: {
+    borderRadius: 20,
+    marginTop: 15,
+    padding: 10,
+    elevation: 2,
+  },
+  buttonClose: {
+    backgroundColor: '#2196F3',
+  },
+  textStyle: {
+    color: 'white',
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+  title: {
+    marginBottom: 15,
+    textAlign: 'center',
+    fontWeight: 'bold',
+    fontSize: 18,
   },
 });
 
@@ -216,6 +400,9 @@ const groupedStyles = {
   profile: profileScreenStyles,
   calendar: calendarStyles,
   form: formStyles,
+  dropdownSelect: dropdownSelectStyles,
+  colorPicker: colorPickerStyle,
+  modal: modalStyle,
 };
 
 export default groupedStyles;

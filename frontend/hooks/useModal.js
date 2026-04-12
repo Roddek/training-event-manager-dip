@@ -1,87 +1,65 @@
-import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useContext, useState } from "react";
+import { EventDetailsModal } from "../components/modals/EventDetailsModal";
+import { AddEventModal } from "../components/modals/AddEventModal";
 
-const styles = StyleSheet.create({
-  centeredView: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalView: {
-    margin: 20,
-    width: '90%',
-    maxWidth: 420,
-    backgroundColor: 'white',
-    borderRadius: 20,
-    padding: 35,
-    alignItems: 'stretch',
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 5,
-  },
-  button: {
-    borderRadius: 20,
-    marginTop: 15,
-    padding: 10,
-    elevation: 2,
-  },
-  buttonClose: {
-    backgroundColor: '#2196F3',
-  },
-  textStyle: {
-    color: 'white',
-    fontWeight: 'bold',
-    textAlign: 'center',
-  },
-  modalText: {
-    marginBottom: 15,
-    textAlign: 'center',
-  },
-});
+const ModalContext = React.createContext();
+ModalContext.displayName = 'ModalContext';
 
-export function useModal(initialVisible = false, onClose = () => {}) {
-  const [showPopup, setShowPopup] = useState(initialVisible);
+export const MODALS = {
+   NONE: 'NONE',
+   EVENT_DETAILS: 'EVENT_DETAILS',
+   ADD_EVENT_MODAL: 'ADD_EVENT_MODAL',
+};
 
-  const openModal = () => setShowPopup(true);
-  const closeModal = (componentOnClose) => {
-    if(componentOnClose){
-      componentOnClose();
-    }
-    setShowPopup(false);
-  };
+function Modals() {
+    return (
+        <ModalContext.Consumer>
+            {(context) => {
+                const onClose = () => {
+                if (context.onCloseExt) {
+                    context.onCloseExt();
+                }
+                context.showModal(MODALS.NONE);
+                };
+                if(typeof context !== 'undefined') {
+                    switch (context.currentModal) {
+                        case MODALS.EVENT_DETAILS:
+                            return <EventDetailsModal onClose={onClose} data={context.data} />;
+                        case MODALS.ADD_EVENT_MODAL:
+                            return <AddEventModal onClose={onClose} data={context.data} />;
+                        case MODALS.NONE:
+                        default:
+                            return null;
+                    }
+                }
+            }}
+        </ModalContext.Consumer>
+    );
+}
 
-  const ModalComponent = ({ title, closeLabel, children, onClose: modalOnClose }) => (
-    <Modal
-      // makes the keyboard overlap the content
-      statusBarTranslucent={true}
-      animationType="slide"
-      transparent
-      visible={showPopup}
-      onRequestClose={() => {
-        closeModal(modalOnClose);
-      }}>
-      <View style={styles.centeredView}>
-        <View style={styles.modalView}>
-            <Text style={styles.modalText}>{title}</Text>
-            {children}
-            <Pressable style={[styles.button, styles.buttonClose]} onPress={() => closeModal(modalOnClose)}>
-                <Text style={styles.textStyle}>{closeLabel}</Text>
-            </Pressable>
-        </View>
-      </View>
-    </Modal>
-  );
+export function ModalContextProvider({ children }) {
+   const [currentModal, setCurrentModal] = useState(MODALS.NONE);
+   const [data, setData] = useState({});
+   const [onCloseExt, setOnCloseExt] = useState(null);
+   const [onConfirm, setOnConfirm] = useState(null)
 
-  return {
-    showPopup,
-    setShowPopup,
-    openModal,
-    closeModal,
-    ModalComponent,
-  };
+   const showModal = useCallback(
+      (newModal, data, onCloseExt, onConfirm) => {
+         setCurrentModal(newModal)
+         setData(data)
+         setOnCloseExt(()=>onCloseExt)
+         setOnConfirm(onConfirm)
+      }, [setCurrentModal]
+   );
+
+   return (
+      <ModalContext.Provider value={{ currentModal, showModal, data, onConfirm, onCloseExt }}>
+         {children}
+         <Modals />
+      </ModalContext.Provider>
+   );
+}
+
+export function useModals() {
+   return useContext(ModalContext);
 }

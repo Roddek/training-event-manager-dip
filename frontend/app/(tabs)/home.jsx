@@ -5,16 +5,17 @@ import { Calendar } from 'react-native-calendars';
 import { BarChart } from 'react-native-chart-kit';
 import ColorPicker, { HueSlider, OpacitySlider, Panel1, PreviewText } from 'reanimated-color-picker';
 import DropdownSelect from '@/components/dropdown-select';
-import { useModal } from '@/hooks/useModal';
+import { useModals, MODALS } from '@/hooks/useModal';
 import { AXIOS_METHODS, doApiCall, useApi } from '@/hooks/useApi';
-import { colorPickerStyle } from '@/components/colorPickerStyle';
 import { Colors } from '@/constants/theme';
-import styles, { DEFAULT_DAY_COLOR } from '@/constants/styles';
+import styles from '@/constants/styles';
 import { HEX_COLOR_REGEX } from '@/constants/constants';
+
+const DEFAULT_DAY_COLOR = Colors.white;
 
 const toDateKey = (date) => date.toISOString().split('T')[0];
 
-const normalizeHexColor = (value, fallback) => {
+const normalizeHexColor = (value) => {
   if (typeof value !== 'string') {
     return DEFAULT_DAY_COLOR;
   }
@@ -84,49 +85,18 @@ const buildEventFrequencyChartData = (dayLabels, events, presentedMonthInCalenda
 };
 
 export default function HomeScreen() {
-  const [events, eventsApiCall] = useApi(AXIOS_METHODS.GET, '/event');
-  const [tags] = useApi(AXIOS_METHODS.GET, '/tag');
-  const [selectedEventLabel, setSelectedEventLabel] = useState(null);
-  const [selectedTagName, setSelectedTagName] = useState('');
-  const [tagColor, setTagColor] = useState(DEFAULT_DAY_COLOR);
-  const [selectedDate, setSelectedDate] = useState(null);
-  const [newEventName, setNewEventName] = useState('');
-  const { openModal: openTagModal, ModalComponent: TagModalComponent } = useModal();
-  const { openModal: openEventModal, ModalComponent: AddEventModalComponent } = useModal();
-  const [resultColor, setResultColor] = useState(DEFAULT_DAY_COLOR);
-  const currentDate = toDateKey(new Date());
-  const presentedMonth = selectedDate?.slice(0, 7) ?? currentDate.slice(0, 7);
-  const chartWidth = Dimensions.get('window').width - 8;
-  const [chartHeight, setChartHeight] = useState(180);
-  const [slideDirection, setSlideDirection] = useState('next');
-  const currentMonthRef = useRef(presentedMonth);
-  const slideDirectionRef = useRef('next');
+    const [events, eventsApiCall] = useApi(AXIOS_METHODS.GET, '/event');
+    const [tags] = useApi(AXIOS_METHODS.GET, '/tag');
+    const [selectedEventLabel, setSelectedEventLabel] = useState(null);
+    const [selectedDate, setSelectedDate] = useState(null);
+    const { showModal } = useModals();
+    const currentDate = toDateKey(new Date());
+    const presentedMonth = selectedDate?.slice(0, 7) ?? currentDate.slice(0, 7);
+    const chartWidth = Dimensions.get('window').width - 8;
+    const [chartHeight, setChartHeight] = useState(180);
+    const [slideDirection, setSlideDirection] = useState('next');
 
-  const onColorPick = (color) => {
-    const nextColor = normalizeHexColor(color.hex, DEFAULT_DAY_COLOR);
-    setResultColor(nextColor);
-    setTagColor(nextColor);
-  };
-
-  const onColorInputChange = (value) => {
-    setResultColor(value);
-    setTagColor(value);
-  };
-
-  const eventNames = useMemo(() => {
-    if (!Array.isArray(events)) {
-      return [];
-    }
-
-    return events.map((event) => event?.name).filter(Boolean);
-  }, [events]);
-  const tagNames = useMemo(() => {
-    if (!Array.isArray(tags)) {
-      return [];
-    }
-
-    return tags.map((tag) => tag?.name).filter(Boolean);
-  }, [tags]);
+ 
   const dayMetaByDate = useMemo(() => buildDayMetaFromEvents(events), [events]);
 
   // get unique event names for chart labels for the presented month in calendar
@@ -169,33 +139,13 @@ export default function HomeScreen() {
 
   const openInfoModal = (eventLabel, dateKey) => {
     setSelected(eventLabel, dateKey);
-    openTagModal();
+    showModal(MODALS.EVENT_DETAILS);
   };
 
   const openAddEventModal = (eventLabel, dateKey) => {
     setSelected(eventLabel, dateKey);
-    openEventModal();
+    showModal(MODALS.ADD_EVENT_MODAL, { tags, normalizeHexColor: (color) => normalizeHexColor(color) });
   };
-
-  const saveEvent = () => {
-    doApiCall(AXIOS_METHODS.POST,
-      '/event',
-      () => {
-        eventsApiCall();
-      },
-      (errorMessage) => {
-        console.log(errorMessage);
-      },
-      {
-        name: newEventName,
-        date: selectedDate,
-        tag: {
-          name: selectedTagName,
-          color: tagColor,
-        },
-      }
-    );
-  }; 
 
   const onChartCardLayout = (event) => {
     const { height } = event.nativeEvent.layout;
@@ -204,51 +154,6 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.home.container}>
-      <TagModalComponent title={selectedEventLabel} closeLabel="Close">
-        <Text>
-          {selectedDate}
-          {'\n'}
-          {selectedTagName}
-          </Text>
-      </TagModalComponent>
-      <AddEventModalComponent title="Add Event" closeLabel="Save" onClose={saveEvent}>
-        <View style={styles.form.field}>
-            <View style={styles.form.inputRow}>
-              <TextInput
-                style={styles.form.input}
-                onChangeText={setNewEventName}
-                value={newEventName}
-                placeholder="Event Name"
-              />
-            </View>
-            <DropdownSelect initialItems={tagNames} placeholder="Select tag" onSelect={setSelectedTagName} />
-            <View style={styles.form.inputRow}>
-              <TextInput
-                style={styles.form.input}
-                onChangeText={onColorInputChange}
-                value={resultColor}
-                placeholder="Color"
-              />
-            </View>
-            <View style={colorPickerStyle.pickerContainer}>
-              <ColorPicker
-                value={resultColor}
-                sliderThickness={10}
-                thumbSize={24}
-                thumbShape="circle"
-                onCompleteJS={onColorPick}
-                style={colorPickerStyle.picker}
-                boundedThumb
-              >
-                <Panel1 style={colorPickerStyle.panelStyle} />
-                <HueSlider style={colorPickerStyle.sliderStyle} />
-                <OpacitySlider style={colorPickerStyle.sliderStyle} />
-
-                <PreviewText style={colorPickerStyle.previewTxt} />
-              </ColorPicker>
-            </View>
-          </View>
-      </AddEventModalComponent>
       <Animated.View style={styles.calendar.container} layout={LinearTransition}>
         <Calendar
           enableSwipeMonths={true}

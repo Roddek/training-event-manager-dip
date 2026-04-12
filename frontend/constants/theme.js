@@ -1,21 +1,26 @@
 import { Platform } from 'react-native';
 
-const tintColorLight = '#ffffff';
+const DEFAULT_WHITE = '#ffffff';
+const DEFAULT_BLACK = '#000000';
 
 export const Colors = {
-  text: '#11181C',
-  background: '#f6f6f6',
-  tint: tintColorLight,
-  icon: '#687076',
-  tabIconDefault: '#687076',
-  tabIconSelected: tintColorLight,
-  white: '#ffffff',
-  black: '#000000',
-  grayDisabled: '#9a9a9a',
-  border: '#cbd5e1',
-  inputText: '#0f172a',
-  selectedCalendarDay: '#ce0303',
+  background: '#eef2ff',
+  activeTabIcon: DEFAULT_WHITE,
+  white: DEFAULT_WHITE,
+  black: DEFAULT_BLACK,
+  otherMonthDay: '#9a9a9a',
+  inputBorder: '#cbd5e1',
   currentDay: '#33b8ec',
+  card: DEFAULT_WHITE,
+  title: '#0f172a',
+  subtitle: '#475569',
+  metricSwitchRowBg: '#f8fafc',
+  unitBadgeBg: '#e2e8f0',
+  buttonPrimary: '#2563eb',
+  switchTrackOff: '#94a3b8',
+  switchTrackOn: '#60a5fa',
+  cardShadow: '#1f2937',
+  placeholder: '#94a3b8',
 };
 
 export const Fonts = Platform.select({

@@ -1,72 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-
-const styles = StyleSheet.create({
-  container: {
-    width: '100%',
-    marginTop: 10,
-    marginBottom: 10,
-  },
-  selector: {
-    minHeight: 40,
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 8,
-    paddingHorizontal: 0,
-    backgroundColor: '#ffffff',
-    justifyContent: 'center',
-  },
-  dropdown: {
-    marginTop: 8,
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 8,
-    backgroundColor: '#ffffff',
-    overflow: 'hidden',
-  },
-  searchInput: {
-    height: 40,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
-    paddingHorizontal: 12,
-    color: '#0f172a',
-  },
-  list: {
-    maxHeight: 170,
-  },
-  itemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
-  },
-  itemButton: {
-    flex: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-  },
-  itemText: {
-    fontSize: 14,
-    color: '#1e293b',
-  },
-  deleteButton: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 4,
-  },
-  deleteText: {
-    color: '#ef4444',
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  emptyText: {
-    padding: 12,
-    color: '#64748b',
-    fontSize: 13,
-  },
-});
+import { ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Colors } from '@/constants/theme';
+import styles from '@/constants/styles';
 
 export default function DropdownSelect({ initialItems = [], placeholder = 'Select an item', onSelect }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -84,16 +19,22 @@ export default function DropdownSelect({ initialItems = [], placeholder = 'Selec
   }, [initialItems]);
 
   const filteredItems = useMemo(() => {
-    const normalized = search.trim().toLowerCase();
-    if (!items) {
+    const normalized = search?.trim().toLowerCase();
+
+    if (!Array.isArray(items)) {
       return [];
     }
 
     if (!normalized) {
-      return items.slice(0, 3);
+      return items;
     }
 
-    return items.filter((item) => item.toLowerCase().includes(normalized));
+    return items.filter((item) => {
+      if (!item?.name) {
+        return false;
+      }
+      return item?.name.toLowerCase().includes(normalized);
+    });
   }, [items, search]);
 
   const openDropdown = () => {
@@ -103,9 +44,9 @@ export default function DropdownSelect({ initialItems = [], placeholder = 'Selec
   const handleSelect = (item) => {
     setSelectedValue(item);
     setIsOpen(false);
-    setSearch(item);
+    setSearch(item?.name);
     if (onSelect) {
-      onSelect(item);
+      onSelect(item?.name);
     }
   };
 
@@ -126,38 +67,44 @@ export default function DropdownSelect({ initialItems = [], placeholder = 'Selec
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.selector}>
-        <TextInput
-          style={styles.searchInput}
-          placeholder={placeholder}
-          placeholderTextColor="#94a3b8"
-          value={search}
-          onChangeText={(text)=> {handleChangeText(text);}}
-          onFocus={openDropdown}
-        />
-      </View>
-
-      {isOpen && (
-        <View style={styles.dropdown}>
-          <ScrollView style={styles.list} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
-            {filteredItems.length === 0 ? (
-              <Text style={styles.emptyText}>No matches found</Text>
-            ) : (
-              filteredItems.map((item) => (
-                <View key={item} style={styles.itemRow}>
-                  <TouchableOpacity style={styles.itemButton} onPress={() => handleSelect(item)}>
-                    <Text style={styles.itemText}>{item}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity style={styles.deleteButton} onPress={() => handleDelete(item)}>
-                    <Text style={styles.deleteText}>X</Text>
-                  </TouchableOpacity>
-                </View>
-              ))
-            )}
-          </ScrollView>
+    <View style={[
+        styles.dropdownSelect.container, 
+        // Temporarily set a fixed height when open to ensure the ScrollView is scrollable.
+        isOpen && { height: 220, marginBottom: -170 }
+    ]}>
+        <View style={styles.form.inputRow}>
+            <TextInput
+                style={styles.form.input}
+                placeholder={placeholder}
+                placeholderTextColor={Colors.placeholder}
+                value={search}
+                onChangeText={(text)=> {handleChangeText(text);}}
+            onFocus={openDropdown}
+            onBlur={() => setIsOpen(false)}
+            />
         </View>
-      )}
+
+        {isOpen && (
+            <View style={styles.dropdownSelect.dropdown}>
+                <ScrollView style={styles.dropdownSelect.list} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
+                    {filteredItems.length === 0 ? (
+                        <Text style={styles.dropdownSelect.emptyText}>No matches found</Text>
+                    ) : (
+                        filteredItems.map((item) => (
+                            <View key={item.name} style={styles.dropdownSelect.itemRow}>
+                                <TouchableOpacity style={styles.dropdownSelect.itemButton} onPress={() => handleSelect(item)}>
+                                    <View style={[styles.dropdownSelect.tagColor, { backgroundColor: item.color }]} />
+                                    <Text style={styles.dropdownSelect.itemText}>{item.name}</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity style={styles.dropdownSelect.deleteButton} onPress={() => handleDelete(item)}>
+                                    <Text style={styles.dropdownSelect.deleteText}>X</Text>
+                                </TouchableOpacity>
+                            </View>
+                        ))
+                    )}
+                </ScrollView>
+            </View>
+        )}
     </View>
   );
 }
