@@ -34,7 +34,6 @@ const homeScreenStyles = StyleSheet.create({
 
 const calendarStyles = StyleSheet.create({
   container: {
-    paddingTop: 8,
     borderRadius: 20,
     overflow: 'hidden',
     backgroundColor: Colors.card,
@@ -45,15 +44,9 @@ const calendarStyles = StyleSheet.create({
     shadowRadius: 18,
     elevation: 5,
   },
-  emptyDay: {
-    width: 42,
-    height: 50,
-    marginVertical: 4,
-  },
   dayContainer: {
     width: 42,
     height: 50,
-    marginVertical: 4,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
@@ -70,14 +63,11 @@ const calendarStyles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     color: Colors.black,
-    lineHeight: 16,
     textAlign: 'center',
-    width: '100%',
   },
   dayLabel: {
     fontSize: 8,
     color: Colors.black,
-    lineHeight: 11,
     textAlign: 'center',
     width: '100%',
   },
@@ -395,6 +385,24 @@ const modalStyle = StyleSheet.create({
   },
 });
 
+const commonStyles = StyleSheet.create({
+    button: {
+      marginTop: 5,
+      marginBottom: 10,
+      padding: 5,
+      height: 44,
+      backgroundColor: '#2563eb',
+      borderRadius: 10,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    buttonText: {
+      color: '#ffffff',
+      fontSize: 15,
+      fontWeight: '700',
+    },
+});
+
 const groupedStyles = {
   home: homeScreenStyles,
   profile: profileScreenStyles,
@@ -403,6 +411,7 @@ const groupedStyles = {
   dropdownSelect: dropdownSelectStyles,
   colorPicker: colorPickerStyle,
   modal: modalStyle,
+  common: commonStyles,
 };
 
 export default groupedStyles;

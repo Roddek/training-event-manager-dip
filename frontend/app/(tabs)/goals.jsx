@@ -42,6 +42,9 @@ export default function GoalsScreen() {
       <Pressable style={styles.button} onPress={() => setTestResult('')}>
         <Text style={styles.buttonText}>Clear Result</Text>
       </Pressable>
+      <Pressable style={styles.button} onPress={() => {}}>
+        <Text style={styles.buttonText}>Clear Result</Text>
+      </Pressable>
 
       {testResult ? <ThemedText style={styles.resultText}>{testResult}</ThemedText> : null}
     </ParallaxScrollView>
