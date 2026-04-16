@@ -95,8 +95,6 @@ export default function HomeScreen() {
     const chartWidth = Dimensions.get('window').width - 8;
     const [chartHeight, setChartHeight] = useState(180);
     const [slideDirection, setSlideDirection] = useState('next');
-
-  console.log("-----events: ", events);
   
   const dayMetaByDate = useMemo(() => buildDayMetaFromEvents(events), [events]);
 

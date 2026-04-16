@@ -21,7 +21,7 @@ export function AddEventModal({ onClose, data }) {
         name: selectedTagName,
         color: selectedTagColor,
       },
-    };
+    }
 
     doApiCall(
       AXIOS_METHODS.POST,
