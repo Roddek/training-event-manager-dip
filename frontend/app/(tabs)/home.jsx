@@ -1,12 +1,10 @@
-import React, { useMemo, useState, useRef } from 'react';
-import { Dimensions, Text, TouchableOpacity, View, TextInput } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Dimensions, Text, TouchableOpacity, View } from 'react-native';
 import Animated, { LinearTransition, SlideInRight, SlideInLeft, SlideOutLeft, SlideOutRight } from 'react-native-reanimated';
 import { Calendar } from 'react-native-calendars';
 import { BarChart } from 'react-native-chart-kit';
-import ColorPicker, { HueSlider, OpacitySlider, Panel1, PreviewText } from 'reanimated-color-picker';
-import DropdownSelect from '@/components/dropdown-select';
 import { useModals, MODALS } from '@/hooks/useModal';
-import { AXIOS_METHODS, doApiCall, useApi } from '@/hooks/useApi';
+import { AXIOS_METHODS, useApi } from '@/hooks/useApi';
 import { Colors } from '@/constants/theme';
 import styles from '@/constants/styles';
 import { HEX_COLOR_REGEX } from '@/constants/constants';
@@ -85,9 +83,8 @@ const buildEventFrequencyChartData = (dayLabels, events, presentedMonthInCalenda
 };
 
 export default function HomeScreen() {
-    const [events, eventsApiCall] = useApi(AXIOS_METHODS.GET, '/event');
+    const [events, , , eventsApiCall] = useApi(AXIOS_METHODS.GET, '/event');
     const [tags] = useApi(AXIOS_METHODS.GET, '/tag');
-    const [selectedEventLabel, setSelectedEventLabel] = useState(null);
     const [selectedDate, setSelectedDate] = useState(null);
     const { showModal } = useModals();
     const currentDate = toDateKey(new Date());
@@ -132,7 +129,6 @@ export default function HomeScreen() {
   );
 
   const setSelected = (eventLabel, dateKey) => {
-    setSelectedEventLabel(eventLabel);
     setSelectedDate(dateKey);
   };
 

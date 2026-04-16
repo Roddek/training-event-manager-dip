@@ -14,34 +14,38 @@ export function AddEventModal({ onClose, data }) {
   const [selectedTagColor, setSelectedTagColor] = useState(Colors.white);
     
   const saveEvent = () => {
-    const payload = {
-      name: newEventName,
-      date: data.selectedDate,
-      tag: {
-        name: selectedTagName,
-        color: selectedTagColor,
-      },
-    }
+    return new Promise((resolve, reject) => {
+      const payload = {
+        name: newEventName,
+        date: data.selectedDate,
+        tag: {
+          name: selectedTagName,
+          color: selectedTagColor,
+        },
+      };
 
-    doApiCall(
-      AXIOS_METHODS.POST,
-      '/event',
-      () => {
-        if (typeof data?.reloadEvents === 'function') {
-          data.reloadEvents();
-        }
-      },
-      (errorMessage) => {
-        console.log('Error saving event:', errorMessage);
-      },
-      payload
-    );
-  }; 
+      doApiCall(
+        AXIOS_METHODS.POST,
+        '/event',
+        () => {
+          if (typeof data?.reloadEvents === 'function') {
+            data.reloadEvents();
+          }
+          resolve();
+        },
+        (errorMessage) => {
+          console.log('Error saving event:', errorMessage);
+          reject(errorMessage);
+        },
+        payload
+      );
+    });
+  };
 
-    const handleSave = () => {
-        saveEvent();
-        onClose();
-    };
+  const handleSave = async () => {
+    await saveEvent();
+    onClose();
+  };
   
     const onColorPick = (color) => {
       const nextColor = data.normalizeHexColor(color.hex);
