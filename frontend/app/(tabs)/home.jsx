@@ -96,7 +96,8 @@ export default function HomeScreen() {
     const [chartHeight, setChartHeight] = useState(180);
     const [slideDirection, setSlideDirection] = useState('next');
 
- 
+  console.log("-----events: ", events);
+  
   const dayMetaByDate = useMemo(() => buildDayMetaFromEvents(events), [events]);
 
   // get unique event names for chart labels for the presented month in calendar
@@ -144,7 +145,12 @@ export default function HomeScreen() {
 
   const openAddEventModal = (eventLabel, dateKey) => {
     setSelected(eventLabel, dateKey);
-    showModal(MODALS.ADD_EVENT_MODAL, { tags, normalizeHexColor: (color) => normalizeHexColor(color) });
+    showModal(MODALS.ADD_EVENT_MODAL, { 
+        tags, 
+        normalizeHexColor: (color) => normalizeHexColor(color),
+        selectedDate: dateKey,
+        reloadEvents: eventsApiCall,
+    });
   };
 
   const onChartCardLayout = (event) => {

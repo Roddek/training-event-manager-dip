@@ -44,9 +44,9 @@ export default function DropdownSelect({ initialItems = [], placeholder = 'Selec
   const handleSelect = (item) => {
     setSelectedValue(item);
     setIsOpen(false);
-    setSearch(item?.name);
+    setSearch(item?.name ?? '');
     if (onSelect) {
-      onSelect(item?.name);
+      onSelect(item);
     }
   };
 

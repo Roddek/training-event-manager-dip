@@ -5,61 +5,69 @@ import DropdownSelect from '../dropdown-select';
 import ColorPicker, { HueSlider, OpacitySlider, Panel1, PreviewText } from 'reanimated-color-picker';
 import styles from '@/constants/styles';
 import { Colors } from '@/constants/theme';
-import { useApi } from '@/hooks/useApi';
+import { AXIOS_METHODS, doApiCall } from '@/hooks/useApi';
 // import { Dialog } from 'react-native-dialog';
 
 export function AddEventModal({ onClose, data }) {
-    const [tagColor, setTagColor] = useState(Colors.white);
-    const [newEventName, setNewEventName] = useState('');
-    const [selectedTagName, setSelectedTagName] = useState('');
-    const [resultColor, setResultColor] = useState(Colors.white);
-    console.log('data: ', data.tags);
+  const [newEventName, setNewEventName] = useState('');
+  const [selectedTagName, setSelectedTagName] = useState('');
+  const [selectedTagColor, setSelectedTagColor] = useState(Colors.white);
     
   const saveEvent = () => {
-    doApiCall(AXIOS_METHODS.POST,
+    const payload = {
+      name: newEventName,
+      date: data.selectedDate,
+      tag: {
+        name: selectedTagName,
+        color: selectedTagColor,
+      },
+    };
+
+    doApiCall(
+      AXIOS_METHODS.POST,
       '/event',
       () => {
-        eventsApiCall();
+        if (typeof data?.reloadEvents === 'function') {
+          data.reloadEvents();
+        }
       },
       (errorMessage) => {
-        console.log(errorMessage);
+        console.log('Error saving event:', errorMessage);
       },
-      {
-        name: newEventName,
-        date: selectedDate,
-        tag: {
-          name: selectedTagName,
-          color: tagColor,
-        },
-      }
+      payload
     );
   }; 
 
     const handleSave = () => {
-        if (data.tags?.saveEvent) {
-        data.tags.saveEvent({ newEventName, selectedTagName, resultColor });
-        }
+        saveEvent();
         onClose();
     };
   
     const onColorPick = (color) => {
-    const nextColor = data.normalizeHexColor(color.hex);
-    setResultColor(nextColor);
-    setTagColor(nextColor);
+      const nextColor = data.normalizeHexColor(color.hex);
+      setSelectedTagColor(nextColor);
     };
 
     const onColorInputChange = (value) => {
-    setResultColor(value);
-    setTagColor(value);
+    setSelectedTagColor(value);
     };
-      
-    const tagNames = useMemo(() => {
-    if (!Array.isArray(data.tags)) {
-        return [];
-    }
 
-    return data.tags.map((tag) => tag?.name).filter(Boolean);
-    }, [data]);
+    const handleTagSelect = (value) => {
+      if (!value) {
+        setSelectedTagName('');
+        return;
+      }
+
+      if (typeof value === 'string') {
+        setSelectedTagName(value);
+        return;
+      }
+
+      const name = value.name ?? '';
+      const color = value.color ?? Colors.white;
+      setSelectedTagName(name);
+      setSelectedTagColor(color);
+    };
 
     return (
         <BaseModal 
@@ -78,19 +86,23 @@ export function AddEventModal({ onClose, data }) {
                         placeholder="Event Name"
                     />
                 </View>
-                <DropdownSelect initialItems={data.tags} placeholder="Select tag" onSelect={setSelectedTagName} />
+                <DropdownSelect
+                  initialItems={data.tags}
+                  placeholder="Select tag"
+                  onSelect={handleTagSelect}
+                />
                 <View style={styles.form.inputRow}>
                     <TextInput
                         style={styles.form.input}
                         placeholderTextColor={Colors.placeholder}
                         onChangeText={onColorInputChange}
-                        value={resultColor}
+                        value={selectedTagColor}
                         placeholder="Color"
                     />
                 </View>
                 <View style={styles.colorPicker.pickerContainer}>
                     <ColorPicker
-                        value={resultColor}
+                        value={selectedTagColor}
                         sliderThickness={10}
                         thumbSize={24}
                         thumbShape="circle"

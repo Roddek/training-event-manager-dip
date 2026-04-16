@@ -357,7 +357,7 @@ const modalStyle = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.5)', // Opcionális: sötétített háttér
+    // backgroundColor: 'rgba(0,0,0,0.5)', // Opcionális: sötétített háttér
   },
   container: {
     backgroundColor: Colors.white,
