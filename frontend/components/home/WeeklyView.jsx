@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Colors } from '@/constants/theme';
 import styles from '@/constants/styles';
-import { HEX_COLOR_REGEX } from '@/constants/constants';
+import { EventDayRow } from '@/components/home/EventDayRow';
 
 export function WeeklyView({ currentDate, events, openInfoModal, openAddEventModal, normalizeHexColor }) {
 
@@ -34,42 +34,41 @@ export function WeeklyView({ currentDate, events, openInfoModal, openAddEventMod
         return labels[date.getDay()];
     };
 
+    const currentWeekStart = useMemo(() => getStartOfWeek(parseDateKey(currentDate)), [currentDate]);
+    const [presentedWeekStart, setPresentedWeekStart] = useState(() => currentWeekStart);
 
-  const currentWeekStart = useMemo(() => getStartOfWeek(parseDateKey(currentDate)), [currentDate]);
-  const [presentedWeekStart, setPresentedWeekStart] = useState(() => currentWeekStart);
+    useEffect(() => {
+        setPresentedWeekStart(currentWeekStart);
+    }, [currentWeekStart]);
 
-  useEffect(() => {
-    setPresentedWeekStart(currentWeekStart);
-  }, [currentWeekStart]);
+    const weekDays = useMemo(() => {
+        return Array.from({ length: 7 }, (_, idx) => addDays(presentedWeekStart, idx));
+    }, [presentedWeekStart]);
 
-  const weekDays = useMemo(() => {
-    return Array.from({ length: 7 }, (_, idx) => addDays(presentedWeekStart, idx));
-  }, [presentedWeekStart]);
+    const weekRangeLabel = useMemo(() => {
+        const startKey = formatDate(presentedWeekStart);
+        const endKey = formatDate(addDays(presentedWeekStart, 6));
+        return `${startKey} – ${endKey}`;
+    }, [presentedWeekStart]);
 
-  const weekRangeLabel = useMemo(() => {
-    const startKey = formatDate(presentedWeekStart);
-    const endKey = formatDate(addDays(presentedWeekStart, 6));
-    return `${startKey} – ${endKey}`;
-  }, [presentedWeekStart]);
+    const isCurrentWeekPresented =
+        formatDate(presentedWeekStart) === formatDate(currentWeekStart);
 
-  const isCurrentWeekPresented =
-    formatDate(presentedWeekStart) === formatDate(currentWeekStart);
+    const eventsByDate = useMemo(() => {
+        const list = Array.isArray(events) ? events : [];
+        return list.reduce((acc, event) => {
+        const dateKey = event?.date;
+        if (!dateKey) {
+            return acc;
+        }
 
-  const eventsByDate = useMemo(() => {
-    const list = Array.isArray(events) ? events : [];
-    return list.reduce((acc, event) => {
-      const dateKey = event?.date;
-      if (!dateKey) {
+        if (!acc[dateKey]) {
+            acc[dateKey] = [];
+        }
+        acc[dateKey].push(event);
         return acc;
-      }
-
-      if (!acc[dateKey]) {
-        acc[dateKey] = [];
-      }
-      acc[dateKey].push(event);
-      return acc;
-    }, {});
-  }, [events]);
+        }, {});
+    }, [events]);
 
   return (
     <View style={[styles.calendar.container, weeklyStyles.container]}>
@@ -122,48 +121,16 @@ export function WeeklyView({ currentDate, events, openInfoModal, openAddEventMod
         const primaryEventLabel = dayEvents[0]?.name ?? '—';
 
         return (
-          <Pressable
+          <EventDayRow
             key={dateKey}
-            style={[weeklyStyles.dayRow, isCurrentDay && weeklyStyles.currentDayRow]}
+            dateKey={dateKey}
+            weekdayLabel={getDayLabelByDate(date)}
+            isCurrentDay={isCurrentDay}
+            dayEvents={dayEvents}
+            normalizeHexColor={normalizeHexColor}
             onPress={() => openInfoModal?.(primaryEventLabel, dateKey)}
             onLongPress={() => openAddEventModal?.(primaryEventLabel, dateKey)}
-            delayLongPress={350}
-          >
-            <View style={weeklyStyles.dayHeader}>
-              <Text style={[weeklyStyles.weekdayText, isCurrentDay && weeklyStyles.currentDayText]}>
-                {getDayLabelByDate(date)}
-              </Text>
-              <Text style={[weeklyStyles.dateText, isCurrentDay && weeklyStyles.currentDayText]}>
-                {dateKey}
-              </Text>
-            </View>
-
-            {dayEvents.length === 0 ? (
-              <Text style={weeklyStyles.noEventsText}>—</Text>
-            ) : (
-              <View style={weeklyStyles.eventsColumn}>
-                {dayEvents.map((event, idx) => {
-                  const eventName = event?.name ?? '';
-                  const tagName = event?.tag?.name ?? '';
-                  const tagColor = normalizeHexColor(event?.tag?.color);
-
-                  return (
-                    <View key={`${dateKey}-${idx}`} style={weeklyStyles.eventRow}>
-                      <View style={[weeklyStyles.tagDot, { backgroundColor: tagColor }]} />
-                      <View>
-                        <Text style={weeklyStyles.eventNameText}>
-                          {eventName}
-                        </Text>
-                        <Text style={weeklyStyles.tagNameText}>
-                          {tagName}
-                        </Text>
-                      </View>
-                    </View>
-                  );
-                })}
-              </View>
-            )}
-          </Pressable>
+          />
         );
       })}
     </View>
@@ -219,67 +186,6 @@ const weeklyStyles = StyleSheet.create({
     color: Colors.buttonPrimary,
   },
   navThisWeekTextDisabled: {
-    color: Colors.subtitle,
-  },
-  dayRow: {
-    height: 73,
-    backgroundColor: Colors.white,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 10,
-    overflow: 'hidden',
-  },
-  currentDayRow: {
-    borderColor: Colors.currentDay,
-    borderWidth: 1,
-  },
-  dayHeader: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    marginBottom: 0,
-  },
-  weekdayText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: Colors.black,
-  },
-  dateText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.subtitle,
-  },
-  currentDayText: {
-    color: Colors.currentDay,
-  },
-  noEventsText: {
-    fontSize: 12,
-    color: Colors.subtitle,
-  },
-  eventsColumn: {
-    gap: 8,
-  },
-  eventRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  tagDot: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    borderWidth: 1,
-    borderColor: 'rgba(15, 23, 42, 0.08)',
-  },
-  eventNameText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: Colors.title,
-  },
-  tagNameText: {
-    fontSize: 12,
-    fontWeight: '600',
     color: Colors.subtitle,
   },
 });

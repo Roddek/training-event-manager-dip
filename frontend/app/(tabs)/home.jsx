@@ -7,6 +7,7 @@ import styles from '@/constants/styles';
 import { HEX_COLOR_REGEX } from '@/constants/constants';
 import { CalendarView } from '@/components/home/CalendarView';
 import { WeeklyView } from '@/components/home/WeeklyView';
+import { ListView } from '@/components/home/ListView';
 
 const DEFAULT_DAY_COLOR = Colors.white;
 
@@ -133,7 +134,13 @@ export default function HomeScreen() {
         />
       )}
       {view === Views.LIST && (
-        <Text>List View - Coming Soon!</Text>
+        <ListView
+          currentDate={currentDate}
+          events={events}
+          openInfoModal={openInfoModal}
+          openAddEventModal={openAddEventModal}
+          normalizeHexColor={normalizeHexColor}
+        />
       )}
     </View>
   );
