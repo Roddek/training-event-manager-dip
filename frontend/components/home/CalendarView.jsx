@@ -1,6 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { Dimensions, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import Animated, { LinearTransition, SlideInRight, SlideInLeft, SlideOutLeft, SlideOutRight } from 'react-native-reanimated';
+import Animated, { LinearTransition } from 'react-native-reanimated';
 import { Calendar } from 'react-native-calendars';
 import { BarChart } from 'react-native-chart-kit';
 import { Colors } from '@/constants/theme';
@@ -90,7 +90,6 @@ export function CalendarView({
   setSelectedDate,
   normalizeHexColor,
 }) {
-    const [slideDirection, setSlideDirection] = useState('next');
     const chartWidth = Dimensions.get('window').width - 8;
     const chartHeight = Dimensions.get('window').height * 0.2;
 
@@ -178,13 +177,6 @@ export function CalendarView({
           firstDay={1}
           onMonthChange={(month) => {
             const nextMonthStr = `${month.year}-${String(month.month).padStart(2, '0')}-01`;
-
-            if (nextMonthStr > presentedMonth) {
-              setSlideDirection('next');
-            } else {
-              setSlideDirection('prev');
-            }
-
             setSelectedDate(nextMonthStr);
           }}
           dayComponent={({ date, state }) => {
@@ -200,7 +192,7 @@ export function CalendarView({
             const cellColor = dayMeta?.color ?? Colors.white;
             const safeCellColor = normalizeHexColor?.(cellColor) ?? Colors.white;
 
-            const renderDayContent = () => (
+            return (
               <TouchableOpacity
                 onPress={() => openInfoModal(label, dateKey)}
                 onLongPress={() => openAddEventModal(label, dateKey)}
@@ -229,28 +221,6 @@ export function CalendarView({
                   {label}
                 </Text>
               </TouchableOpacity>
-            );
-
-            if (slideDirection === 'next') {
-              return (
-                <Animated.View
-                  key={`next-${dateKey}`}
-                  entering={SlideInRight.duration(300)}
-                  exiting={SlideOutLeft.duration(300)}
-                >
-                  {renderDayContent()}
-                </Animated.View>
-              );
-            }
-
-            return (
-              <Animated.View
-                key={`prev-${dateKey}`}
-                entering={SlideInLeft.duration(300)}
-                exiting={SlideOutRight.duration(300)}
-              >
-                {renderDayContent()}
-              </Animated.View>
             );
           }}
         />
