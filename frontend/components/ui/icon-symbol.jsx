@@ -12,9 +12,12 @@ const MAPPING = {
   'goals': 'emoji-events',
   'track': 'bar-chart',
   'profile': 'person',
+  'calendar': 'calendar-today',
   'aim.fill': 'gps-fixed',
   'chevron.left.forwardslash.chevron.right': 'code',
   'chevron.right': 'chevron-right',
+  'chevron.down': 'chevron-down',
+  'chevron.up': 'chevron-up',
 };
 
 /**

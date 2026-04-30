@@ -1,6 +1,7 @@
 import React, { useCallback, useContext, useState } from "react";
 import { EventDetailsModal } from "../components/modals/EventDetailsModal";
 import { AddEventModal } from "../components/modals/AddEventModal";
+import { CalendarModal } from "../components/modals/CalendarModal";
 
 const ModalContext = React.createContext();
 ModalContext.displayName = 'ModalContext';
@@ -9,6 +10,7 @@ export const MODALS = {
    NONE: 'NONE',
    EVENT_DETAILS: 'EVENT_DETAILS',
    ADD_EVENT_MODAL: 'ADD_EVENT_MODAL',
+   CALENDAR: 'CALENDAR',
 };
 
 function Modals() {
@@ -27,6 +29,8 @@ function Modals() {
                             return <EventDetailsModal onClose={onClose} data={context.data} />;
                         case MODALS.ADD_EVENT_MODAL:
                             return <AddEventModal onClose={onClose} data={context.data} />;
+                        case MODALS.CALENDAR:
+                            return <CalendarModal onClose={onClose} data={context.data} />;
                         case MODALS.NONE:
                         default:
                             return null;

@@ -1,14 +1,10 @@
 import { StyleSheet } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
+import { ThemedText } from '@/components/ThemedText';
 
 export default function TrackScreen() {
 	return (
-		<ThemedView style={styles.container}>
-			<ThemedText type="title">Track</ThemedText>
 			<ThemedText>TODO: Implement tracking</ThemedText>
-		</ThemedView>
 	);
 }
 

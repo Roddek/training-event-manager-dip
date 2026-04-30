@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, View, TextInput } from 'react-native';
 import { BaseModal } from './BaseModal';
-import DropdownSelect from '../dropdown-select';
+import DropdownSelect from '../DropdownSelect';
 import ColorPicker, {
     HueSlider,
     OpacitySlider,

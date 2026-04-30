@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEffect, useState } from 'react';
 import { METRIC_IMPERIAL_HEIGHT_CONVERSION, METRIC_IMPERIAL_WEIGHT_CONVERSION } from '../../constants/constants';
 import { Colors } from '@/constants/theme';
-import { LabeledField } from '@/components/ui/LabeledField';
+import { FieldWithLabel } from '@/components/ui/FieldWithLabel';
 import { AppButton } from '@/components/ui/AppButton';
 
 const profileStyles = StyleSheet.create({
@@ -138,7 +138,7 @@ export default function ProfileScreen() {
             />
           </View>
 
-          <LabeledField
+          <FieldWithLabel
             label="Age"
             value={age?.toString()}
             onChangeText={(newValue) => setAge(parseInt(newValue, 10) || 0)}
@@ -147,7 +147,7 @@ export default function ProfileScreen() {
             keyboardType="numeric"
           />
 
-          <LabeledField
+          <FieldWithLabel
             label="Height"
             value={height?.toString()}
             onChangeText={(newValue) => setHeight(parseInt(newValue, 10) || 0)}
@@ -156,7 +156,7 @@ export default function ProfileScreen() {
             keyboardType="numeric"
           />
 
-          <LabeledField
+          <FieldWithLabel
             label="Weight"
             value={weight?.toString()}
             onChangeText={(newValue) => setWeight(parseInt(newValue, 10) || 0)}
@@ -165,7 +165,7 @@ export default function ProfileScreen() {
             keyboardType="numeric"
           />
 
-          <LabeledField
+          <FieldWithLabel
             label="Experience Age"
             value={experienceAge?.toString()}
             onChangeText={(newValue) => setExperienceAge(parseInt(newValue, 10) || 0)}
