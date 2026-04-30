@@ -1,7 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Colors } from '@/constants/theme';
-import styles from '@/constants/styles';
 import { EventDayRow } from '@/components/home/EventDayRow';
 
 const parseToTwoDigits = (value) => String(value).padStart(2, '0');
@@ -31,6 +30,66 @@ const getDayLabelByDate = (date) => {
   const labels = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   return labels[date.getDay()];
 };
+
+const listStyles = StyleSheet.create({
+  card: {
+    borderRadius: 20,
+    overflow: 'hidden',
+    backgroundColor: Colors.card,
+    marginBottom: 16,
+    shadowColor: Colors.cardShadow,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    elevation: 5,
+  },
+  container: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    flex: 1,
+  },
+  list: {
+    flex: 1,
+  },
+  listContent: {
+    paddingBottom: 72,
+  },
+  weekHeaderRow: {
+    backgroundColor: Colors.card,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(15, 23, 42, 0.06)',
+  },
+  weekHeaderText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: Colors.title,
+  },
+  fab: {
+    position: 'absolute',
+    right: 14,
+    bottom: 14,
+    paddingHorizontal: 14,
+    height: 40,
+    borderRadius: 999,
+    backgroundColor: Colors.buttonPrimary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: Colors.cardShadow,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  fabText: {
+    color: Colors.white,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+});
 
 export function ListView({
   currentDate,
@@ -185,7 +244,7 @@ export function ListView({
   };
 
   return (
-    <View style={[styles.calendar.container, listStyles.container]}>
+    <View style={[listStyles.card, listStyles.container]}>
       <FlatList
         ref={listRef}
         style={listStyles.list}
@@ -256,52 +315,3 @@ export function ListView({
     </View>
   );
 }
-
-const listStyles = StyleSheet.create({
-  container: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    flex: 1,
-  },
-  list: {
-    flex: 1,
-  },
-  listContent: {
-    paddingBottom: 72,
-  },
-  weekHeaderRow: {
-    backgroundColor: Colors.card,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(15, 23, 42, 0.06)',
-  },
-  weekHeaderText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: Colors.title,
-  },
-  fab: {
-    position: 'absolute',
-    right: 14,
-    bottom: 14,
-    paddingHorizontal: 14,
-    height: 40,
-    borderRadius: 999,
-    backgroundColor: Colors.buttonPrimary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: Colors.cardShadow,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.18,
-    shadowRadius: 12,
-    elevation: 6,
-  },
-  fabText: {
-    color: Colors.white,
-    fontSize: 13,
-    fontWeight: '800',
-  },
-});

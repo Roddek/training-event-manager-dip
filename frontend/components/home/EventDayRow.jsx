@@ -2,58 +2,6 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Colors } from '@/constants/theme';
 
-export function EventDayRow({
-  dateKey,
-  weekdayLabel,
-  isCurrentDay,
-  dayEvents,
-  normalizeHexColor,
-  onPress,
-  onLongPress,
-  delayLongPress = 350,
-}) {
-  const safeEvents = Array.isArray(dayEvents) ? dayEvents : [];
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      style={[rowStyles.dayRow, isCurrentDay && rowStyles.currentDayRow]}
-      onPress={onPress}
-      onLongPress={onLongPress}
-      delayLongPress={delayLongPress}
-    >
-      <View style={rowStyles.dayHeader}>
-        <Text style={[rowStyles.weekdayText, isCurrentDay && rowStyles.currentDayText]}>
-          {weekdayLabel}
-        </Text>
-        <Text style={[rowStyles.dateText, isCurrentDay && rowStyles.currentDayText]}>{dateKey}</Text>
-      </View>
-
-      {safeEvents.length === 0 ? (
-        <Text style={rowStyles.noEventsText}>—</Text>
-      ) : (
-        <View style={rowStyles.eventsColumn}>
-          {safeEvents.map((event, idx) => {
-            const eventName = event?.name ?? '';
-            const tagName = event?.tag?.name ?? '';
-            const tagColor = normalizeHexColor?.(event?.tag?.color) ?? Colors.white;
-
-            return (
-              <View key={`${dateKey}-${idx}`} style={rowStyles.eventRow}>
-                <View style={[rowStyles.tagDot, { backgroundColor: tagColor }]} />
-                <View>
-                  <Text style={rowStyles.eventNameText}>{eventName}</Text>
-                  <Text style={rowStyles.tagNameText}>{tagName}</Text>
-                </View>
-              </View>
-            );
-          })}
-        </View>
-      )}
-    </Pressable>
-  );
-}
-
 const rowStyles = StyleSheet.create({
   dayRow: {
     height: 73,
@@ -117,3 +65,55 @@ const rowStyles = StyleSheet.create({
     color: Colors.subtitle,
   },
 });
+
+export function EventDayRow({
+  dateKey,
+  weekdayLabel,
+  isCurrentDay,
+  dayEvents,
+  normalizeHexColor,
+  onPress,
+  onLongPress,
+  delayLongPress = 350,
+}) {
+  const safeEvents = Array.isArray(dayEvents) ? dayEvents : [];
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      style={[rowStyles.dayRow, isCurrentDay && rowStyles.currentDayRow]}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={delayLongPress}
+    >
+      <View style={rowStyles.dayHeader}>
+        <Text style={[rowStyles.weekdayText, isCurrentDay && rowStyles.currentDayText]}>
+          {weekdayLabel}
+        </Text>
+        <Text style={[rowStyles.dateText, isCurrentDay && rowStyles.currentDayText]}>{dateKey}</Text>
+      </View>
+
+      {safeEvents.length === 0 ? (
+        <Text style={rowStyles.noEventsText}>—</Text>
+      ) : (
+        <View style={rowStyles.eventsColumn}>
+          {safeEvents.map((event, idx) => {
+            const eventName = event?.name ?? '';
+            const tagName = event?.tag?.name ?? '';
+            const tagColor = normalizeHexColor?.(event?.tag?.color) ?? Colors.white;
+
+            return (
+              <View key={`${dateKey}-${idx}`} style={rowStyles.eventRow}>
+                <View style={[rowStyles.tagDot, { backgroundColor: tagColor }]} />
+                <View>
+                  <Text style={rowStyles.eventNameText}>{eventName}</Text>
+                  <Text style={rowStyles.tagNameText}>{tagName}</Text>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      )}
+    </Pressable>
+  );
+}

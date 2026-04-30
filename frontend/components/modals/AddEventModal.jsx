@@ -1,12 +1,69 @@
 import React, { useState } from 'react';
-import { View, TextInput } from 'react-native';
+import { StyleSheet, View, TextInput } from 'react-native';
 import { BaseModal } from './BaseModal';
 import DropdownSelect from '../dropdown-select';
 import ColorPicker, { HueSlider, OpacitySlider, Panel1, PreviewText } from 'reanimated-color-picker';
-import styles from '@/constants/styles';
 import { Colors } from '@/constants/theme';
 import { AXIOS_METHODS, doApiCall } from '@/hooks/useApi';
 // import { Dialog } from 'react-native-dialog';
+
+const addEventStyles = StyleSheet.create({
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    width: '100%',
+    marginBottom: 14,
+  },
+  input: {
+    flex: 1,
+    height: 40,
+    borderWidth: 1,
+    borderColor: Colors.inputBorder,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    backgroundColor: Colors.white,
+    color: Colors.title,
+  },
+});
+
+const colorPickerStyles = StyleSheet.create({
+  picker: {
+    gap: 20,
+  },
+  pickerContainer: {
+    alignSelf: 'center',
+    width: 300,
+    backgroundColor: 'transparent',
+    padding: 20,
+  },
+  panelStyle: {
+    borderRadius: 16,
+    shadowColor: Colors.black,
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  sliderStyle: {
+    borderRadius: 20,
+    shadowColor: Colors.black,
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  previewTxt: {
+    color: Colors.subtitle,
+    fontFamily: 'Quicksand',
+  },
+});
 
 export function AddEventModal({ onClose, data }) {
   const [newEventName, setNewEventName] = useState('');
@@ -81,9 +138,9 @@ export function AddEventModal({ onClose, data }) {
             onClose={handleSave}
         >        
             <View>
-                <View style={styles.form.inputRow}>
+          <View style={addEventStyles.inputRow}>
                     <TextInput
-                        style={styles.form.input}
+              style={addEventStyles.input}
                         placeholderTextColor={Colors.placeholder}
                         onChangeText={setNewEventName}
                         value={newEventName}
@@ -95,30 +152,30 @@ export function AddEventModal({ onClose, data }) {
                   placeholder="Select tag"
                   onSelect={handleTagSelect}
                 />
-                <View style={styles.form.inputRow}>
+          <View style={addEventStyles.inputRow}>
                     <TextInput
-                        style={styles.form.input}
+              style={addEventStyles.input}
                         placeholderTextColor={Colors.placeholder}
                         onChangeText={onColorInputChange}
                         value={selectedTagColor}
                         placeholder="Color"
                     />
                 </View>
-                <View style={styles.colorPicker.pickerContainer}>
+          <View style={colorPickerStyles.pickerContainer}>
                     <ColorPicker
                         value={selectedTagColor}
                         sliderThickness={10}
                         thumbSize={24}
                         thumbShape="circle"
                         onCompleteJS={onColorPick}
-                        style={styles.colorPicker.picker}
+              style={colorPickerStyles.picker}
                         boundedThumb
                     >
-                        <Panel1 style={styles.colorPicker.panelStyle} />
-                        <HueSlider style={styles.colorPicker.sliderStyle} />
-                        <OpacitySlider style={styles.colorPicker.sliderStyle} />
+              <Panel1 style={colorPickerStyles.panelStyle} />
+              <HueSlider style={colorPickerStyles.sliderStyle} />
+              <OpacitySlider style={colorPickerStyles.sliderStyle} />
 
-                        <PreviewText style={styles.colorPicker.previewTxt} />
+              <PreviewText style={colorPickerStyles.previewTxt} />
                     </ColorPicker>
                 </View>
             </View>

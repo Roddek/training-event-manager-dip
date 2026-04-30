@@ -1,13 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { Text,  View,  Pressable } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useModals, MODALS } from '@/hooks/useModal';
 import { AXIOS_METHODS, useApi } from '@/hooks/useApi';
 import { Colors } from '@/constants/theme';
-import styles from '@/constants/styles';
 import { HEX_COLOR_REGEX } from '@/constants/constants';
 import { CalendarView } from '@/components/home/CalendarView';
 import { WeeklyView } from '@/components/home/WeeklyView';
 import { ListView } from '@/components/home/ListView';
+import { AppButton } from '@/components/ui/AppButton';
 
 const DEFAULT_DAY_COLOR = Colors.white;
 
@@ -16,6 +16,20 @@ const Views = {
   WEEKLY: 'weekly',
   LIST: 'list',
 };
+
+const homeStyles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.background,
+    paddingTop: 40,
+    paddingBottom: 16,
+    paddingHorizontal: 16,
+  },
+  viewToggleButton: {
+    marginTop: 5,
+    marginBottom: 10,
+  },
+});
 
 export default function HomeScreen() {
   const { showModal } = useModals();
@@ -37,12 +51,6 @@ export default function HomeScreen() {
     const trimmed = value.trim();
     return HEX_COLOR_REGEX.test(trimmed) ? trimmed : DEFAULT_DAY_COLOR;
   };
-
-  const getDayContainerStyle = (color, isCurrentDate) => [
-    styles.calendar.dayContainer,
-    { backgroundColor: normalizeHexColor(color) },
-    isCurrentDate && styles.calendar.currentDayContainer,
-  ];
 
   const buildDayMetaFromEvents = (events) => {
     if (!Array.isArray(events)) {
@@ -105,14 +113,16 @@ export default function HomeScreen() {
   };  
 
   return (
-    <View style={styles.home.container}>
-      <Pressable style={styles.common.button} onPress={shiftToNextview}>
-        <Text style={styles.common.buttonText}>
-          {(view === Views.CALENDAR || !view) && 'Calendar View'}
-          {view === Views.WEEKLY && 'Weekly View'}
-          {view === Views.LIST && 'List View'}
-        </Text>
-      </Pressable>
+    <View style={homeStyles.container}>
+      <AppButton
+        label={
+          (view === Views.CALENDAR || !view) ? 'Calendar View' :
+          view === Views.WEEKLY ? 'Weekly View' :
+          'List View'
+        }
+        onPress={shiftToNextview}
+        style={homeStyles.viewToggleButton}
+      />
       {view === Views.CALENDAR && (
         <CalendarView
           currentDate={currentDate}
@@ -121,7 +131,7 @@ export default function HomeScreen() {
           openInfoModal={openInfoModal}
           openAddEventModal={openAddEventModal}
           setSelectedDate={setSelectedDate}
-          getDayContainerStyle={getDayContainerStyle}
+          normalizeHexColor={normalizeHexColor}
         />
       )}
       {view === Views.WEEKLY && (

@@ -1,10 +1,85 @@
 import React, { useState, useMemo } from 'react';
-import { Dimensions, Text, TouchableOpacity, View } from 'react-native';
+import { Dimensions, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated, { LinearTransition, SlideInRight, SlideInLeft, SlideOutLeft, SlideOutRight } from 'react-native-reanimated';
 import { Calendar } from 'react-native-calendars';
 import { BarChart } from 'react-native-chart-kit';
 import { Colors } from '@/constants/theme';
-import styles from '@/constants/styles';
+
+const calendarViewStyles = StyleSheet.create({
+  calendarCard: {
+    borderRadius: 20,
+    overflow: 'hidden',
+    backgroundColor: Colors.card,
+    marginBottom: 16,
+    shadowColor: Colors.cardShadow,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    elevation: 5,
+  },
+  dayContainer: {
+    width: 42,
+    height: 50,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.white,
+  },
+  emptyDay: {
+    width: 42,
+    height: 50,
+    borderRadius: 10,
+    backgroundColor: 'transparent',
+  },
+  currentDayContainer: {
+    borderColor: Colors.currentDay,
+    borderWidth: 1,
+  },
+  currentDayText: {
+    color: Colors.currentDay,
+  },
+  dayNumber: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: Colors.black,
+    textAlign: 'center',
+  },
+  dayLabel: {
+    fontSize: 8,
+    color: Colors.black,
+    textAlign: 'center',
+    width: '100%',
+  },
+  dayDisabled: {
+    color: Colors.otherMonthDay,
+  },
+  chartCard: {
+    flex: 1,
+    backgroundColor: Colors.card,
+    borderRadius: 20,
+    overflow: 'hidden',
+    shadowColor: Colors.cardShadow,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    elevation: 5,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emptyChartContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emptyChartText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.subtitle,
+  },
+  chart: {
+    marginLeft: '-15%',
+  },
+});
 
 export function CalendarView({
   currentDate,
@@ -13,7 +88,7 @@ export function CalendarView({
   openInfoModal,
   openAddEventModal,
   setSelectedDate,
-  getDayContainerStyle,
+  normalizeHexColor,
 }) {
     const [slideDirection, setSlideDirection] = useState('next');
     const chartWidth = Dimensions.get('window').width - 8;
@@ -96,7 +171,7 @@ export function CalendarView({
 
   return (
     <>
-      <Animated.View style={styles.calendar.container} layout={LinearTransition}>
+      <Animated.View style={calendarViewStyles.calendarCard} layout={LinearTransition}>
         <Calendar
           enableSwipeMonths
           current={currentDate}
@@ -114,7 +189,7 @@ export function CalendarView({
           }}
           dayComponent={({ date, state }) => {
             if (!date) {
-              return <View style={styles.calendar.emptyDay} />;
+              return <View style={calendarViewStyles.emptyDay} />;
             }
 
             const dateKey = date.dateString;
@@ -123,17 +198,34 @@ export function CalendarView({
             const dayMeta = dayMetaByDate[dateKey];
             const label = dayMeta?.label ?? '—';
             const cellColor = dayMeta?.color ?? Colors.white;
+            const safeCellColor = normalizeHexColor?.(cellColor) ?? Colors.white;
 
             const renderDayContent = () => (
               <TouchableOpacity
                 onPress={() => openInfoModal(label, dateKey)}
                 onLongPress={() => openAddEventModal(label, dateKey)}
-                style={getDayContainerStyle(cellColor, isCurrentDate)}
+                style={[
+                  calendarViewStyles.dayContainer,
+                  { backgroundColor: safeCellColor },
+                  isCurrentDate && calendarViewStyles.currentDayContainer,
+                ]}
               >
-                <Text style={[styles.calendar.dayNumber, isDisabled && styles.calendar.dayDisabled, isCurrentDate && styles.calendar.currentDayText]}>
+                <Text
+                  style={[
+                    calendarViewStyles.dayNumber,
+                    isDisabled && calendarViewStyles.dayDisabled,
+                    isCurrentDate && calendarViewStyles.currentDayText,
+                  ]}
+                >
                   {date.day}
                 </Text>
-                <Text style={[styles.calendar.dayLabel, isDisabled && styles.calendar.dayDisabled, isCurrentDate && styles.calendar.currentDayText]}>
+                <Text
+                  style={[
+                    calendarViewStyles.dayLabel,
+                    isDisabled && calendarViewStyles.dayDisabled,
+                    isCurrentDate && calendarViewStyles.currentDayText,
+                  ]}
+                >
                   {label}
                 </Text>
               </TouchableOpacity>
@@ -164,12 +256,10 @@ export function CalendarView({
         />
       </Animated.View>
 
-      <Animated.View style={styles.home.chartCard} layout={LinearTransition}>
+      <Animated.View style={calendarViewStyles.chartCard} layout={LinearTransition}>
         {uniqueEventNamesForChart.length === 0 ? (
-          <View style={styles.emptyChartContainer}>
-            <Text style={styles.home.emptyText}>
-              No events for this month
-            </Text>
+          <View style={calendarViewStyles.emptyChartContainer}>
+            <Text style={calendarViewStyles.emptyChartText}>No events for this month</Text>
           </View>
         ) : (
           <BarChart
@@ -197,7 +287,7 @@ export function CalendarView({
               },
               barPercentage: 0.65,
             }}
-            style={styles.home.chart}
+            style={calendarViewStyles.chart}
           />
         )}
       </Animated.View>

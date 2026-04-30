@@ -1,7 +1,87 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Colors } from '@/constants/theme';
-import styles from '@/constants/styles';
+
+const dropdownSelectStyles = StyleSheet.create({
+  container: {
+    width: '100%',
+    marginTop: 10,
+    marginBottom: 10,
+    position: 'relative',
+    zIndex: 50,
+    elevation: 50,
+  },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    width: '100%',
+  },
+  input: {
+    flex: 1,
+    height: 40,
+    borderWidth: 1,
+    borderColor: Colors.inputBorder,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    backgroundColor: Colors.white,
+    color: Colors.title,
+  },
+  dropdown: {
+    position: 'absolute',
+    top: 40,
+    left: 0,
+    right: 0,
+    backgroundColor: Colors.white,
+    borderRadius: 8,
+    overflow: 'hidden',
+    zIndex: 20,
+    elevation: 10,
+  },
+  list: {
+    maxHeight: 170,
+  },
+  itemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: '#f1f5f9',
+  },
+  itemButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  itemText: {
+    fontSize: 14,
+    color: '#1e293b',
+  },
+  deleteButton: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 4,
+  },
+  deleteText: {
+    color: '#ef4444',
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  emptyText: {
+    padding: 12,
+    color: '#64748b',
+    fontSize: 13,
+  },
+  tagColor: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    marginRight: 8,
+  },
+});
 
 export default function DropdownSelect({ initialItems = [], placeholder = 'Select an item', onSelect }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -68,13 +148,13 @@ export default function DropdownSelect({ initialItems = [], placeholder = 'Selec
 
   return (
     <View style={[
-        styles.dropdownSelect.container, 
+      dropdownSelectStyles.container,
         // Temporarily set a fixed height when open to ensure the ScrollView is scrollable.
         isOpen && { height: 220, marginBottom: -170 }
     ]}>
-        <View style={styles.form.inputRow}>
+      <View style={dropdownSelectStyles.inputRow}>
             <TextInput
-                style={styles.form.input}
+          style={dropdownSelectStyles.input}
                 placeholder={placeholder}
                 placeholderTextColor={Colors.placeholder}
                 value={search}
@@ -85,19 +165,19 @@ export default function DropdownSelect({ initialItems = [], placeholder = 'Selec
         </View>
 
         {isOpen && (
-            <View style={styles.dropdownSelect.dropdown}>
-                <ScrollView style={styles.dropdownSelect.list} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
+          <View style={dropdownSelectStyles.dropdown}>
+            <ScrollView style={dropdownSelectStyles.list} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
                     {filteredItems.length === 0 ? (
-                        <Text style={styles.dropdownSelect.emptyText}>No matches found</Text>
+                <Text style={dropdownSelectStyles.emptyText}>No matches found</Text>
                     ) : (
                         filteredItems.map((item) => (
-                            <View key={item.name} style={styles.dropdownSelect.itemRow}>
-                                <TouchableOpacity style={styles.dropdownSelect.itemButton} onPress={() => handleSelect(item)}>
-                                    <View style={[styles.dropdownSelect.tagColor, { backgroundColor: item.color }]} />
-                                    <Text style={styles.dropdownSelect.itemText}>{item.name}</Text>
+                  <View key={item.name} style={dropdownSelectStyles.itemRow}>
+                    <TouchableOpacity style={dropdownSelectStyles.itemButton} onPress={() => handleSelect(item)}>
+                      <View style={[dropdownSelectStyles.tagColor, { backgroundColor: item.color }]} />
+                      <Text style={dropdownSelectStyles.itemText}>{item.name}</Text>
                                 </TouchableOpacity>
-                                <TouchableOpacity style={styles.dropdownSelect.deleteButton} onPress={() => handleDelete(item)}>
-                                    <Text style={styles.dropdownSelect.deleteText}>X</Text>
+                    <TouchableOpacity style={dropdownSelectStyles.deleteButton} onPress={() => handleDelete(item)}>
+                      <Text style={dropdownSelectStyles.deleteText}>X</Text>
                                 </TouchableOpacity>
                             </View>
                         ))

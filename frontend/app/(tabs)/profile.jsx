@@ -1,10 +1,68 @@
-import { View, Text, TextInput, Switch, Pressable, ScrollView } from 'react-native';
+import { View, Text, Switch, ScrollView, StyleSheet } from 'react-native';
 import { doApiCall, useApi } from '../../hooks/useApi';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEffect, useState } from 'react';
 import { METRIC_IMPERIAL_HEIGHT_CONVERSION, METRIC_IMPERIAL_WEIGHT_CONVERSION } from '../../constants/constants';
-import styles from '@/constants/styles';
 import { Colors } from '@/constants/theme';
+import { LabeledField } from '@/components/ui/LabeledField';
+import { AppButton } from '@/components/ui/AppButton';
+
+const profileStyles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  content: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    padding: 20,
+  },
+  card: {
+    backgroundColor: Colors.card,
+    borderRadius: 20,
+    padding: 20,
+    shadowColor: Colors.cardShadow,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    elevation: 5,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: Colors.title,
+    marginBottom: 6,
+  },
+  subtitle: {
+    fontSize: 14,
+    color: Colors.subtitle,
+    marginBottom: 18,
+  },
+  metricRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: Colors.metricSwitchRowBg,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 18,
+  },
+  metricText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.title,
+  },
+  saveButton: {
+    marginTop: 10,
+    height: 48,
+    borderRadius: 12,
+  },
+  saveButtonText: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+});
 
 export default function ProfileScreen() {
   const [age, setAge] = useState(0);
@@ -16,7 +74,7 @@ export default function ProfileScreen() {
   const heightUnit = isMetric ? 'cm' : 'inch';
   const weightUnit = isMetric ? 'kg' : 'lb';
 
-  const [user, setUser] = useApi('GET', '/user');
+  const [user] = useApi('GET', '/user');
 
   useEffect(() => {
     if(user) {
@@ -63,90 +121,65 @@ export default function ProfileScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.profile.screen}>
-      <ScrollView contentContainerStyle={styles.profile.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.profile.card}>
-          <Text style={styles.profile.title}>Your Profile</Text>
-          <Text style={styles.profile.subtitle}>Set your body metrics and training experience.</Text>
+    <SafeAreaView style={profileStyles.screen}>
+      <ScrollView contentContainerStyle={profileStyles.content} keyboardShouldPersistTaps="handled">
+        <View style={profileStyles.card}>
+          <Text style={profileStyles.title}>Your Profile</Text>
+          <Text style={profileStyles.subtitle}>Set your body metrics and training experience.</Text>
 
-          <View style={styles.profile.metricRow}>
-            <Text style={styles.profile.metricText}>{isMetric ? 'Metric Units' : 'Imperial Units'}</Text>
+          <View style={profileStyles.metricRow}>
+            <Text style={profileStyles.metricText}>{isMetric ? 'Metric Units' : 'Imperial Units'}</Text>
             <Switch
               trackColor={{ false: Colors.switchTrackOff, true: Colors.switchTrackOn }}
-              thumbColor={isMetric ? Colors.buttonPrimary : Colors.metricRowBg}
+              thumbColor={isMetric ? Colors.buttonPrimary : Colors.metricSwitchRowBg}
               ios_backgroundColor={Colors.switchTrackOff}
               onValueChange={onIsMetricChange}
               value={isMetric}
             />
           </View>
 
-          <View style={styles.form.field}>
-            <Text style={styles.form.fieldLabel}>Age</Text>
-            <View style={styles.form.inputRow}>
-              <TextInput
-                style={styles.form.input}
-                onChangeText={(newValue) => setAge(parseInt(newValue) || 0)}
-                value={age?.toString()}
-                placeholder="Years"
-                keyboardType="numeric"
-              />
-              <View style={styles.form.unitBadge}>
-                <Text style={styles.form.unitBadgeText}>yrs</Text>
-              </View>
-            </View>
-          </View>
+          <LabeledField
+            label="Age"
+            value={age?.toString()}
+            onChangeText={(newValue) => setAge(parseInt(newValue, 10) || 0)}
+            placeholder="Years"
+            unitLabel="yrs"
+            keyboardType="numeric"
+          />
 
-          <View style={styles.form.field}>
-            <Text style={styles.form.fieldLabel}>Height</Text>
-            <View style={styles.form.inputRow}>
-              <TextInput
-                style={styles.form.input}
-                onChangeText={(newValue) => setHeight(parseInt(newValue) || 0)}
-                value={height?.toString()}
-                placeholder={isMetric ? 'Centimeters' : 'Inches'}
-                keyboardType="numeric"
-              />
-              <View style={styles.form.unitBadge}>
-                <Text style={styles.form.unitBadgeText}>{heightUnit}</Text>
-              </View>
-            </View>
-          </View>
+          <LabeledField
+            label="Height"
+            value={height?.toString()}
+            onChangeText={(newValue) => setHeight(parseInt(newValue, 10) || 0)}
+            placeholder={isMetric ? 'Centimeters' : 'Inches'}
+            unitLabel={heightUnit}
+            keyboardType="numeric"
+          />
 
-          <View style={styles.form.field}>
-            <Text style={styles.form.fieldLabel}>Weight</Text>
-            <View style={styles.form.inputRow}>
-              <TextInput
-                style={styles.form.input}
-                onChangeText={(newValue) => setWeight(parseInt(newValue) || 0)}
-                value={weight?.toString()}
-                placeholder={isMetric ? 'Kilograms' : 'Pounds'}
-                keyboardType="numeric"
-              />
-              <View style={styles.form.unitBadge}>
-                <Text style={styles.form.unitBadgeText}>{weightUnit}</Text>
-              </View>
-            </View>
-          </View>
+          <LabeledField
+            label="Weight"
+            value={weight?.toString()}
+            onChangeText={(newValue) => setWeight(parseInt(newValue, 10) || 0)}
+            placeholder={isMetric ? 'Kilograms' : 'Pounds'}
+            unitLabel={weightUnit}
+            keyboardType="numeric"
+          />
 
-          <View style={styles.form.field}>
-            <Text style={styles.form.fieldLabel}>Experience Age</Text>
-            <View style={styles.form.inputRow}>
-              <TextInput
-                style={styles.form.input}
-                onChangeText={(newValue) => setExperienceAge(parseInt(newValue) || 0)}
-                value={experienceAge?.toString()}
-                placeholder="Years training"
-                keyboardType="numeric"
-              />
-              <View style={styles.form.unitBadge}>
-                <Text style={styles.form.unitBadgeText}>yrs</Text>
-              </View>
-            </View>
-          </View>
+          <LabeledField
+            label="Experience Age"
+            value={experienceAge?.toString()}
+            onChangeText={(newValue) => setExperienceAge(parseInt(newValue, 10) || 0)}
+            placeholder="Years training"
+            unitLabel="yrs"
+            keyboardType="numeric"
+          />
 
-          <Pressable style={styles.form.button} onPress={onButtonPress}>
-            <Text style={styles.form.buttonText}>Save Profile</Text>
-          </Pressable>
+          <AppButton
+            label="Save Profile"
+            onPress={onButtonPress}
+            style={profileStyles.saveButton}
+            textStyle={profileStyles.saveButtonText}
+          />
         </View>
       </ScrollView>
     </SafeAreaView>
