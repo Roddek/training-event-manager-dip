@@ -13,6 +13,10 @@ const DeleteEvent = require('../api/events/DeleteEvent');
 const AddEvent = require('../api/events/AddEvent');
 const EditEvent = require('../api/events/EditEvent');
 
+const AddGoal = require('../api/goals/AddGoal');
+const GetGoals = require('../api/goals/GetGoals');
+const DeleteGoal = require('../api/goals/DeleteGoal');
+
 function configureOperations({ models, services }) {
     const getTest = GetTest({ models, services });
     const createUser = CreateUser({ models, services });
@@ -26,6 +30,9 @@ function configureOperations({ models, services }) {
     const deleteEvent = DeleteEvent({ models, services });
     const addEvent = AddEvent({ models, services });
     const editEvent = EditEvent({ models, services });
+    const addGoal = AddGoal({ models, services });
+    const getGoals = GetGoals({ models, services });
+    const deleteGoal = DeleteGoal({ models, services });
 
     return {
         getTest,
@@ -40,6 +47,9 @@ function configureOperations({ models, services }) {
         deleteEvent,
         addEvent,
         editEvent,
+        addGoal,
+        getGoals,
+        deleteGoal,
     };
 }
 

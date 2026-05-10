@@ -73,8 +73,6 @@ export default function HomeScreen() {
 
   const dayMetaByDate = useMemo(() => buildDayMetaFromEvents(events), [events]);
 
-
-
   const openInfoModal = (eventLabel, dateKey) => {
     if (dateKey) {
       setSelectedDate(dateKey);

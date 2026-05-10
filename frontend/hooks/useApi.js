@@ -17,6 +17,8 @@ export function setApiToken(newToken) {
 }
 
 export function doApiCall(method, uri, onSuccess, onFailure = false, data = undefined, contentType = 'application/json') {
+   console.log(`Making API call: ${method} ${BASE_URL}${uri}`);
+   
    axios({
       method,
       url: `${BASE_URL}${uri}`,
@@ -40,8 +42,10 @@ export function useApi(method, uri, postData = undefined, deps = []) {
    const [data, setData] = useState(false)
    const [loading, setLoading] = useState(true)
    const [error, setError] = useState(false)
-
+   console.log("useApi called with: ", { method, uri, postData, deps });
    const apiCallCallback = useCallback((apiPostData) => {
+      console.log("asd"); 
+      
       setLoading(true)
       doApiCall(method, uri, (responseData) => {         
          setData(responseData)

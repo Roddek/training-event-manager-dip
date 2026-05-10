@@ -1,24 +1,20 @@
-import React, { useState } from 'react';
-import { StyleSheet, View, TextInput } from 'react-native';
+import React from 'react';
 import { BaseModal } from './BaseModal';
-import DropdownSelect from '../DropdownSelect';
-import ColorPicker, {
-    HueSlider,
-    OpacitySlider,
-    Panel1,
-    PreviewText,
-} from 'reanimated-color-picker';
-import { Colors } from '@/constants/theme';
-import { AXIOS_METHODS, doApiCall } from '@/hooks/useApi';
 import { Calendar } from 'react-native-calendars';
 
 export function CalendarModal({ onClose, data }) {
-
     return (
-        <BaseModal visible={true} title="Select Date" closeLabel="Save" onClose={onClose} onConfirm={()=>{}}>
+        <BaseModal
+            visible={true}
+            title={data?.title ?? 'Select Date'}
+            closeLabel="Close"
+            onClose={onClose}
+            onConfirm={onClose}
+        >
             <Calendar
                 onDayPress={(day) => {
-                    console.log('selected day', day);
+                    data?.onDateSelected?.(day?.dateString);
+                    onClose();
                 }}
             />
         </BaseModal>

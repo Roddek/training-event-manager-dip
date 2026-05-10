@@ -7,6 +7,12 @@ servers:
 tags:
     - name: Users
       description: Manage users
+    - name: Tags
+      description: Manage tags
+    - name: Events
+      description: Manage events
+    - name: Goals
+      description: Manage goals
 paths:
     /user:
         get:
@@ -143,6 +149,56 @@ paths:
                     $ref: '#/components/responses/RequestStatusResponse'
                 default:
                     $ref: '#/components/responses/APIErrorResponse'
+    /goal:
+        get:
+            tags:
+                - Goals
+            summary: Get all goals
+            operationId: getGoals
+            responses:
+                200:
+                    $ref: '#/components/responses/GoalsSuccessResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+        post:
+            tags:
+                - Goals
+            summary: Add a goal
+            operationId: addGoal
+            requestBody:
+                $ref: '#/components/requestBodies/GoalRequestBody'
+            responses:
+                200:
+                    $ref: '#/components/responses/RequestStatusResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+    /goal/{goalId}:
+        # patch:
+        #     tags:
+        #         - Goals
+        #     summary: Update a goal
+        #     operationId: editGoal
+        #     parameters:
+        #         - $ref: '#/components/parameters/GoalIdParam'
+        #     requestBody:
+        #         $ref: '#/components/requestBodies/GoalRequestBody'
+        #     responses:
+        #         200:
+        #             $ref: '#/components/responses/RequestStatusResponse'
+        #         default:
+        #             $ref: '#/components/responses/APIErrorResponse'
+        delete:
+            tags:
+                - Goals
+            summary: Delete a goal
+            operationId: deleteGoal
+            parameters:
+                - $ref: '#/components/parameters/GoalIdParam'
+            responses:
+                200:
+                    $ref: '#/components/responses/RequestStatusResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
 components:
     parameters:
         TestIdParam:
@@ -166,6 +222,13 @@ components:
             required: true
             schema:
                 type: integer
+        GoalIdParam:
+            name: goalId
+            in: path
+            description: ID of the goal
+            required: true
+            schema:
+                type: string
     schemas:
         APIError:
             additionalProperties: false
@@ -243,6 +306,22 @@ components:
             type: array
             items:
                 $ref: '#/components/schemas/Event'
+        Goal:
+            type: object
+            additionalProperties: false
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                targetValue:
+                    type: number
+                    format: float
+                targetDate:
+                    type: string
+                currentValue:
+                    type: number
+                    format: float                
     requestBodies:
         TestRequestBody:
             description: Test request body
@@ -272,6 +351,13 @@ components:
                 application/json:
                     schema:
                         $ref: '#/components/schemas/Event'
+        GoalRequestBody:
+            description: Goal request body
+            required: true
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Goal'
     responses:
         APIErrorResponse:
             description: An error response
@@ -303,3 +389,11 @@ components:
                 application/json:
                     schema:
                        $ref: '#/components/schemas/Events'
+        GoalsSuccessResponse:
+            description: Successful goals response
+            content:
+                application/json:
+                    schema:
+                        type: array
+                        items:
+                            $ref: '#/components/schemas/Goal'

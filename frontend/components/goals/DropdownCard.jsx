@@ -20,6 +20,7 @@ const styles = StyleSheet.create({
     },
     headerRow: {
         flexDirection: 'row',
+        alignItems: 'center',
     },
     chevronContainer: {
         justifyContent: 'center',
@@ -99,14 +100,16 @@ export function DropdownCard({ headerRowComponent, children, openHeight = 0 }) {
 
     return (
         <View style={styles.container}>
-            <Pressable style={styles.headerRow} onPress={handlePress}>
+            <View style={styles.headerRow}>
                 {headerRowComponent}
+            <Pressable onPress={handlePress}>
                 <View style={styles.chevronContainer}>
                     <Animated.View style={[styles.chevronIconWrapper, chevronAnimatedStyle]}>
                         <Entypo name="chevron-down" size={20} color={Colors.textSecondary} />
                     </Animated.View>
                 </View>
             </Pressable>
+                </View>
 
             <View style={styles.measureContainer} pointerEvents="none">
                 <View onLayout={handleMeasureLayout}>{children}</View>
