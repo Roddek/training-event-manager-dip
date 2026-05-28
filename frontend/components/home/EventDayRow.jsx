@@ -9,8 +9,6 @@ const rowStyles = StyleSheet.create({
         backgroundColor: Colors.white,
         borderRadius: 14,
         paddingHorizontal: 12,
-        paddingVertical: 10,
-        marginBottom: 10,
         overflow: 'hidden',
     },
     currentDayRow: {

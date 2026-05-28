@@ -10,7 +10,7 @@ const calendarViewStyles = StyleSheet.create({
     borderRadius: 20,
     overflow: 'hidden',
     backgroundColor: Colors.card,
-    marginBottom: 16,
+    marginBottom: 8,
     shadowColor: Colors.cardShadow,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.08,
@@ -19,7 +19,7 @@ const calendarViewStyles = StyleSheet.create({
   },
   dayContainer: {
     width: 42,
-    height: 50,
+    height: 45,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
@@ -27,7 +27,7 @@ const calendarViewStyles = StyleSheet.create({
   },
   emptyDay: {
     width: 42,
-    height: 50,
+    height: 45,
     borderRadius: 10,
     backgroundColor: 'transparent',
   },
@@ -77,7 +77,9 @@ const calendarViewStyles = StyleSheet.create({
     color: Colors.subtitle,
   },
   chart: {
+    marginTop: -8,
     marginLeft: '-15%',
+    fontFamily: 'sans-serif',
   },
 });
 
@@ -91,14 +93,15 @@ export function CalendarView({
   normalizeHexColor,
 }) {
     const chartWidth = Dimensions.get('window').width - 8;
-    const chartHeight = Dimensions.get('window').height * 0.2;
+    const chartHeight = Dimensions.get('window').height * 0.18;
+    const screenHeight = Dimensions.get('window').height;
+    const calendarHeight = screenHeight * 0.6;
 
     const buildEventFrequencyChartData = (dayLabels, events, presentedMonthInCalendar) => {  
-    if (!events) {
+      if (!Array.isArray(events) || events.length === 0) {
         return {
-        labels: [],
-        datasets: [{ data: [] }],
-        legend: ['Sessions'],
+          labels: [],
+          datasets: [{ data: [] }],
         };
     }
 
@@ -139,10 +142,11 @@ export function CalendarView({
     // get unique event names for chart labels for the presented month in calendar
     const uniqueEventNamesForChart = useMemo(
         () => {
+          console.log('dayMetaByDate: ', dayMetaByDate)
         const monthFilteredLabels = Object.entries(dayMetaByDate).filter(([dateKey]) => {
             return dateKey.slice(0, 7) === presentedMonth;
         });
-
+        console.log('monthFilteredLabels: ', monthFilteredLabels)
         const uniqueNames = new Set();
         monthFilteredLabels.forEach(([, dayMeta]) => {
             const eventName = dayMeta?.label;
@@ -170,8 +174,10 @@ export function CalendarView({
 
   return (
     <>
-      <Animated.View style={calendarViewStyles.calendarCard} layout={LinearTransition}>
+      <Animated.View style={[calendarViewStyles.calendarCard, { height: calendarHeight }]}
+        layout={LinearTransition}>
         <Calendar
+          style={{ flex: 1 }}
           enableSwipeMonths
           current={currentDate}
           firstDay={1}
@@ -238,9 +244,11 @@ export function CalendarView({
             height={chartHeight}
             fromZero
             yAxisSuffix=""
+            xLabelsOffset={-12}
             showValuesOnTopOfBars={false}
             withInnerLines
             withHorizontalLabels
+            withVerticalLabels
             segments={Math.max(yAxisMax, 1)}
             chartConfig={{
               decimalPlaces: 0,
@@ -253,7 +261,7 @@ export function CalendarView({
                 strokeDasharray: '',
               },
               propsForLabels: {
-                fontSize: 8,
+                fontSize: 10,
               },
               barPercentage: 0.65,
             }}

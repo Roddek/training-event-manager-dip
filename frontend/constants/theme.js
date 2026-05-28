@@ -10,7 +10,7 @@ export const Colors = {
   black: DEFAULT_BLACK,
   otherMonthDay: '#9a9a9a',
   inputBorder: '#cbd5e1',
-  currentDay: '#33b8ec',
+  currentDay: '#ffffff',
   card: DEFAULT_WHITE,
   title: '#0f172a',
   subtitle: '#475569',
