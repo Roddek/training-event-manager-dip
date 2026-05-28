@@ -10,15 +10,13 @@ import ColorPicker, {
 } from 'reanimated-color-picker';
 import { Colors } from '@/constants/theme';
 import { AXIOS_METHODS, doApiCall } from '@/hooks/useApi';
-// import { Dialog } from 'react-native-dialog';
 
 const addEventStyles = StyleSheet.create({
     inputRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 10,
         width: '100%',
-        marginBottom: 14,
+        marginBottom: 5,
     },
     input: {
         flex: 1,
@@ -40,7 +38,8 @@ const colorPickerStyles = StyleSheet.create({
         alignSelf: 'center',
         width: 300,
         backgroundColor: 'transparent',
-        padding: 20,
+        paddingHorizontal: 28,
+        paddingVertical: 5,
     },
     panelStyle: {
         borderRadius: 16,

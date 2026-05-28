@@ -101,15 +101,15 @@ export function DropdownCard({ headerRowComponent, children, openHeight = 0 }) {
     return (
         <View style={styles.container}>
             <View style={styles.headerRow}>
-                {headerRowComponent}
-            <Pressable onPress={handlePress}>
-                <View style={styles.chevronContainer}>
-                    <Animated.View style={[styles.chevronIconWrapper, chevronAnimatedStyle]}>
-                        <Entypo name="chevron-down" size={20} color={Colors.textSecondary} />
-                    </Animated.View>
-                </View>
-            </Pressable>
-                </View>
+                <View style={{ flex: 1 }}>{headerRowComponent}</View>
+                <Pressable onPress={handlePress}>
+                    <View style={styles.chevronContainer}>
+                        <Animated.View style={[styles.chevronIconWrapper, chevronAnimatedStyle]}>
+                            <Entypo name="chevron-down" size={20} color={Colors.textSecondary} />
+                        </Animated.View>
+                    </View>
+                </Pressable>
+            </View>
 
             <View style={styles.measureContainer} pointerEvents="none">
                 <View onLayout={handleMeasureLayout}>{children}</View>

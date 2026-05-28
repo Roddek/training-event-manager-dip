@@ -1,22 +1,39 @@
 const { Schema, model } = require('mongoose');
 
 const GoalSchema = new Schema({
+    type: {
+        type: String,
+        required: true,
+        default: 'WEIGHT_LOSS',
+    },
     name: {
         type: String,
         required: true,
     },
     targetValue: {
         type: Number,
-        required: true,
+        default: 0,
     },
     targetDate: {
         type: String,
-        required: true,
+        default: '',
     },
     currentValue: {
         type: Number,
         required: true,
         default: 0,
+    },
+    params: {
+        type: Schema.Types.Mixed,
+        default: {},
+    },
+    eta: {
+        type: Schema.Types.Mixed,
+        default: null,
+    },
+    dateOfCalculation: {
+        type: String,
+        default: null,
     },
 });
 

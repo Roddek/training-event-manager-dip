@@ -1,5 +1,6 @@
-import { ScrollView, View, Pressable, Text, Dimensions } from 'react-native';
+import { Alert, ScrollView, View, Pressable, Text, Dimensions } from 'react-native';
 import { Colors } from '@/constants/theme';
+import { formatDateYMD } from '@/constants/date';
 import { DropdownCard } from '@/components/goals/DropdownCard';
 import { FieldWithLabel } from '@/components/ui/FieldWithLabel';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -9,6 +10,7 @@ import { AXIOS_METHODS, doApiCall, useApi } from '@/hooks/useApi';
 import { AppButton } from '@/components/ui/AppButton';
 import { useEffect, useState } from 'react';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import DropdownSelect from '@/components/DropdownSelect';
 import Animated, {
     runOnJS,
     useAnimatedStyle,
@@ -75,6 +77,54 @@ const style = {
     },
 };
 
+const GOAL_TYPES = [
+    {
+        name: 'Fat loss',
+        type: 'WEIGHT_LOSS',
+        color: Colors.unitBadgeBg,
+    },
+    {
+        name: 'BMI',
+        type: 'BMI',
+        color: Colors.unitBadgeBg,
+    },
+    {
+        name: 'Muscle gain',
+        type: 'MUSCLE_GAIN',
+        color: Colors.unitBadgeBg,
+    },
+    {
+        name: '1RM - Bench press',
+        type: 'ONE_RM',
+        exerciseType: 'BENCH_PRESS',
+        color: Colors.unitBadgeBg,
+    },
+    {
+        name: '1RM - Squat',
+        type: 'ONE_RM',
+        exerciseType: 'SQUAT',
+        color: Colors.unitBadgeBg,
+    },
+    {
+        name: '1RM - Deadlift',
+        type: 'ONE_RM',
+        exerciseType: 'DEADLIFT',
+        color: Colors.unitBadgeBg,
+    },
+    {
+        name: '1RM - Overhead press',
+        type: 'ONE_RM',
+        exerciseType: 'OVERHEAD_PRESS',
+        color: Colors.unitBadgeBg,
+    },
+    {
+        name: '1RM - Barbell row',
+        type: 'ONE_RM',
+        exerciseType: 'BARBELL_ROW',
+        color: Colors.unitBadgeBg,
+    },
+];
+
 function makeLocalId() {
     return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
@@ -129,53 +179,126 @@ export default function GoalsScreen() {
     const [goals, goalsLoading, goalsError, refreshGoals] = useApi(AXIOS_METHODS.GET, '/goal');
     const [goalsList, setGoalsList] = useState([]);
 
-    console.log('goals api: ', { goalsLoading, goalsError });
+    console.log('goals api: ', { goals, goalsLoading, goalsError });
 
     useEffect(() => {
+        console.log('goals: ', goals);
         if (Array.isArray(goals)) {
-            setGoalsList(
-                goals.map((goal) => ({
-                    ...goal,
-                    _localId: goal?.id ?? makeLocalId(),
-                })),
-            );
+            setGoalsList((prev) => {
+                return goals.map((goal) => {
+                    const existing = prev.find((item) => item?.id && item.id === goal.id);
+
+                    return {
+                        ...goal,
+                        _localId: existing?._localId ?? goal?.id ?? makeLocalId(),
+                        params: goal?.params ?? existing?.params ?? {},
+                    };
+                });
+            });
         }
     }, [goals]);
 
     const handleOpenCalendarDialog = (goalIndex) => {
         showModal(MODALS.CALENDAR, {
             title: 'Select goal target date',
-            onDateSelected: (dateString) => {
+            onDateSelected: (selectedDate) => {
                 setGoalsList((prev) =>
                     prev.map((goal, index) =>
-                        index === goalIndex ? { ...goal, targetDate: dateString } : goal,
+                        index === goalIndex ? { ...goal, targetDate: selectedDate } : goal,
                     ),
                 );
             },
         });
     };
 
-    const handleAddGoal = (goalIndex) => {
+    const handleSaveGoal = (goalIndex) => {
         const goal = goalsList?.[goalIndex];
         if (!goal) {
             return;
         }
 
+        if (!goal?.type || !goal?.name) {
+            Alert.alert('Missing goal type', 'Please select a goal type from the dropdown.');
+            return;
+        }
+
+        // Basic per-type validation (backend also validates)
+        const currentValueNum = goal?.currentValue === '' ? 0 : Number(goal?.currentValue ?? 0);
+        const targetValueNum = goal?.targetValue === '' ? 0 : Number(goal?.targetValue ?? 0);
+
+        if (goal.type === 'WEIGHT_LOSS' || goal.type === 'MUSCLE_GAIN') {
+            if (!goal?.targetDate) {
+                Alert.alert('Missing target date', 'Please select a target date.');
+                return;
+            }
+        }
+
+        if (goal.type === 'WEIGHT_LOSS' || goal.type === 'MUSCLE_GAIN' || goal.type === 'ONE_RM') {
+            if (!Number.isFinite(currentValueNum) || currentValueNum <= 0) {
+                Alert.alert('Missing current value', 'Please enter a valid current value.');
+                return;
+            }
+            if (!Number.isFinite(targetValueNum) || targetValueNum <= 0) {
+                Alert.alert('Missing target value', 'Please enter a valid goal value.');
+                return;
+            }
+        }
+
+        if (goal.type === 'BMI') {
+            if (!Number.isFinite(currentValueNum) || currentValueNum <= 0) {
+                Alert.alert('Missing weight', 'Please enter your weight (kg).');
+                return;
+            }
+        }
+
+        const payload = {
+            name: goal?.name ?? '',
+            type: goal?.type ?? '',
+            currentValue: currentValueNum,
+            targetValue: targetValueNum,
+            targetDate: goal?.targetDate ?? '',
+            params: goal?.params ?? {},
+        };
+
+        const isUpdate = Boolean(goal?.id);
+        const method = isUpdate ? AXIOS_METHODS.PATCH : AXIOS_METHODS.POST;
+        const uri = isUpdate ? `/goal/${goal.id}` : '/goal';
+
+        // Keep the card open and show immediate feedback
+        setGoalsList((prev) =>
+            prev.map((item, index) =>
+                index === goalIndex
+                    ? {
+                          ...item,
+                          eta: { message: 'Calculating...' },
+                      }
+                    : item,
+            ),
+        );
+
         doApiCall(
-            AXIOS_METHODS.POST,
-            '/goal',
-            () => {
+            method,
+            uri,
+            (response) => {
+                if (!isUpdate && response?.id) {
+                    setGoalsList((prev) =>
+                        prev.map((item, index) =>
+                            index === goalIndex
+                                ? {
+                                      ...item,
+                                      id: response.id,
+                                  }
+                                : item,
+                        ),
+                    );
+                }
                 refreshGoals();
             },
             (errorMessage) => {
-                console.log('Failed to add goal: ', errorMessage);
+                console.log('Failed to save goal: ', errorMessage);
+                refreshGoals();
             },
-            {
-                name: goal?.name ?? '',
-                currentValue: goal?.currentValue === '' ? 0 : Number(goal?.currentValue ?? 0),
-                targetValue: goal?.targetValue === '' ? 0 : Number(goal?.targetValue ?? 0),
-                targetDate: goal?.targetDate ?? '',
-            },
+            payload,
         );
     };
 
@@ -185,6 +308,8 @@ export default function GoalsScreen() {
             {
                 _localId: makeLocalId(),
                 name: '',
+                type: '',
+                params: {},
                 currentValue: '',
                 targetValue: '',
                 targetDate: '',
@@ -242,19 +367,36 @@ export default function GoalsScreen() {
                         <View style={style.goalCardSpacing}>
                             <DropdownCard
                                 headerRowComponent={
-                                    <FieldWithLabel
-                                        placeholder="Goal name"
+                                    <DropdownSelect
+                                        initialItems={GOAL_TYPES}
+                                        placeholder="Select goal type"
                                         value={goal?.name ?? ''}
-                                        containerStyle={{ marginBottom: 0 }}
-                                        onChangeText={(text) =>
+                                        readOnly
+                                        searchable={false}
+                                        allowDelete={false}
+                                        showColorDot={false}
+                                        onSelect={(selected) => {
+                                            if (!selected || typeof selected === 'string') {
+                                                return;
+                                            }
                                             setGoalsList((prev) =>
                                                 prev.map((item, itemIndex) =>
                                                     itemIndex === index
-                                                        ? { ...item, name: text }
+                                                        ? {
+                                                              ...item,
+                                                              name: selected?.name ?? '',
+                                                              type: selected?.type ?? '',
+                                                              params: selected?.exerciseType
+                                                                  ? {
+                                                                        exerciseType:
+                                                                            selected.exerciseType,
+                                                                    }
+                                                                  : {},
+                                                          }
                                                         : item,
                                                 ),
-                                            )
-                                        }
+                                            );
+                                        }}
                                     />
                                 }
                             >
@@ -273,45 +415,57 @@ export default function GoalsScreen() {
                                     }
                                 />
                                 <View style={style.goalContainer}>
-                                    <FieldWithLabel
-                                        placeholder="Goal value"
-                                        value={goal?.targetValue?.toString?.() ?? ''}
-                                        keyboardType="numeric"
-                                        onChangeText={(text) =>
-                                            setGoalsList((prev) =>
-                                                prev.map((item, itemIndex) =>
-                                                    itemIndex === index
-                                                        ? { ...item, targetValue: text }
-                                                        : item,
-                                                ),
-                                            )
-                                        }
-                                    />
-                                    <Pressable
-                                        accessibilityRole="button"
-                                        accessibilityLabel="Open calendar"
-                                        onPress={() => handleOpenCalendarDialog(index)}
-                                        style={({ pressed }) => [
-                                            style.calendarButton,
-                                            pressed && style.calendarButtonPressed,
-                                        ]}
-                                    >
-                                        <IconSymbol
-                                            name="calendar"
-                                            size={20}
-                                            color={Colors.title}
+                                    {goal?.type !== 'BMI' && (
+                                        <FieldWithLabel
+                                            placeholder="Goal value"
+                                            value={goal?.targetValue?.toString?.() ?? ''}
+                                            keyboardType="numeric"
+                                            onChangeText={(text) =>
+                                                setGoalsList((prev) =>
+                                                    prev.map((item, itemIndex) =>
+                                                        itemIndex === index
+                                                            ? { ...item, targetValue: text }
+                                                            : item,
+                                                    ),
+                                                )
+                                            }
                                         />
-                                        <Text style={style.targetDateText}>
-                                            {goal?.targetDate ? goal.targetDate : '—'}
-                                        </Text>
-                                    </Pressable>
+                                    )}
+
+                                    {(goal?.type === 'WEIGHT_LOSS' ||
+                                        goal?.type === 'MUSCLE_GAIN') && (
+                                        <Pressable
+                                            accessibilityRole="button"
+                                            accessibilityLabel="Open calendar"
+                                            onPress={() => handleOpenCalendarDialog(index)}
+                                            style={({ pressed }) => [
+                                                style.calendarButton,
+                                                pressed && style.calendarButtonPressed,
+                                            ]}
+                                        >
+                                            <IconSymbol
+                                                name="calendar"
+                                                size={20}
+                                                color={Colors.title}
+                                            />
+                                            <Text style={style.targetDateText}>
+                                                {goal?.targetDate
+                                                    ? formatDateYMD(goal.targetDate)
+                                                    : '—'}
+                                            </Text>
+                                        </Pressable>
+                                    )}
                                 </View>
                                 <AppButton
                                     label="Save and calculate ETA"
                                     style={style.saveButton}
-                                    onPress={() => handleAddGoal(index)}
+                                    onPress={() => handleSaveGoal(index)}
                                 />
-                                <Text style={style.etaText}>ETA algorithm coming soon...</Text>
+                                <Text style={style.etaText}>
+                                    {goal?.eta?.message
+                                        ? goal.eta.message
+                                        : 'ETA algorithm coming soon...'}
+                                </Text>
                             </DropdownCard>
                         </View>
                     </SwipeToDismiss>

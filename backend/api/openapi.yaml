@@ -173,20 +173,20 @@ paths:
                 default:
                     $ref: '#/components/responses/APIErrorResponse'
     /goal/{goalId}:
-        # patch:
-        #     tags:
-        #         - Goals
-        #     summary: Update a goal
-        #     operationId: editGoal
-        #     parameters:
-        #         - $ref: '#/components/parameters/GoalIdParam'
-        #     requestBody:
-        #         $ref: '#/components/requestBodies/GoalRequestBody'
-        #     responses:
-        #         200:
-        #             $ref: '#/components/responses/RequestStatusResponse'
-        #         default:
-        #             $ref: '#/components/responses/APIErrorResponse'
+        patch:
+            tags:
+                - Goals
+            summary: Update a goal
+            operationId: editGoal
+            parameters:
+                - $ref: '#/components/parameters/GoalIdParam'
+            requestBody:
+                $ref: '#/components/requestBodies/GoalRequestBody'
+            responses:
+                200:
+                    $ref: '#/components/responses/RequestStatusResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
         delete:
             tags:
                 - Goals
@@ -312,6 +312,8 @@ components:
             properties:
                 id:
                     type: string
+                type:
+                    type: string
                 name:
                     type: string
                 targetValue:
@@ -321,7 +323,17 @@ components:
                     type: string
                 currentValue:
                     type: number
-                    format: float                
+                    format: float
+                params:
+                    type: object
+                    nullable: true
+                    additionalProperties: true
+                eta:
+                    type: object
+                    nullable: true
+                dateOfCalculation:
+                    type: string
+                    nullable: true
     requestBodies:
         TestRequestBody:
             description: Test request body

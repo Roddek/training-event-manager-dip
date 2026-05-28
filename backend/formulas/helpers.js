@@ -31,13 +31,13 @@ function checkIfRealistic(requiredMonths, userPlannedMonths, realisticTargetDate
         if ((requiredMonths - userPlannedMonths) <= toleranceMonths) {
             return {
                 isRealistic: false,
-                message: `your goal is almost realistic, you may need some more months let's target ${realisticTargetDate}`
+                message: `Your goal is almost realistic, you may need some more months let's target ${realisticTargetDate.replaceAll('-', '. ')}.`
             };
         }
 
         return {
             isRealistic: false,
-            message: 'your goal is not realistic'
+            message: 'Your goal is not realistic'
         };
     }
 
@@ -45,13 +45,13 @@ function checkIfRealistic(requiredMonths, userPlannedMonths, realisticTargetDate
     if ((userPlannedMonths - requiredMonths) >= toleranceMonths) {
         return {
             isRealistic: true,
-            message: `your goal is realistic but too pessimistic, you could achieve it even sooner on ${realisticTargetDate}`
+            message: `Your goal is realistic but too pessimistic, you could achieve it even sooner on ${realisticTargetDate.replaceAll('-', '. ')}.`
         };
     }
 
     return {
         isRealistic: true,
-        message: 'your goal is realistic and well targeted'
+        message: 'Your goal is realistic and well targeted'
     };
 }
 module.exports.checkIfRealistic = checkIfRealistic;

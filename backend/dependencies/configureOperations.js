@@ -15,6 +15,7 @@ const EditEvent = require('../api/events/EditEvent');
 
 const AddGoal = require('../api/goals/AddGoal');
 const GetGoals = require('../api/goals/GetGoals');
+const EditGoal = require('../api/goals/EditGoal');
 const DeleteGoal = require('../api/goals/DeleteGoal');
 
 function configureOperations({ models, services }) {
@@ -32,6 +33,7 @@ function configureOperations({ models, services }) {
     const editEvent = EditEvent({ models, services });
     const addGoal = AddGoal({ models, services });
     const getGoals = GetGoals({ models, services });
+    const editGoal = EditGoal({ models, services });
     const deleteGoal = DeleteGoal({ models, services });
 
     return {
@@ -49,6 +51,7 @@ function configureOperations({ models, services }) {
         editEvent,
         addGoal,
         getGoals,
+        editGoal,
         deleteGoal,
     };
 }

@@ -22,7 +22,7 @@ function calculateFFMI(heightCm, targetWeightKg, targetBodyFatPct) {
 
 // Casey Butt formula for maximum natural muscle mass potential
 // Returns the MAXIMUM Lean Body Mass (kg) achievable naturally
-export function calculateCaseyButtMaxLBM(heightCm, wristCm, ankleCm, bodyFatPct) {
+function calculateCaseyButtMaxLBM(heightCm, wristCm, ankleCm, bodyFatPct) {
     let heightM = heightCm / 100;
     let term1 = Math.sqrt(wristCm) / 322.4;
     let term2 = Math.sqrt(ankleCm) / 241.9;
@@ -97,3 +97,4 @@ function validateMuscleGainGoal(trainingYears, currentMuscleInKg, targetMuscleIn
 }
 
 module.exports.validateMuscleGainGoal = validateMuscleGainGoal;
+module.exports.calculateCaseyButtMaxLBM = calculateCaseyButtMaxLBM;
