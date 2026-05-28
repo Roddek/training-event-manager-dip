@@ -1,11 +1,11 @@
+const { validateWeightLossGoal } = require('../../formulas/fatLossFormula');
+const { calculateBMI } = require('../../formulas/healthIndicators.js.js');
+const { validateMuscleGainGoal } = require('../../formulas/muscleGainFormula');
+const { validate1RMGoal } = require('../../formulas/strengthFormula');
+const { GOAL_TYPES } = require('../../common/goalTypes');
+
 function GetGoals({ models }) {
     return async function getGoals() {
-        const { validateWeightLossGoal } = require('../../formulas/fatLossFormula');
-        const { calculateBMI } = require('../../formulas/healthIndicators.js.js');
-        const { validateMuscleGainGoal } = require('../../formulas/muscleGainFormula');
-        const { validate1RMGoal } = require('../../formulas/strengthFormula');
-        const { GOAL_TYPES } = require('../../common/goalTypes');
-
         const user = await models.User.findOne();
         const userProfile = {
             ageYears: user?.age,
