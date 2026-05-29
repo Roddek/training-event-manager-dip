@@ -271,6 +271,28 @@ components:
                     format: float
                 experienceAge:
                     type: integer
+                currentBodyFatPct:
+                    type: number
+                    format: float
+                activityLevel:
+                    type: number
+                    format: float
+                    description: Activity multiplier used for TDEE (e.g. 1.2, 1.375, 1.55, 1.725, 1.9)
+                isMale:
+                    type: boolean
+                    description: Temporarily defaults to true when not provided
+                wristCm:
+                    type: number
+                    format: float
+                ankleCm:
+                    type: number
+                    format: float
+                targetWeight:
+                    type: number
+                    format: float
+                targetBodyFatPct:
+                    type: number
+                    format: float
         Tag:
             type: object
             additionalProperties: false

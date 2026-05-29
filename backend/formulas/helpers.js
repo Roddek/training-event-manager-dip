@@ -31,7 +31,7 @@ function checkIfRealistic(requiredMonths, userPlannedMonths, realisticTargetDate
         if ((requiredMonths - userPlannedMonths) <= toleranceMonths) {
             return {
                 isRealistic: false,
-                message: `Your goal is almost realistic, you may need some more months let's target ${realisticTargetDate.replaceAll('-', '. ')}.`
+                message: `Your goal is almost realistic, you may need some more time, let's target ${realisticTargetDate.replaceAll('-', '. ')}.`
             };
         }
 

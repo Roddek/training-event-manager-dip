@@ -12,6 +12,13 @@ function GetGoals({ models }) {
             heightCm: user?.height,
             currentWeightKg: user?.weight,
             trainingYears: user?.experienceAge,
+            currentBodyFatPct: user?.currentBodyFatPct,
+            activityLevel: user?.activityLevel,
+            isMale: user?.isMale ?? true,
+            wristCm: user?.wristCm,
+            ankleCm: user?.ankleCm,
+            targetWeightKg: user?.targetWeight,
+            targetBodyFatPct: user?.targetBodyFatPct,
         };
 
         const goals = await models.Goal.find();
@@ -37,6 +44,9 @@ function GetGoals({ models }) {
                             {
                                 heightCm: userProfile.heightCm,
                                 ageYears: userProfile.ageYears,
+                                isMale: userProfile.isMale,
+                                activityLevel: userProfile.activityLevel,
+                                currentBodyFatPct: userProfile.currentBodyFatPct,
                             },
                         );
 
@@ -59,12 +69,38 @@ function GetGoals({ models }) {
                     } else if (type === GOAL_TYPES.MUSCLE_GAIN) {
                         const trainingYears = Number(params?.trainingYears ?? userProfile.trainingYears ?? 0);
                         const targetDate = new Date(goal.targetDate);
+                        const goalCurrentWeightKg = Number(goal.currentValue);
+                        const goalTargetWeightKg = Number(goal.targetValue);
+
+                        const targetWeightKg = Number(
+                            params?.targetWeightKg ?? params?.targetWeight ?? userProfile.targetWeightKg,
+                        );
+                        const targetBodyFatPct = Number(
+                            params?.targetBodyFatPct ?? userProfile.targetBodyFatPct,
+                        );
+
                         const eta = validateMuscleGainGoal(
                             trainingYears,
                             Number(goal.currentValue),
                             Number(goal.targetValue),
                             targetDate,
-                            {},
+                            {
+                                heightCm: userProfile.heightCm,
+                                targetWeightKg: Number.isFinite(goalTargetWeightKg)
+                                    ? goalTargetWeightKg
+                                    : Number.isFinite(targetWeightKg)
+                                      ? targetWeightKg
+                                      : undefined,
+                                targetBodyFatPct: Number.isFinite(targetBodyFatPct)
+                                    ? targetBodyFatPct
+                                    : undefined,
+                                wristCm: userProfile.wristCm,
+                                ankleCm: userProfile.ankleCm,
+                                currentWeightKg: Number.isFinite(goalCurrentWeightKg)
+                                    ? goalCurrentWeightKg
+                                    : userProfile.currentWeightKg,
+                                currentBodyFatPct: userProfile.currentBodyFatPct,
+                            },
                         );
                         goal.eta = eta;
                     } else if (type === GOAL_TYPES.ONE_RM) {

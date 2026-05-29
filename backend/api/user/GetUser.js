@@ -11,7 +11,14 @@ function GetUser({ models }) {
             height: user.height,
             weight: user.weight,
             experienceAge: user.experienceAge,
-        }
+            currentBodyFatPct: user.currentBodyFatPct,
+            activityLevel: user.activityLevel,
+            isMale: user.isMale,
+            wristCm: user.wristCm,
+            ankleCm: user.ankleCm,
+            targetWeight: user.targetWeight,
+            targetBodyFatPct: user.targetBodyFatPct,
+        };
     };
 }
 

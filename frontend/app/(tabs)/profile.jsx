@@ -9,6 +9,7 @@ import {
 import { Colors } from '@/constants/theme';
 import { FieldWithLabel } from '@/components/ui/FieldWithLabel';
 import { AppButton } from '@/components/ui/AppButton';
+import DropdownSelect from '@/components/DropdownSelect';
 
 const profileStyles = StyleSheet.create({
     screen: {
@@ -35,11 +36,6 @@ const profileStyles = StyleSheet.create({
         fontWeight: '700',
         color: Colors.title,
         marginBottom: 6,
-    },
-    subtitle: {
-        fontSize: 14,
-        color: Colors.subtitle,
-        marginBottom: 18,
     },
     metricRow: {
         flexDirection: 'row',
@@ -72,10 +68,15 @@ export default function ProfileScreen() {
     const [height, setHeight] = useState(0);
     const [weight, setWeight] = useState(0);
     const [experienceAge, setExperienceAge] = useState(0);
+    const [currentBodyFatPct, setCurrentBodyFatPct] = useState(0);
+    const [wristCm, setWristCm] = useState(0);
+    const [ankleCm, setAnkleCm] = useState(0);
+    const [activityLevel, setActivityLevel] = useState(0);
     const [isMetric, setIsMetric] = useState(true);
 
     const heightUnit = isMetric ? 'cm' : 'inch';
     const weightUnit = isMetric ? 'kg' : 'lb';
+    const smallLengthUnit = isMetric ? 'cm' : 'inch';
 
     const switchThumbColor =
         Platform.OS === 'web'
@@ -92,12 +93,29 @@ export default function ProfileScreen() {
             setHeight(user.height || 0);
             setWeight(user.weight || 0);
             setExperienceAge(user.experienceAge || 0);
+            setCurrentBodyFatPct(user.currentBodyFatPct || 0);
+            setWristCm(user.wristCm || 0);
+            setAnkleCm(user.ankleCm || 0);
+            setActivityLevel(user.activityLevel || 0);
         }
     }, [user]);
+
+    const activityItems = [
+        { name: 'Sedentary (less than 1 day/week)', value: 1.2 },
+        { name: 'Lightly active (1-3 days/week)', value: 1.375 },
+        { name: 'Moderately active (4-5 days/week)', value: 1.55 },
+        { name: 'Very active (6-7 days/week)', value: 1.725 },
+        { name: 'Extra active (twice daily)', value: 1.9 },
+    ];
+
+    const selectedActivityName =
+        activityItems.find((item) => item.value === activityLevel)?.name ?? '';
 
     const onButtonPress = () => {
         const metricHeight = isMetric ? height : height * METRIC_IMPERIAL_HEIGHT_CONVERSION;
         const metricWeight = isMetric ? weight : weight * METRIC_IMPERIAL_WEIGHT_CONVERSION;
+        const metricWristCm = isMetric ? wristCm : wristCm * METRIC_IMPERIAL_HEIGHT_CONVERSION;
+        const metricAnkleCm = isMetric ? ankleCm : ankleCm * METRIC_IMPERIAL_HEIGHT_CONVERSION;
 
         doApiCall(
             'PATCH',
@@ -113,6 +131,11 @@ export default function ProfileScreen() {
                 height: metricHeight,
                 weight: metricWeight,
                 experienceAge: experienceAge,
+                currentBodyFatPct: currentBodyFatPct,
+                wristCm: metricWristCm,
+                ankleCm: metricAnkleCm,
+                activityLevel: activityLevel,
+                isMale: true,
             },
         );
     };
@@ -122,10 +145,14 @@ export default function ProfileScreen() {
         if (isMetric === false) {
             setHeight(height ? Math.round(height * METRIC_IMPERIAL_HEIGHT_CONVERSION) : 0);
             setWeight(weight ? Math.round(weight * METRIC_IMPERIAL_WEIGHT_CONVERSION) : 0);
+            setWristCm(wristCm ? Math.round(wristCm * METRIC_IMPERIAL_HEIGHT_CONVERSION) : 0);
+            setAnkleCm(ankleCm ? Math.round(ankleCm * METRIC_IMPERIAL_HEIGHT_CONVERSION) : 0);
         } else {
             // If switching to imperial, convert existing height and weight to imperial
             setHeight(height ? Math.round(height / METRIC_IMPERIAL_HEIGHT_CONVERSION) : 0);
             setWeight(weight ? Math.round(weight / METRIC_IMPERIAL_WEIGHT_CONVERSION) : 0);
+            setWristCm(wristCm ? Math.round(wristCm / METRIC_IMPERIAL_HEIGHT_CONVERSION) : 0);
+            setAnkleCm(ankleCm ? Math.round(ankleCm / METRIC_IMPERIAL_HEIGHT_CONVERSION) : 0);
         }
 
         setIsMetric(!isMetric);
@@ -139,10 +166,6 @@ export default function ProfileScreen() {
             >
                 <View style={profileStyles.card}>
                     <Text style={profileStyles.title}>Your Profile</Text>
-                    <Text style={profileStyles.subtitle}>
-                        Set your body metrics and training experience.
-                    </Text>
-
                     <View style={profileStyles.metricRow}>
                         <Text style={profileStyles.metricText}>
                             {isMetric ? 'Metric Units' : 'Imperial Units'}
@@ -195,6 +218,45 @@ export default function ProfileScreen() {
                         onChangeText={(newValue) => setExperienceAge(parseInt(newValue, 10) || 0)}
                         placeholder="Years training"
                         unitLabel="yrs"
+                        keyboardType="numeric"
+                    />
+
+                    <FieldWithLabel
+                        label="Current Body Fat"
+                        value={currentBodyFatPct?.toString()}
+                        onChangeText={(newValue) => setCurrentBodyFatPct(parseFloat(newValue) || 0)}
+                        placeholder="Percent"
+                        unitLabel="%"
+                        keyboardType="numeric"
+                    />
+
+                    <Text style={profileStyles.subtitle}>Activity level</Text>
+                    <DropdownSelect
+                        initialItems={activityItems}
+                        placeholder="Select activity level"
+                        value={selectedActivityName}
+                        onSelect={(item) => setActivityLevel(item?.value ?? 0)}
+                        readOnly={true}
+                        searchable={false}
+                        allowDelete={false}
+                        showColorDot={false}
+                    />
+
+                    <FieldWithLabel
+                        label="Wrist"
+                        value={wristCm?.toString()}
+                        onChangeText={(newValue) => setWristCm(parseFloat(newValue) || 0)}
+                        placeholder={isMetric ? 'Centimeters' : 'Inches'}
+                        unitLabel={smallLengthUnit}
+                        keyboardType="numeric"
+                    />
+
+                    <FieldWithLabel
+                        label="Ankle"
+                        value={ankleCm?.toString()}
+                        onChangeText={(newValue) => setAnkleCm(parseFloat(newValue) || 0)}
+                        placeholder={isMetric ? 'Centimeters' : 'Inches'}
+                        unitLabel={smallLengthUnit}
                         keyboardType="numeric"
                     />
 

@@ -19,7 +19,7 @@ const CALORIES_PER_KG_OF_FAT = 7700;
 const ActivityLevel = {
     SEDENTARY: 1.2,         // little or no exercise
     LIGHTLY_ACTIVE: 1.375,  // 1-3 days/week light exercise/sports
-    MODERATELY_ACTIVE: 1.55,// 3-5 days/week moderate exercise/sports
+    MODERATELY_ACTIVE: 1.55,// 4-5 days/week moderate exercise/sports
     VERY_ACTIVE: 1.725,     // 6-7 days/week hard exercise/sports
     EXTRA_ACTIVE: 1.9       // very hard exercise/sports & physical job or 2x training
 };
