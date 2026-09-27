@@ -5,17 +5,17 @@ const UserSchema = new Schema({
         type: Number,
         allowNull: true,
     },
-    height: {
+    heightCm: {
         type: Number,
         allowNull: true,
     },
-    weight: {
+    weightKg: {
         type: Number,
         allowNull: true,
     },
     // Optional profile fields used by goal validation formulas
     // Weight-loss formula inputs
-    currentBodyFatPct: {
+    bodyFatPct: {
         type: Number,
         allowNull: true,
     },
@@ -37,7 +37,7 @@ const UserSchema = new Schema({
         allowNull: true,
     },
     // Optional targets (used by muscle-gain checks)
-    targetWeight: {
+    targetWeightKg: {
         type: Number,
         allowNull: true,
     },
