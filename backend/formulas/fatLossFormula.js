@@ -6,9 +6,12 @@
 
 
 const {
-    calculateUserPlannedMonths,
     calculateTargetDateByMonths,
     checkIfRealistic,
+    getNoWeightLossRequiredMessage,
+    getTargetDateMustBeFutureMessage,
+    getMissingProfileFieldsMessage,
+    getCalorieIntakeBelowRMRMessage,
 } = require('./helpers');
 
 const AVERAGE_DAYS_PER_MONTH = 30.44;
@@ -67,7 +70,7 @@ function calculateMonthsToLoseWeight(targetWeightKg, targetDate, userProfile) {
     if (weightToLoseKg <= 0) {
         return { 
             isRealistic: true, 
-            message: 'No weight loss required, your goal is already achieved!' 
+            message: getNoWeightLossRequiredMessage()
         };
     }
     
@@ -77,7 +80,7 @@ function calculateMonthsToLoseWeight(targetWeightKg, targetDate, userProfile) {
     if (userPlannedDays <= 0) {
         return {
             isRealistic: false,
-            message: 'Target date must be in the future.'
+            message: getTargetDateMustBeFutureMessage()
         };
     }
 
@@ -95,7 +98,7 @@ function calculateMonthsToLoseWeight(targetWeightKg, targetDate, userProfile) {
 
         return {
             isRealistic: false,
-            message: `Missing required user profile fields: ${missingFields.join(', ')}`
+            message: getMissingProfileFieldsMessage(missingFields)
         };
     } else {
         const rmr = calculateRMR(currentWeightKg, heightCm, ageYears, isMale);
@@ -107,7 +110,7 @@ function calculateMonthsToLoseWeight(targetWeightKg, targetDate, userProfile) {
         if (targetDailyCalorieIntake < rmr) {
             return {
                 isRealistic: false,
-                message: `Your planned daily calorie intake of ${Math.round(targetDailyCalorieIntake)} kcal is below your estimated RMR of ${Math.round(rmr)} kcal.`,
+                message: getCalorieIntakeBelowRMRMessage(targetDailyCalorieIntake, rmr),
                 explanation: 'This would likely lead to muscle loss, metabolic slowdown, and other health issues. Please consider a more gradual weight loss timeline.'
             };
         }

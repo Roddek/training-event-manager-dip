@@ -12,6 +12,36 @@ const TOLERANCE_MONTHS_BY_GAIN_RATE = {
     0.1: 0.5, // Elite/Pro
 };
 
+const LYLE_GROWTH_RATE_REFERENCES = {
+    BEGINNER: 1.0,
+    INTERMEDIATE: 0.5,
+    ADVANCED: 0.25,
+    PRO_ELITE: 0.1,
+};
+
+function numericalDerivative(f, x, deltaX = 0.0001) {
+    return (f(x + deltaX) - f(x - deltaX)) / (2 * deltaX);
+}
+
+function gompertz(t, A, B, k) {
+    return A * Math.exp(-B * Math.exp(-k * t));
+}
+
+function gompertzGrowthRate(t, A, B, k, deltaX = 0.0001) {
+    return numericalDerivative(
+        (x) => gompertz(x, A, B, k),
+        t,
+        deltaX
+    );
+}
+
+function getTrainingLevelByGrowthRate(growthRate) {
+    if (growthRate >= LYLE_GROWTH_RATE_REFERENCES.INTERMEDIATE) return 'Beginner';
+    if (growthRate >= LYLE_GROWTH_RATE_REFERENCES.ADVANCED) return 'Intermediate';
+    if (growthRate >= LYLE_GROWTH_RATE_REFERENCES.PRO_ELITE) return 'Advanced';
+    return 'Pro/Elite';
+}
+
 // FFMI (Fat-Free Mass Index) formula
 function calculateNormalizedFFMI(weightKg, bodyFatPct, heightM) {
     const leanBodyMass = weightKg * (1 - (bodyFatPct / 100));
@@ -168,5 +198,10 @@ function calculateMonthsToGainMuscle(targetDate, targetWeightKg, userProfile, ta
 
 
 module.exports = {
+    LYLE_GROWTH_RATE_REFERENCES,
+    numericalDerivative,
+    gompertz,
+    gompertzGrowthRate,
+    getTrainingLevelByGrowthRate,
     calculateMonthsToGainMuscle
 };

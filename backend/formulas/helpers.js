@@ -7,6 +7,42 @@ const TOLERANCE_MONTHS = 3;
 
 module.exports.TOLERANCE_MONTHS = TOLERANCE_MONTHS;
 
+function getNoWeightLossRequiredMessage() {
+    return 'No weight loss required, your goal is already achieved!';
+}
+
+function getTargetDateMustBeFutureMessage() {
+    return 'Target date must be in the future.';
+}
+
+function getMissingProfileFieldsMessage(missingFields) {
+    return `Missing required user profile fields: ${missingFields.join(', ')}`;
+}
+
+function getCalorieIntakeBelowRMRMessage(targetDailyCalorieIntake, rmr) {
+    return `Your planned daily calorie intake of ${Math.round(targetDailyCalorieIntake)} kcal is below your estimated RMR of ${Math.round(rmr)} kcal.`;
+}
+
+function getUntrackedExerciseMessage() {
+    return 'Exercise not tracked for absolute biological limits. Goal accepted.';
+}
+
+function getUnrealisticStrengthGoalMessage(target1RMKg, exerciseType, currentWeightKg) {
+    return `Biomechanial limitation: A ${target1RMKg} kg ${exerciseType.replace('_', ' ').toLowerCase()} at a body weight of ${currentWeightKg} kg is beyond raw elite human limits.`;
+}
+
+function getStrengthGoalExplanation(target1RMKg, limitMultiplier, currentWeightKg) {
+    return `The world's most elite athletes top out at roughly ${limitMultiplier}x bodyweight for this lift. Your goal would require lifting ${(target1RMKg / currentWeightKg).toFixed(1)}x your body weight. Please lower your target.`;
+}
+
+module.exports.getNoWeightLossRequiredMessage = getNoWeightLossRequiredMessage;
+module.exports.getTargetDateMustBeFutureMessage = getTargetDateMustBeFutureMessage;
+module.exports.getMissingProfileFieldsMessage = getMissingProfileFieldsMessage;
+module.exports.getCalorieIntakeBelowRMRMessage = getCalorieIntakeBelowRMRMessage;
+module.exports.getUntrackedExerciseMessage = getUntrackedExerciseMessage;
+module.exports.getUnrealisticStrengthGoalMessage = getUnrealisticStrengthGoalMessage;
+module.exports.getStrengthGoalExplanation = getStrengthGoalExplanation;
+
 function addDays(days) {
     const currentDate = new Date();
     currentDate.setDate(currentDate.getDate() + days);

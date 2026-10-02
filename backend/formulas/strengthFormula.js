@@ -3,6 +3,12 @@
  * Calculates 1RM using the Epley formula and validates goals using Elite Powerlifting Standards.
  */
 
+const {
+    getUntrackedExerciseMessage,
+    getUnrealisticStrengthGoalMessage,
+    getStrengthGoalExplanation,
+} = require('./helpers');
+
 // TODO: extend this with datas?
 // https://strengthlevel.com/strength-standards/bench-press/kg
 // https://exrx.net/Testing/WeightLifting/BenchStandardsKg
@@ -47,7 +53,7 @@ function validate1RMGoal(currentWeightKg, target1RMKg, exerciseType) {
     if (!limitMultiplier) {
         return { 
             isRealistic: true, 
-            message: 'Exercise not tracked for absolute biological limits. Goal accepted.' 
+            message: getUntrackedExerciseMessage()
         };
     }
 
@@ -57,8 +63,8 @@ function validate1RMGoal(currentWeightKg, target1RMKg, exerciseType) {
     if (target1RMKg > absoluteHumanCeilingKg) {
         return {
             isRealistic: false,
-            message: `Biomechanial limitation: A ${target1RMKg} kg ${exerciseType.replace('_', ' ').toLowerCase()} at a body weight of ${currentWeightKg} kg is beyond raw elite human limits.`,
-            explanation: `The world's most elite athletes top out at roughly ${limitMultiplier}x bodyweight for this lift. Your goal would require lifting ${(target1RMKg / currentWeightKg).toFixed(1)}x your body weight. Please lower your target.`
+            message: getUnrealisticStrengthGoalMessage(target1RMKg, exerciseType, currentWeightKg),
+            explanation: getStrengthGoalExplanation(target1RMKg, limitMultiplier, currentWeightKg)
         };
     }
 
