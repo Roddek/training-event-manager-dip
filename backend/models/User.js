@@ -45,7 +45,7 @@ const UserSchema = new Schema({
         type: Number,
         allowNull: true,
     },
-    experienceAge: {
+    experienceLevel: {
         type: Number,
         allowNull: true,
     },

@@ -23,6 +23,7 @@ function AddGoal({ models }) {
             name,
             type,
             targetValue,
+            targetValue2: params?.targetValue2 ?? 0,
             targetDate,
             currentValue,
             params: params ?? {},

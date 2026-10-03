@@ -14,6 +14,10 @@ const GoalSchema = new Schema({
         type: Number,
         default: 0,
     },
+    targetValue2: {
+        type: Number,
+        default: 0,
+    },
     targetDate: {
         type: String,
         default: '',

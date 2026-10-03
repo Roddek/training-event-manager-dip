@@ -6,6 +6,7 @@ const fieldStyles = StyleSheet.create({
     field: {
         marginBottom: 14,
         flex: 1,
+        minWidth: 0,
     },
     label: {
         fontSize: 13,
@@ -18,9 +19,11 @@ const fieldStyles = StyleSheet.create({
         alignItems: 'center',
         gap: 10,
         width: '100%',
+        minWidth: 0,
     },
     input: {
         flex: 1,
+        minWidth: 0,
         height: 40,
         borderWidth: 1,
         borderColor: Colors.inputBorder,

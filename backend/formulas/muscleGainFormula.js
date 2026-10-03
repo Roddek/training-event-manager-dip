@@ -6,10 +6,10 @@ const {
 } = require('./helpers');
 
 const TOLERANCE_MONTHS_BY_GAIN_RATE = {
-    1.0: 3, // Beginner
-    0.5: 2, // Intermediate
-    0.25: 1, // Advanced
-    0.1: 0.5, // Elite/Pro
+    1.0: 3, // Beginner less than 1 year of training
+    0.5: 2, // Intermediate 1-2 years of training
+    0.25: 1, // Advanced 2-4 years of training
+    0.1: 0.5, // Elite/Pro more than 4 years of training
 };
 
 const LYLE_GROWTH_RATE_REFERENCES = {
@@ -103,13 +103,16 @@ function calculateBodyComposition(
 
 function calculateMonthsToGainMuscle(targetDate, targetWeightKg, userProfile, targetFatPctByUser, useCurrentFatPctAsDefault = true) {
     const {
-        heightCm,
-        weightKg: currentWeightKg,
-        bodyFatPct: currentBodyFatPct,
-        wristCm,
-        ankleCm,
-        experienceAge: trainingYears,
+        heightCm = userProfile.height,
+        weightKg = userProfile.weight,
+        bodyFatPct = userProfile.currentBodyFatPct,
+        wristCm = userProfile.wrist,
+        ankleCm = userProfile.ankle,
+        experienceAge = userProfile.experienceLevel,
     } = userProfile;
+    const currentWeightKg = weightKg;
+    const currentBodyFatPct = bodyFatPct;
+    const trainingYears = experienceAge;
 
     let targetFatPct;
 
@@ -144,10 +147,10 @@ function calculateMonthsToGainMuscle(targetDate, targetWeightKg, userProfile, ta
 
     // Genetic guard clause - Casey Butt bone structure model check
     if (
-        heightCm !== undefined && heightCm !== null &&
-        wristCm !== undefined && wristCm !== null &&
-        ankleCm !== undefined && ankleCm !== null &&
-        targetBodyFatPct !== undefined && targetBodyFatPct !== null
+        heightCm && 
+        wristCm &&
+        ankleCm &&
+        targetBodyFatPct
     ) {
         // Casey-Butt formula to calculate the maximum possible muscle mass for the user
         const maxLBM = calculateMaxPossibleMuscleMass(heightCm, wristCm, ankleCm, targetBodyFatPct);
@@ -157,16 +160,16 @@ function calculateMonthsToGainMuscle(targetDate, targetWeightKg, userProfile, ta
             additionalInfo = `Based on Dr. Casey Butt's bone-structure model, your maximum natural Lean Body Mass at ${targetBodyFatPct}% body fat is ${maxLBM.toFixed(1)} kg. Your goal of ${targetLBM.toFixed(1)} kg exceeds this biological limit. Please lower your target weight.`;
             return {
                 isRealistic: false,
-                message: `Genetic limitation: Your goal exceeds the natural limit of ${maxLBM.toFixed(1)} kg LBM. Please lower your target weight.`,
+                message: `Genetic limit exceeded: Max LBM ${maxLBM.toFixed(1)} kg at ${targetBodyFatPct}% body fat.`,
                 additionalInfo: additionalInfo
             };
         }
     }
     // If the user provided height but not wrist/ankle measurements, we can still do a basic FFMI check
     else if (
-        heightCm !== undefined && heightCm !== null && 
-        targetBodyFatPct !== undefined && targetBodyFatPct !== null 
-        && (wristCm === undefined || ankleCm === undefined)
+        heightCm &&
+        targetBodyFatPct
+        && (wristCm === 0 || ankleCm === 0)
     ) {
         const normalizedFFMI = calculateNormalizedFFMI(targetWeightKg, targetBodyFatPct, heightCm / 100);
         

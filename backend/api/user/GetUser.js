@@ -10,7 +10,7 @@ function GetUser({ models }) {
             age: user.age,
             height: user.height,
             weight: user.weight,
-            experienceAge: user.experienceAge,
+            experienceLevel: user.experienceLevel,
             currentBodyFatPct: user.currentBodyFatPct,
             activityLevel: user.activityLevel,
             isMale: user.isMale,

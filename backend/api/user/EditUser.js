@@ -4,7 +4,7 @@ function EditUser({ models }) {
             age,
             height,
             weight,
-            experienceAge,
+            experienceLevel,
             currentBodyFatPct,
             activityLevel,
             isMale,
@@ -23,7 +23,7 @@ function EditUser({ models }) {
         if (age !== undefined) user.age = age;
         if (height !== undefined) user.height = height;
         if (weight !== undefined) user.weight = weight;
-        if (experienceAge !== undefined) user.experienceAge = experienceAge;
+        if (experienceLevel !== undefined) user.experienceLevel = experienceLevel;
         if (currentBodyFatPct !== undefined) user.currentBodyFatPct = currentBodyFatPct;
         if (activityLevel !== undefined) user.activityLevel = activityLevel;
         if (isMale !== undefined) user.isMale = isMale;

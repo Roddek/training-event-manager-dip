@@ -35,19 +35,26 @@ const style = {
     },
     goalContainer: {
         flexDirection: 'row',
+        justifyContent: 'space-between',
         gap: 8,
         alignItems: 'flex-end',
     },
+    goalField: {
+        width: '32%',
+        minWidth: 0,
+    },
     calendarButton: {
+        width: '32%',
         minHeight: 40,
         borderRadius: 8,
         backgroundColor: Colors.unitBadgeBg,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 8,
-        paddingHorizontal: 12,
+        gap: 4,
+        paddingHorizontal: 6,
         marginBottom: 14,
+        overflow: 'hidden',
     },
     calendarButtonPressed: {
         opacity: 0.85,
@@ -62,10 +69,12 @@ const style = {
         color: Colors.otherText,
         fontSize: 12,
         paddingLeft: 8,
+        marginBottom: 8,
     },
     targetDateText: {
         color: Colors.otherText,
         fontSize: 12,
+        flexShrink: 1,
     },
     saveButton: {
         height: 26,
@@ -225,6 +234,7 @@ export default function GoalsScreen() {
         // Basic per-type validation (backend also validates)
         const currentValueNum = goal?.currentValue === '' ? 0 : Number(goal?.currentValue ?? 0);
         const targetValueNum = goal?.targetValue === '' ? 0 : Number(goal?.targetValue ?? 0);
+        const targetValue2Num = goal?.targetValue2 === '' ? 0 : Number(goal?.targetValue2 ?? 0);
 
         if (goal.type === 'WEIGHT_LOSS' || goal.type === 'MUSCLE_GAIN') {
             if (!goal?.targetDate) {
@@ -244,6 +254,13 @@ export default function GoalsScreen() {
             }
         }
 
+        if (goal.type === 'MUSCLE_GAIN') {
+            if (!Number.isFinite(targetValue2Num) || targetValue2Num <= 0) {
+                Alert.alert('Missing target value 2', 'Please enter a valid second target value.');
+                return;
+            }
+        }
+
         if (goal.type === 'BMI') {
             if (!Number.isFinite(currentValueNum) || currentValueNum <= 0) {
                 Alert.alert('Missing weight', 'Please enter your weight.');
@@ -256,6 +273,7 @@ export default function GoalsScreen() {
             type: goal?.type ?? '',
             currentValue: currentValueNum,
             targetValue: targetValueNum,
+            targetValue2: targetValue2Num,
             targetDate: goal?.targetDate ?? '',
             params: goal?.params ?? {},
         };
@@ -400,24 +418,11 @@ export default function GoalsScreen() {
                                     />
                                 }
                             >
-                                <FieldWithLabel
-                                    placeholder="Current value"
-                                    value={goal?.currentValue?.toString?.() ?? ''}
-                                    keyboardType="numeric"
-                                    onChangeText={(text) =>
-                                        setGoalsList((prev) =>
-                                            prev.map((item, itemIndex) =>
-                                                itemIndex === index
-                                                    ? { ...item, currentValue: text }
-                                                    : item,
-                                            ),
-                                        )
-                                    }
-                                />
                                 <View style={style.goalContainer}>
                                     {goal?.type !== 'BMI' && (
                                         <FieldWithLabel
-                                            placeholder="Goal value"
+                                            label="Target weight [kg]"
+                                            containerStyle={style.goalField}
                                             value={goal?.targetValue?.toString?.() ?? ''}
                                             keyboardType="numeric"
                                             onChangeText={(text) =>
@@ -425,6 +430,23 @@ export default function GoalsScreen() {
                                                     prev.map((item, itemIndex) =>
                                                         itemIndex === index
                                                             ? { ...item, targetValue: text }
+                                                            : item,
+                                                    ),
+                                                )
+                                            }
+                                        />
+                                    )}
+                                    {goal?.type === 'MUSCLE_GAIN' && (
+                                        <FieldWithLabel
+                                            label="Target body fat %"
+                                            containerStyle={style.goalField}
+                                            value={goal?.targetValue2?.toString?.() ?? ''}
+                                            keyboardType="numeric"
+                                            onChangeText={(text) =>
+                                                setGoalsList((prev) =>
+                                                    prev.map((item, itemIndex) =>
+                                                        itemIndex === index
+                                                            ? { ...item, targetValue2: text }
                                                             : item,
                                                     ),
                                                 )

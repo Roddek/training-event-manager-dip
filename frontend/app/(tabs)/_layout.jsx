@@ -12,6 +12,7 @@ export default function TabLayout() {
         tabBarActiveTintColor: Colors.activeTabIcon,
         headerShown: false,
         tabBarButton: HapticTab,
+        tabBarStyle: { height: 55 },
       }}>
       <Tabs.Screen
         name="home"

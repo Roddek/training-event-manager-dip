@@ -11,21 +11,7 @@ function GetGoals({ models }) {
         if (!user) {
             return [];
         }
-
-        const userProfile = {
-            ageYears: user.age,
-            height: user.height,
-            currentWeight: user.weight,
-            trainingYears: user.experienceAge,
-            currentBodyFatPct: user.currentBodyFatPct,
-            activityLevel: user.activityLevel,
-            isMale: user.isMale ?? true,
-            wrist: user.wrist,
-            ankle: user.ankle,
-            targetWeight: user.targetWeight,
-            targetBodyFatPct: user.targetBodyFatPct,
-        };
-
+        
         const goals = await models.Goal.find();
         const today = new Date().toISOString().slice(0, 10);
 
@@ -43,29 +29,21 @@ function GetGoals({ models }) {
                     if (type === GOAL_TYPES.WEIGHT_LOSS) {
                         const targetDate = new Date(goal.targetDate);
                         const eta = calculateMonthsToLoseWeight(
-                            Number(goal.currentValue),
                             Number(goal.targetValue),
                             targetDate,
-                            {
-                                heightCm: userProfile.height,
-                                weightKg: userProfile.currentWeight,
-                                ageYears: userProfile.ageYears,
-                                isMale: userProfile.isMale,
-                                activityLevel: userProfile.activityLevel,
-                                currentBodyFatPct: userProfile.currentBodyFatPct,
-                            },
+                            user
                         );
 
                         goal.eta = eta;
                     } else if (type === GOAL_TYPES.BMI) {
-                        const heightCm = Number(params?.height ?? userProfile.height);
-                        if (!Number.isFinite(heightCm) || heightCm <= 0) {
+                        const height = Number(params?.height ?? user.height);
+                        if (!Number.isFinite(height) || height <= 0) {
                             goal.eta = {
                                 isRealistic: false,
                                 message: 'Missing height for BMI calculation',
                             };
                         } else {
-                            const bmi = calculateBMI(Number(goal.currentValue), heightCm);
+                            const bmi = calculateBMI(Number(goal.currentValue), height);
                             goal.eta = {
                                 isRealistic: true,
                                 message: `BMI: ${bmi.score} (${bmi.category})`,
@@ -74,39 +52,17 @@ function GetGoals({ models }) {
                         }
                     } else if (type === GOAL_TYPES.MUSCLE_GAIN) {
                         const targetDate = new Date(goal.targetDate);
-                        const goalCurrentWeightKg = Number(goal.currentValue);
-                        const goalTargetWeightKg = Number(goal.targetValue);
-
-                        const targetWeight = Number(
-                            params?.targetWeight ?? userProfile.targetWeight,
-                        );
-                        const targetBodyFatPct = Number(
-                            params?.targetBodyFatPct ?? userProfile.targetBodyFatPct,
-                        );
 
                         const eta = calculateMonthsToGainMuscle(
                             targetDate,
-                            Number.isFinite(goalTargetWeightKg)
-                                ? goalTargetWeightKg
-                                : targetWeight,
-                            {
-                                heightCm: userProfile.height,
-                                weightKg: Number.isFinite(goalCurrentWeightKg)
-                                    ? goalCurrentWeightKg
-                                    : userProfile.currentWeight,
-                                bodyFatPct: userProfile.currentBodyFatPct,
-                                wristCm: userProfile.wrist,
-                                ankleCm: userProfile.ankle,
-                                experienceAge: userProfile.trainingYears,
-                            },
-                            Number.isFinite(targetBodyFatPct)
-                                ? targetBodyFatPct
-                                : undefined,
+                            Number(goal.targetValue),
+                            user,
+                            Number(goal.targetValue2)
                         );
                         goal.eta = eta;
                     } else if (type === GOAL_TYPES.ONE_RM) {
                         const exerciseType = params?.exerciseType;
-                        const bodyWeight = Number(userProfile.currentWeight ?? goal.currentValue);
+                        const bodyWeight = Number(user.currentWeight ?? goal.currentValue);
                         const target1RMKg = Number(goal.targetValue);
                         const eta = validate1RMGoal(bodyWeight, target1RMKg, exerciseType);
                         goal.eta = eta;
@@ -134,6 +90,7 @@ function GetGoals({ models }) {
             type: goal.type ?? GOAL_TYPES.WEIGHT_LOSS,
             name: goal.name,
             targetValue: goal.targetValue,
+            targetValue2: goal.targetValue2,
             targetDate: goal.targetDate,
             currentValue: goal.currentValue,
             params: goal.params ?? {},

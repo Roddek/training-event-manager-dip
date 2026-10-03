@@ -1,7 +1,7 @@
 function EditGoal({ models }) {
     return async function editGoal({ params: { goalId }, data }) {
         const { ValidationError } = require('../../common/errors');
-
+        
         const {
             GOAL_TYPES,
             getGoalDisplayName,
@@ -35,6 +35,7 @@ function EditGoal({ models }) {
                 ? { type: data.type, name }
                 : {}),
             ...(typeof data?.targetValue !== 'undefined' ? { targetValue: data.targetValue } : {}),
+            ...(typeof data?.targetValue2 !== 'undefined' ? { targetValue2: data.targetValue2 } : {}),
             ...(typeof data?.targetDate !== 'undefined' ? { targetDate: data.targetDate } : {}),
             ...(typeof data?.currentValue !== 'undefined' ? { currentValue: data.currentValue } : {}),
             ...(typeof data?.params !== 'undefined' ? { params: data.params ?? {} } : {}),

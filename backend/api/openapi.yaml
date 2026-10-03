@@ -269,7 +269,7 @@ components:
                 weight:
                     type: number
                     format: float
-                experienceAge:
+                experienceLevel:
                     type: integer
                 currentBodyFatPct:
                     type: number
@@ -339,6 +339,9 @@ components:
                 name:
                     type: string
                 targetValue:
+                    type: number
+                    format: float
+                targetValue2:
                     type: number
                     format: float
                 targetDate:

@@ -104,7 +104,7 @@ export default function ProfileScreen() {
     const [age, setAge] = useState(0);
     const [height, setHeight] = useState(0);
     const [weight, setWeight] = useState(0);
-    const [experienceAge, setExperienceAge] = useState(0);
+    const [experienceLevel, setExperienceLevel] = useState(0);
     const [currentBodyFatPct, setCurrentBodyFatPct] = useState(0);
     const [wrist, setWrist] = useState(0);
     const [ankle, setAnkle] = useState(0);
@@ -182,7 +182,7 @@ export default function ProfileScreen() {
             setAge(profile.age);
             setHeight(profile.height);
             setWeight(profile.weight);
-            setExperienceAge(profile.experienceAge);
+            setExperienceLevel(profile.experienceAge);
             setCurrentBodyFatPct(profile.currentBodyFatPct);
             setWrist(profile.wrist);
             setAnkle(profile.ankle);
@@ -195,7 +195,7 @@ export default function ProfileScreen() {
         age,
         height,
         weight,
-        experienceAge,
+        experienceLevel: experienceLevel,
         currentBodyFatPct,
         wrist,
         ankle,
@@ -205,7 +205,7 @@ export default function ProfileScreen() {
         savedProfile !== null &&
         JSON.stringify(currentProfile) !== JSON.stringify(savedProfile);
 
-    const activityItems = [
+    const activityLevels = [
         { name: 'Sedentary (less than 1 day/week)', value: 1.2 },
         { name: 'Lightly active (1-3 days/week)', value: 1.375 },
         { name: 'Moderately active (4-5 days/week)', value: 1.55 },
@@ -213,8 +213,18 @@ export default function ProfileScreen() {
         { name: 'Extra active (twice daily)', value: 1.9 },
     ];
 
+    const experienceLevels = [
+        { name: 'Beginner', value: 1 },
+        { name: 'Intermediate', value: 2 },
+        { name: 'Advanced', value: 3},
+        { name: 'Elite/Pro', value: 4 },
+    ];
+
+    const selectedExperienceName =
+        experienceLevels.find((item) => item.value === experienceLevel)?.name ?? '';
+
     const selectedActivityName =
-        activityItems.find((item) => item.value === activityLevel)?.name ?? '';
+        activityLevels.find((item) => item.value === activityLevel)?.name ?? '';
 
     const onButtonPress = () => {
         setIsSaving(true);
@@ -236,7 +246,7 @@ export default function ProfileScreen() {
                 age: age,
                 height: height,
                 weight: weight,
-                experienceAge: experienceAge,
+                experienceLevel: experienceLevel,
                 currentBodyFatPct: currentBodyFatPct,
                 wrist: wrist,
                 ankle: ankle,
@@ -320,8 +330,8 @@ export default function ProfileScreen() {
 
                     <FieldWithLabel
                         label="Experience Age"
-                        value={experienceAge?.toString()}
-                        onChangeText={(newValue) => setExperienceAge(parseInt(newValue, 10) || 0)}
+                        value={experienceLevel?.toString()}
+                        onChangeText={(newValue) => setExperienceLevel(parseInt(newValue, 10) || 0)}
                         placeholder="Years training"
                         keyboardType="numeric"
                     />
@@ -336,10 +346,21 @@ export default function ProfileScreen() {
 
                     <Text style={profileStyles.subtitle}>Activity level</Text>
                     <DropdownSelect
-                        initialItems={activityItems}
+                        initialItems={activityLevels}
                         placeholder="Select activity level"
                         value={selectedActivityName}
                         onSelect={(item) => setActivityLevel(item?.value ?? 0)}
+                        readOnly={true}
+                        searchable={false}
+                        allowDelete={false}
+                        showColorDot={false}
+                    />
+                    <Text style={profileStyles.subtitle}>Experience level</Text>
+                    <DropdownSelect
+                        initialItems={experienceLevels}
+                        placeholder="Select experience level"
+                        value={selectedExperienceName}
+                        onSelect={(item) => setExperienceLevel(item?.value ?? 0)}
                         readOnly={true}
                         searchable={false}
                         allowDelete={false}

@@ -62,8 +62,7 @@ function calculateDaysAlpert(weightToLoseKg, currentWeightKg, currentBodyFatPct)
 }
 
 function calculateMonthsToLoseWeight(targetWeightKg, targetDate, userProfile) {
-    const { heightCm, weightKg: currentWeightKg, ageYears, isMale, activityLevel } = userProfile;
-
+    const { height, weight: currentWeightKg, age, isMale, activityLevel } = userProfile;
 
     const weightToLoseKg = currentWeightKg - targetWeightKg;
 
@@ -73,7 +72,6 @@ function calculateMonthsToLoseWeight(targetWeightKg, targetDate, userProfile) {
             message: getNoWeightLossRequiredMessage()
         };
     }
-    
     const currentDate = new Date();
     const userPlannedDays = (targetDate - currentDate) / MS_PER_DAY;
 
@@ -84,11 +82,10 @@ function calculateMonthsToLoseWeight(targetWeightKg, targetDate, userProfile) {
         };
     }
 
-
-    if (!heightCm || !ageYears || isMale === undefined || activityLevel === undefined || !Object.hasOwn(ACTIVITY_LEVELS, activityLevel)) {
+    if (!height || !age || isMale === undefined || activityLevel === undefined || !Object.keys(ACTIVITY_LEVELS, activityLevel)) {
         const missingFields = [];
-        if (!heightCm) missingFields.push('Height');
-        if (!ageYears) missingFields.push('Age');
+        if (!height) missingFields.push('Height');
+        if (!age) missingFields.push('Age');
         if (isMale === undefined) missingFields.push('Sex');
         if (activityLevel === undefined)  {
             missingFields.push('Activity Level')
@@ -101,7 +98,7 @@ function calculateMonthsToLoseWeight(targetWeightKg, targetDate, userProfile) {
             message: getMissingProfileFieldsMessage(missingFields)
         };
     } else {
-        const rmr = calculateRMR(currentWeightKg, heightCm, ageYears, isMale);
+        const rmr = calculateRMR(currentWeightKg, height, age, isMale);
         const tdee = calculateTDEE(rmr, ACTIVITY_LEVELS[activityLevel]);
 
         const requiredDailyCalorieDeficit = (weightToLoseKg * CALORIES_PER_KG_OF_FAT) / userPlannedDays;
@@ -115,7 +112,6 @@ function calculateMonthsToLoseWeight(targetWeightKg, targetDate, userProfile) {
             };
         }
 
-        
         // Different calculation methods based on the availability of body fat percentage
         let requiredMonths;
         if (userProfile.currentBodyFatPct !== undefined && userProfile.currentBodyFatPct > 0) {
