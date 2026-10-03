@@ -1,7 +1,14 @@
 import axios from "axios";
+import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 import { useCallback, useEffect, useState } from "react";
 
-const BASE_URL = process.env.BACKEND_BASE_URL
+const configuredBaseUrl = Constants.expoConfig?.extra?.BACKEND_BASE_URL;
+const expoHost = Constants.expoConfig?.hostUri?.split(':')[0];
+const BASE_URL =
+   Platform.OS === 'web' || !expoHost
+      ? configuredBaseUrl
+      : `${Constants.expoConfig?.extra?.BACKEND_BASE_URL?.replace('localhost', expoHost)}`;
 export const AXIOS_METHODS = {
    'GET': 'GET',
    'POST': 'POST',

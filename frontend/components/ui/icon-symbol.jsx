@@ -18,6 +18,8 @@ const MAPPING = {
   'chevron.right': 'chevron-right',
   'chevron.down': 'chevron-down',
   'chevron.up': 'chevron-up',
+  'check-circle': 'check-circle',
+  'error': 'error',
 };
 
 /**

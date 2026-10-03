@@ -1,4 +1,1 @@
-export const METRIC_IMPERIAL_HEIGHT_CONVERSION = 2.54;
-export const METRIC_IMPERIAL_WEIGHT_CONVERSION = 0.45;
-
 export const HEX_COLOR_REGEX = /^#([0-9A-F]{3}|[0-9A-F]{6})$/i;

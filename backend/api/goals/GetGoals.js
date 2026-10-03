@@ -7,18 +7,23 @@ const { GOAL_TYPES } = require('../../common/goalTypes');
 function GetGoals({ models }) {
     return async function getGoals() {
         const user = await models.User.findOne();
+
+        if (!user) {
+            return [];
+        }
+
         const userProfile = {
-            ageYears: user?.age,
-            heightCm: user?.height,
-            currentWeightKg: user?.weight,
-            trainingYears: user?.experienceAge,
-            currentBodyFatPct: user?.currentBodyFatPct,
-            activityLevel: user?.activityLevel,
-            isMale: user?.isMale ?? true,
-            wristCm: user?.wristCm,
-            ankleCm: user?.ankleCm,
-            targetWeightKg: user?.targetWeight,
-            targetBodyFatPct: user?.targetBodyFatPct,
+            ageYears: user.age,
+            height: user.height,
+            currentWeight: user.weight,
+            trainingYears: user.experienceAge,
+            currentBodyFatPct: user.currentBodyFatPct,
+            activityLevel: user.activityLevel,
+            isMale: user.isMale ?? true,
+            wrist: user.wrist,
+            ankle: user.ankle,
+            targetWeight: user.targetWeight,
+            targetBodyFatPct: user.targetBodyFatPct,
         };
 
         const goals = await models.Goal.find();
@@ -42,7 +47,8 @@ function GetGoals({ models }) {
                             Number(goal.targetValue),
                             targetDate,
                             {
-                                heightCm: userProfile.heightCm,
+                                heightCm: userProfile.height,
+                                weightKg: userProfile.currentWeight,
                                 ageYears: userProfile.ageYears,
                                 isMale: userProfile.isMale,
                                 activityLevel: userProfile.activityLevel,
@@ -52,7 +58,7 @@ function GetGoals({ models }) {
 
                         goal.eta = eta;
                     } else if (type === GOAL_TYPES.BMI) {
-                        const heightCm = Number(params?.heightCm ?? userProfile.heightCm);
+                        const heightCm = Number(params?.height ?? userProfile.height);
                         if (!Number.isFinite(heightCm) || heightCm <= 0) {
                             goal.eta = {
                                 isRealistic: false,
@@ -71,8 +77,8 @@ function GetGoals({ models }) {
                         const goalCurrentWeightKg = Number(goal.currentValue);
                         const goalTargetWeightKg = Number(goal.targetValue);
 
-                        const targetWeightKg = Number(
-                            params?.targetWeightKg ?? params?.targetWeight ?? userProfile.targetWeightKg,
+                        const targetWeight = Number(
+                            params?.targetWeight ?? userProfile.targetWeight,
                         );
                         const targetBodyFatPct = Number(
                             params?.targetBodyFatPct ?? userProfile.targetBodyFatPct,
@@ -82,15 +88,15 @@ function GetGoals({ models }) {
                             targetDate,
                             Number.isFinite(goalTargetWeightKg)
                                 ? goalTargetWeightKg
-                                : targetWeightKg,
+                                : targetWeight,
                             {
-                                heightCm: userProfile.heightCm,
+                                heightCm: userProfile.height,
                                 weightKg: Number.isFinite(goalCurrentWeightKg)
                                     ? goalCurrentWeightKg
-                                    : userProfile.currentWeightKg,
+                                    : userProfile.currentWeight,
                                 bodyFatPct: userProfile.currentBodyFatPct,
-                                wristCm: userProfile.wristCm,
-                                ankleCm: userProfile.ankleCm,
+                                wristCm: userProfile.wrist,
+                                ankleCm: userProfile.ankle,
                                 experienceAge: userProfile.trainingYears,
                             },
                             Number.isFinite(targetBodyFatPct)
@@ -100,9 +106,9 @@ function GetGoals({ models }) {
                         goal.eta = eta;
                     } else if (type === GOAL_TYPES.ONE_RM) {
                         const exerciseType = params?.exerciseType;
-                        const bodyWeightKg = Number(userProfile.currentWeightKg ?? goal.currentValue);
+                        const bodyWeight = Number(userProfile.currentWeight ?? goal.currentValue);
                         const target1RMKg = Number(goal.targetValue);
-                        const eta = validate1RMGoal(bodyWeightKg, target1RMKg, exerciseType);
+                        const eta = validate1RMGoal(bodyWeight, target1RMKg, exerciseType);
                         goal.eta = eta;
                     } else {
                         goal.eta = {

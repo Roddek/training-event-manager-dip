@@ -246,7 +246,7 @@ export default function GoalsScreen() {
 
         if (goal.type === 'BMI') {
             if (!Number.isFinite(currentValueNum) || currentValueNum <= 0) {
-                Alert.alert('Missing weight', 'Please enter your weight (kg).');
+                Alert.alert('Missing weight', 'Please enter your weight.');
                 return;
             }
         }

@@ -1,6 +1,6 @@
 function GetUser({ models }) {
     return async function getUser(req, res) {
-        let user = await models.User.findOne();
+        const user = await models.User.findOne().sort({ _id: 1 });
 
         if (!user) {
             return {}
@@ -14,8 +14,8 @@ function GetUser({ models }) {
             currentBodyFatPct: user.currentBodyFatPct,
             activityLevel: user.activityLevel,
             isMale: user.isMale,
-            wristCm: user.wristCm,
-            ankleCm: user.ankleCm,
+            wrist: user.wrist,
+            ankle: user.ankle,
             targetWeight: user.targetWeight,
             targetBodyFatPct: user.targetBodyFatPct,
         };

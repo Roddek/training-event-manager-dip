@@ -281,10 +281,10 @@ components:
                 isMale:
                     type: boolean
                     description: Temporarily defaults to true when not provided
-                wristCm:
+                wrist:
                     type: number
                     format: float
-                ankleCm:
+                ankle:
                     type: number
                     format: float
                 targetWeight:

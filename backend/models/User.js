@@ -5,17 +5,17 @@ const UserSchema = new Schema({
         type: Number,
         allowNull: true,
     },
-    heightCm: {
+    height: {
         type: Number,
         allowNull: true,
     },
-    weightKg: {
+    weight: {
         type: Number,
         allowNull: true,
     },
     // Optional profile fields used by goal validation formulas
     // Weight-loss formula inputs
-    bodyFatPct: {
+    currentBodyFatPct: {
         type: Number,
         allowNull: true,
     },
@@ -28,16 +28,16 @@ const UserSchema = new Schema({
         default: true,
     },
     // Muscle-gain (genetic potential) formula inputs
-    wristCm: {
+    wrist: {
         type: Number,
         allowNull: true,
     },
-    ankleCm: {
+    ankle: {
         type: Number,
         allowNull: true,
     },
     // Optional targets (used by muscle-gain checks)
-    targetWeightKg: {
+    targetWeight: {
         type: Number,
         allowNull: true,
     },

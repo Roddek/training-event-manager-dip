@@ -8,13 +8,13 @@ function EditUser({ models }) {
             currentBodyFatPct,
             activityLevel,
             isMale,
-            wristCm,
-            ankleCm,
+            wrist,
+            ankle,
             targetWeight,
             targetBodyFatPct,
         },
     }) {
-        const user = await models.User.findOne();
+        const user = await models.User.findOne().sort({ _id: 1 });
 
         if (!user) {
             return {};
@@ -27,8 +27,8 @@ function EditUser({ models }) {
         if (currentBodyFatPct !== undefined) user.currentBodyFatPct = currentBodyFatPct;
         if (activityLevel !== undefined) user.activityLevel = activityLevel;
         if (isMale !== undefined) user.isMale = isMale;
-        if (wristCm !== undefined) user.wristCm = wristCm;
-        if (ankleCm !== undefined) user.ankleCm = ankleCm;
+        if (wrist !== undefined) user.wrist = wrist;
+        if (ankle !== undefined) user.ankle = ankle;
         if (targetWeight !== undefined) user.targetWeight = targetWeight;
         if (targetBodyFatPct !== undefined) user.targetBodyFatPct = targetBodyFatPct;
         await user.save();
