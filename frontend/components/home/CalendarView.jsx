@@ -83,6 +83,7 @@ const calendarViewStyles = StyleSheet.create({
 export function CalendarView({
   currentDate,
   presentedMonth,
+  events,
   dayMetaByDate,
   openInfoModal,
   openAddEventModal,
@@ -94,70 +95,47 @@ export function CalendarView({
     const chartHeight = screenHeight * 0.18;
     const calendarHeight = screenHeight * 0.6;
 
-    const buildEventFrequencyChartData = (dayLabels, events, presentedMonthInCalendar) => {  
+    const buildEventFrequencyChartData = (events, presentedMonthInCalendar) => {
       if (!Array.isArray(events) || events.length === 0) {
         return [];
-    }
+      }
 
-    const monthFilteredLabels = Object.entries(dayLabels ?? {}).filter(([dateKey]) => {
-        return dateKey.slice(0, 7) === presentedMonthInCalendar;
-    });
-
-    const counts = events.reduce((acc, eventName) => {
-        acc[eventName] = 0;
-        return acc;
-    }, {});
-
-    monthFilteredLabels.forEach(([, eventName]) => {
-        if (counts[eventName] !== undefined) {
-        counts[eventName] += 1;
+      const uniqueEvents = new Map();
+      events.forEach((event) => {
+        const key = `${event.name}\u0000${event.date}\u0000${event.tag?.id || ''}`;
+        if (!uniqueEvents.has(key)) {
+          uniqueEvents.set(key, event);
         }
-    });
+      });
 
-    return events.map((eventName) => ({
-      value: counts[eventName],
-      label: eventName,
-      frontColor: Colors.currentDay,
-    }));
+      const counts = Array.from(uniqueEvents.values())
+        .filter((event) => event?.date?.slice(0, 7) === presentedMonthInCalendar)
+        .reduce((acc, event) => {
+          const eventName = event.name || 'Unnamed event';
+          acc[eventName] = (acc[eventName] || 0) + 1;
+          return acc;
+        }, {});
+
+      return Object.entries(counts).map(([eventName, value]) => ({
+        value,
+        label: eventName,
+        frontColor: Colors.currentDay,
+      }));
     };
 
-    const chartDayLabels = useMemo(
-        () =>
-        Object.fromEntries(
-            Object.entries(dayMetaByDate).map(([dateKey, meta]) => [dateKey, meta.label])
-        ),
-        [dayMetaByDate]
-    );
-
-    // get unique event names for chart labels for the presented month in calendar
-    const uniqueEventNamesForChart = useMemo(
-        () => {
-          console.log('dayMetaByDate: ', dayMetaByDate)
-        const monthFilteredLabels = Object.entries(dayMetaByDate).filter(([dateKey]) => {
-            return dateKey.slice(0, 7) === presentedMonth;
-        });
-        console.log('monthFilteredLabels: ', monthFilteredLabels)
-        const uniqueNames = new Set();
-        monthFilteredLabels.forEach(([, dayMeta]) => {
-            const eventName = dayMeta?.label;
-            if (eventName) {
-            uniqueNames.add(eventName);
-            }
-        });
-
-        return Array.from(uniqueNames);
-        },
-        [dayMetaByDate, presentedMonth]
-    );
-
     const chartData = useMemo(
-        () => buildEventFrequencyChartData(chartDayLabels, uniqueEventNamesForChart, presentedMonth),
-        [chartDayLabels, uniqueEventNamesForChart, presentedMonth]
+      () => buildEventFrequencyChartData(events, presentedMonth),
+      [events, presentedMonth]
+    );
+
+    const uniqueEventNamesForChart = useMemo(
+      () => chartData.map(({ label }) => label),
+      [chartData]
     );
 
     const yAxisMax = useMemo(() => {
-        if (!chartData?.length) {
-            return 0;
+      if (!chartData?.length) {
+        return 0;
         }
         return Math.max(...chartData.map(({ value }) => value));
     }, [chartData]);

@@ -164,6 +164,7 @@ export default function HomeScreen() {
                 <CalendarView
                     currentDate={currentDate}
                     presentedMonth={presentedMonth}
+                    events={events}
                     dayMetaByDate={dayMetaByDate}
                     openInfoModal={openInfoModal}
                     openAddEventModal={openAddEventModal}

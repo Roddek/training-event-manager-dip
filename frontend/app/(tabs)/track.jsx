@@ -154,18 +154,24 @@ const getDateKey = (value) => {
     if (!value) {
         return null;
     }
+    if (typeof value === 'string') {
+        const dateOnly = value.match(/^\d{4}-\d{2}-\d{2}/);
+        if (dateOnly) {
+            return dateOnly[0];
+        }
+    }
     const parsed = new Date(value);
     return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString().slice(0, 10);
 };
 
-function TrackChart({ chart, completedEvents, chartWidth }) {
-    const latestMonth = completedEvents.length > 0 ? completedEvents[0].month : null;
+function TrackChart({ chart, trackedEvents, chartWidth }) {
+    const latestMonth = trackedEvents.length > 0 ? trackedEvents[0].month : null;
     const eventCounts = useMemo(() => {
         if (!latestMonth) {
             return [];
         }
 
-        const counts = completedEvents
+        const counts = trackedEvents
             .filter((event) => event.month === latestMonth)
             .reduce((result, event) => {
                 result[event.name] = (result[event.name] || 0) + 1;
@@ -178,13 +184,13 @@ function TrackChart({ chart, completedEvents, chartWidth }) {
             text: `${name}: ${value}`,
             frontColor: [Colors.currentDay, '#7c3aed', '#059669', '#ea580c'][index % 4],
         }));
-    }, [completedEvents, latestMonth]);
+    }, [trackedEvents, latestMonth]);
 
     const chartHeight = 250;
     const chartData = chart === CHARTS.MUSCLE ? MUSCLE_DATA : FAT_DATA;
     const isBodyComposition = chart === CHARTS.MUSCLE || chart === CHARTS.FAT;
     const title = CHART_OPTIONS.find((option) => option.key === chart)?.label;
-    const monthLabel = latestMonth ? `${latestMonth} (completed events)` : 'No completed events yet';
+    const monthLabel = latestMonth ? `${latestMonth} (last productive month)` : 'No event data yet';
 
     return (
         <View style={styles.chartCard}>
@@ -219,7 +225,7 @@ function TrackChart({ chart, completedEvents, chartWidth }) {
             ) : eventCounts.length === 0 ? (
                 <View style={styles.emptyState}>
                     <Text style={styles.emptyStateText}>
-                        Complete an event to see your productivity here.
+                        Add an event to see your productivity here.
                     </Text>
                 </View>
             ) : chart === CHARTS.BAR ? (
@@ -262,23 +268,38 @@ export default function TrackScreen() {
     const [isFabOpen, setIsFabOpen] = useState(false);
     const chartWidth = Math.max(width - 64, 180);
 
-    const completedEvents = useMemo(() => {
+    const trackedEvents = useMemo(() => {
         const events = Array.isArray(eventsRaw)
             ? eventsRaw
             : Array.isArray(eventsRaw?.events)
               ? eventsRaw.events
               : [];
 
-        return events
-            .filter((event) => event?.isDone === true)
+        const uniqueEvents = new Map();
+
+        events
             .map((event) => {
                 const date = getDateKey(event.date);
                 return date
-                    ? { name: event.name || 'Unnamed event', month: date.slice(0, 7), date }
+                    ? {
+                          name: event.name || 'Unnamed event',
+                          month: date.slice(0, 7),
+                          date,
+                          tagId: event.tag?.id || '',
+                      }
                     : null;
             })
             .filter(Boolean)
-            .sort((first, second) => second.date.localeCompare(first.date));
+            .forEach((event) => {
+                const key = `${event.name}\u0000${event.date}\u0000${event.tagId}`;
+                if (!uniqueEvents.has(key)) {
+                    uniqueEvents.set(key, event);
+                }
+            });
+
+        return Array.from(uniqueEvents.values()).sort((first, second) =>
+            second.date.localeCompare(first.date),
+        );
     }, [eventsRaw]);
 
     const selectChart = (chart) => {
@@ -293,7 +314,7 @@ export default function TrackScreen() {
                 <Text style={styles.subtitle}>Choose a view to understand your progress.</Text>
                 <TrackChart
                     chart={selectedChart}
-                    completedEvents={completedEvents}
+                	trackedEvents={trackedEvents}
                     chartWidth={chartWidth}
                 />
             </ScrollView>
