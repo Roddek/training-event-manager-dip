@@ -2,8 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { Calendar } from 'react-native-calendars';
-import { BarChart } from 'react-native-gifted-charts';
 import { Colors } from '@/constants/theme';
+import { HEX_COLOR_REGEX } from '@/constants/constants';
+import { EventBarChart } from '@/components/charts/EventBarChart';
 
 const calendarViewStyles = StyleSheet.create({
   calendarCard: {
@@ -112,14 +113,22 @@ export function CalendarView({
         .filter((event) => event?.date?.slice(0, 7) === presentedMonthInCalendar)
         .reduce((acc, event) => {
           const eventName = event.name || 'Unnamed event';
-          acc[eventName] = (acc[eventName] || 0) + 1;
+          if (!acc[eventName]) {
+            const tagColor =
+              typeof event.tag?.color === 'string' ? event.tag.color.trim() : '';
+            acc[eventName] = {
+              value: 0,
+              color: HEX_COLOR_REGEX.test(tagColor ?? '') ? tagColor : Colors.currentDay,
+            };
+          }
+          acc[eventName].value += 1;
           return acc;
         }, {});
 
-      return Object.entries(counts).map(([eventName, value]) => ({
-        value,
+      return Object.entries(counts).map(([eventName, count]) => ({
+        value: count.value,
         label: eventName,
-        frontColor: Colors.currentDay,
+        frontColor: count.color,
       }));
     };
 
@@ -127,23 +136,6 @@ export function CalendarView({
       () => buildEventFrequencyChartData(events, presentedMonth),
       [events, presentedMonth]
     );
-
-    const uniqueEventNamesForChart = useMemo(
-      () => chartData.map(({ label }) => label),
-      [chartData]
-    );
-
-    const yAxisMax = useMemo(() => {
-      if (!chartData?.length) {
-        return 0;
-        }
-        return Math.max(...chartData.map(({ value }) => value));
-    }, [chartData]);
-
-    const plotWidth = Math.max(chartWidth - 35, 0);
-    const sectionWidth = chartData.length > 0 ? plotWidth / chartData.length : 0;
-    const barWidth = sectionWidth * 0.6;
-    const spacing = sectionWidth * 0.4;
 
   return (
     <>
@@ -210,33 +202,16 @@ export function CalendarView({
         layout={LinearTransition}
         onLayout={({ nativeEvent }) => setChartWidth(nativeEvent.layout.width)}
       >
-        {uniqueEventNamesForChart.length === 0 ? (
+        {chartData.length === 0 ? (
           <View style={calendarViewStyles.emptyChartContainer}>
             <Text style={calendarViewStyles.emptyChartText}>No events for this month</Text>
           </View>
         ) : chartWidth > 0 ? (
-          <BarChart
+          <EventBarChart
             data={chartData}
             width={chartWidth}
             height={chartHeight}
             parentWidth={chartWidth}
-            noOfSections={Math.max(yAxisMax, 1)}
-            maxValue={Math.max(yAxisMax, 1)}
-            yAxisLabelWidth={35}
-            barWidth={barWidth}
-            spacing={spacing}
-            initialSpacing={5}
-            endSpacing={spacing}
-            frontColor={Colors.currentDay}
-            barBorderRadius={4}
-            xAxisColor={Colors.subtitle}
-            yAxisColor={Colors.subtitle}
-            rulesColor="rgba(191, 219, 254, 0.5)"
-            yAxisTextStyle={{ color: Colors.subtitle, fontSize: 10 }}
-            xAxisLabelTextStyle={{ color: Colors.subtitle, fontSize: 10 }}
-            xAxisLabelsHeight={20}
-            showValuesAsTopLabel={false}
-            isAnimated
           />
         ) : null}
       </Animated.View>

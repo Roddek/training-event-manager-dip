@@ -8,9 +8,11 @@ import {
     View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { BarChart, LineChart, PieChart } from 'react-native-gifted-charts';
+import { LineChart, PieChart } from 'react-native-gifted-charts';
 import { AXIOS_METHODS, useApi } from '@/hooks/useApi';
-import { Colors } from '@/constants/theme';
+import { Colors, Fonts } from '@/constants/theme';
+import { HEX_COLOR_REGEX } from '@/constants/constants';
+import { EventBarChart } from '@/components/charts/EventBarChart';
 
 const CHARTS = {
     BAR: 'bar',
@@ -80,12 +82,14 @@ const styles = StyleSheet.create({
     },
     chartTitle: {
         color: Colors.title,
+        fontFamily: Fonts.sans,
         fontSize: 18,
         fontWeight: '800',
         marginBottom: 4,
     },
     chartSubtitle: {
         color: Colors.subtitle,
+        fontFamily: Fonts.sans,
         fontSize: 13,
         marginBottom: 16,
     },
@@ -96,9 +100,51 @@ const styles = StyleSheet.create({
     },
     emptyStateText: {
         color: Colors.subtitle,
+        fontFamily: Fonts.sans,
         fontSize: 14,
         fontWeight: '600',
         textAlign: 'center',
+    },
+    pieChartContainer: {
+        alignItems: 'center',
+        paddingVertical: 8,
+    },
+    pieCenterValue: {
+        color: Colors.title,
+        fontFamily: Fonts.sans,
+        fontSize: 24,
+        fontWeight: '800',
+    },
+    pieCenterLabel: {
+        color: Colors.subtitle,
+        fontFamily: Fonts.sans,
+        fontSize: 12,
+        marginTop: 2,
+    },
+    legend: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'center',
+        marginTop: 12,
+        rowGap: 10,
+    },
+    legendItem: {
+        alignItems: 'center',
+        flexDirection: 'row',
+        marginHorizontal: 8,
+        minWidth: 125,
+    },
+    legendDot: {
+        borderRadius: 5,
+        height: 10,
+        marginRight: 8,
+        width: 10,
+    },
+    legendText: {
+        color: Colors.subtitle,
+        flexShrink: 1,
+        fontFamily: Fonts.sans,
+        fontSize: 12,
     },
     fabMenu: {
         position: 'absolute',
@@ -164,6 +210,15 @@ const getDateKey = (value) => {
     return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString().slice(0, 10);
 };
 
+const normalizeChartColor = (value) => {
+    if (typeof value !== 'string') {
+        return Colors.currentDay;
+    }
+
+    const color = value.trim();
+    return HEX_COLOR_REGEX.test(color) ? color : Colors.currentDay;
+};
+
 function TrackChart({ chart, trackedEvents, chartWidth }) {
     const latestMonth = trackedEvents.length > 0 ? trackedEvents[0].month : null;
     const eventCounts = useMemo(() => {
@@ -174,15 +229,25 @@ function TrackChart({ chart, trackedEvents, chartWidth }) {
         const counts = trackedEvents
             .filter((event) => event.month === latestMonth)
             .reduce((result, event) => {
-                result[event.name] = (result[event.name] || 0) + 1;
+                if (!result[event.name]) {
+                    result[event.name] = {
+                        value: 0,
+                        color: normalizeChartColor(event.tagColor),
+                    };
+                }
+                result[event.name].value += 1;
                 return result;
             }, {});
 
-        return Object.entries(counts).map(([name, value], index) => ({
-            value,
+        return Object.entries(counts).map(([name, count], index) => ({
+            value: count.value,
             label: name,
-            text: `${name}: ${value}`,
-            frontColor: [Colors.currentDay, '#7c3aed', '#059669', '#ea580c'][index % 4],
+            text: `${index + 1}`,
+            frontColor: count.color,
+            color: count.color,
+            sliceNumber: index + 1,
+            textBackgroundColor: count.color,
+            font: Fonts.sans,
         }));
     }, [trackedEvents, latestMonth]);
 
@@ -191,6 +256,23 @@ function TrackChart({ chart, trackedEvents, chartWidth }) {
     const isBodyComposition = chart === CHARTS.MUSCLE || chart === CHARTS.FAT;
     const title = CHART_OPTIONS.find((option) => option.key === chart)?.label;
     const monthLabel = latestMonth ? `${latestMonth} (last productive month)` : 'No event data yet';
+    const totalEvents = eventCounts.reduce((total, event) => total + event.value, 0);
+
+    const renderPieLegend = () => (
+        <View style={styles.legend}>
+            {eventCounts.map((event) => {
+                const percentage = totalEvents > 0 ? Math.round((event.value / totalEvents) * 100) : 0;
+                return (
+                    <View key={event.label} style={styles.legendItem}>
+                        <View style={[styles.legendDot, { backgroundColor: event.color }]} />
+                        <Text style={styles.legendText}>
+                            {event.sliceNumber}. {event.label}: {event.value} ({percentage}%)
+                        </Text>
+                    </View>
+                );
+            })}
+        </View>
+    );
 
     return (
         <View style={styles.chartCard}>
@@ -229,33 +311,35 @@ function TrackChart({ chart, trackedEvents, chartWidth }) {
                     </Text>
                 </View>
             ) : chart === CHARTS.BAR ? (
-                <BarChart
+                <EventBarChart
                     data={eventCounts}
                     width={chartWidth}
                     height={chartHeight}
-                    barWidth={Math.min(48, chartWidth / eventCounts.length / 2)}
-                    spacing={Math.min(28, chartWidth / eventCounts.length / 4)}
-                    roundedTop
-                    yAxisColor={Colors.subtitle}
-                    xAxisColor={Colors.subtitle}
-                    rulesColor="rgba(148, 163, 184, 0.25)"
-                    yAxisTextStyle={{ color: Colors.subtitle }}
-                    xAxisLabelTextStyle={{ color: Colors.subtitle, fontSize: 11 }}
-                    noOfSections={Math.max(...eventCounts.map(({ value }) => value), 1)}
                 />
             ) : (
-                <PieChart
-                    data={eventCounts}
-                    radius={Math.min(chartWidth * 0.28, 105)}
-                    sectionAutoFocus
-                    showText
-                    textColor={Colors.white}
-                    textSize={12}
-                    fontWeight="700"
-                    showValuesAsLabels
-                    showTextBackground
-                    textBackgroundColor="rgba(15, 23, 42, 0.55)"
-                />
+                <>
+                    <View style={styles.pieChartContainer}>
+                        <PieChart
+                            data={eventCounts}
+                            donut
+                            showText
+                            textSize={12}
+                            fontWeight="500"
+                            radius={Math.min(chartWidth * 0.28, 105)}
+                            innerRadius={Math.min(chartWidth * 0.18, 62)}
+                            innerCircleColor={Colors.pieChartInnerBackground}
+                            strokeColor={Colors.pieChartStroke}
+                            strokeWidth={2}
+                            centerLabelComponent={() => (
+                                <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+                                    <Text style={styles.pieCenterValue}>{totalEvents}</Text>
+                                    <Text style={styles.pieCenterLabel}>events</Text>
+                                </View>
+                            )}
+                        />
+                    </View>
+                    {renderPieLegend()}
+                </>
             )}
         </View>
     );
@@ -286,6 +370,7 @@ export default function TrackScreen() {
                           month: date.slice(0, 7),
                           date,
                           tagId: event.tag?.id || '',
+                          tagColor: event.tag?.color,
                       }
                     : null;
             })

@@ -20,6 +20,8 @@ export const Colors = {
   switchTrackOff: '#94a3b8',
   switchTrackOn: '#60a5fa',
   cardShadow: '#1f2937',
+  pieChartInnerBackground: '#ffffff',
+  pieChartStroke: '#ffffff',
   placeholder: '#94a3b8',
 };
 
@@ -35,7 +37,7 @@ export const Fonts = Platform.select({
     mono: 'ui-monospace',
   },
   default: {
-    sans: 'normal',
+    sans: 'sans-serif',
     serif: 'serif',
     rounded: 'normal',
     mono: 'monospace',
