@@ -17,6 +17,9 @@ const AddGoal = require('../api/goals/AddGoal');
 const GetGoals = require('../api/goals/GetGoals');
 const EditGoal = require('../api/goals/EditGoal');
 const DeleteGoal = require('../api/goals/DeleteGoal');
+const AddTrack = require('../api/tracks/AddTrack');
+const GetTracks = require('../api/tracks/GetTracks');
+const DeleteTrack = require('../api/tracks/DeleteTrack');
 
 function configureOperations({ models, services }) {
     const getTest = GetTest({ models, services });
@@ -35,6 +38,9 @@ function configureOperations({ models, services }) {
     const getGoals = GetGoals({ models, services });
     const editGoal = EditGoal({ models, services });
     const deleteGoal = DeleteGoal({ models, services });
+    const addTrack = AddTrack({ models, services });
+    const getTracks = GetTracks({ models, services });
+    const deleteTrack = DeleteTrack({ models, services });
 
     return {
         getTest,
@@ -53,6 +59,9 @@ function configureOperations({ models, services }) {
         getGoals,
         editGoal,
         deleteGoal,
+        addTrack,
+        getTracks,
+        deleteTrack,
     };
 }
 

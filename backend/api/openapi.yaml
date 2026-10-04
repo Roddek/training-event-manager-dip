@@ -199,6 +199,42 @@ paths:
                     $ref: '#/components/responses/RequestStatusResponse'
                 default:
                     $ref: '#/components/responses/APIErrorResponse'
+    /track:
+        get:
+            tags:
+                - Tracks
+            summary: Get all tracked charts
+            operationId: getTracks
+            responses:
+                200:
+                    $ref: '#/components/responses/TracksSuccessResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+        post:
+            tags:
+                - Tracks
+            summary: Add a tracked chart
+            operationId: addTrack
+            requestBody:
+                $ref: '#/components/requestBodies/TrackRequestBody'
+            responses:
+                200:
+                    $ref: '#/components/responses/RequestStatusResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+    /track/{trackId}:
+        delete:
+            tags:
+                - Tracks
+            summary: Delete a tracked chart
+            operationId: deleteTrack
+            parameters:
+                - $ref: '#/components/parameters/TrackIdParam'
+            responses:
+                200:
+                    $ref: '#/components/responses/RequestStatusResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
 components:
     parameters:
         TestIdParam:
@@ -226,6 +262,13 @@ components:
             name: goalId
             in: path
             description: ID of the goal
+            required: true
+            schema:
+                type: string
+        TrackIdParam:
+            name: trackId
+            in: path
+            description: Track identifier
             required: true
             schema:
                 type: string
@@ -359,6 +402,25 @@ components:
                 dateOfCalculation:
                     type: string
                     nullable: true
+        Track:
+            type: object
+            additionalProperties: false
+            required:
+                - chartType
+            properties:
+                id:
+                    type: string
+                chartType:
+                    type: string
+                    enum:
+                        - bar
+                        - pie
+                        - muscle
+                        - fat
+        Tracks:
+            type: array
+            items:
+                $ref: '#/components/schemas/Track'
     requestBodies:
         TestRequestBody:
             description: Test request body
@@ -395,6 +457,13 @@ components:
                 application/json:
                     schema:
                         $ref: '#/components/schemas/Goal'
+        TrackRequestBody:
+            description: Tracked chart request body
+            required: true
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Track'
     responses:
         APIErrorResponse:
             description: An error response
@@ -434,3 +503,9 @@ components:
                         type: array
                         items:
                             $ref: '#/components/schemas/Goal'
+        TracksSuccessResponse:
+            description: Tracked charts response
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Tracks'

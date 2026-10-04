@@ -1,5 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+    Alert,
+    Dimensions,
     Pressable,
     ScrollView,
     StyleSheet,
@@ -9,10 +11,17 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LineChart, PieChart } from 'react-native-gifted-charts';
-import { AXIOS_METHODS, useApi } from '@/hooks/useApi';
+import { AXIOS_METHODS, doApiCall, useApi } from '@/hooks/useApi';
 import { Colors, Fonts } from '@/constants/theme';
 import { HEX_COLOR_REGEX } from '@/constants/constants';
 import { EventBarChart } from '@/components/charts/EventBarChart';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, {
+    runOnJS,
+    useAnimatedStyle,
+    useSharedValue,
+    withTiming,
+} from 'react-native-reanimated';
 
 const CHARTS = {
     BAR: 'bar',
@@ -55,6 +64,19 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: Colors.background,
     },
+    emptyTracks: {
+        alignItems: 'center',
+        flex: 1,
+        justifyContent: 'center',
+        padding: 32,
+    },
+    emptyTracksText: {
+        color: Colors.subtitle,
+        fontFamily: Fonts.sans,
+        fontSize: 18,
+        fontWeight: '700',
+        textAlign: 'center',
+    },
     scrollView: {
         padding: 16,
         paddingBottom: 120,
@@ -79,6 +101,9 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.08,
         shadowRadius: 18,
         elevation: 5,
+    },
+    chartSpacing: {
+        marginBottom: 12,
     },
     chartTitle: {
         color: Colors.title,
@@ -195,6 +220,49 @@ const styles = StyleSheet.create({
         width: 60,
     },
 });
+
+function SwipeToDelete({ children, onDelete }) {
+    const translateX = useSharedValue(0);
+    const screenWidth = Dimensions.get('window').width;
+    const dismissThreshold = Math.max(90, screenWidth * 0.25);
+
+    const gesture = Gesture.Pan()
+        .activeOffsetX([-15, 15])
+        .failOffsetY([-15, 15])
+        .onUpdate((event) => {
+            translateX.value = event.translationX;
+        })
+        .onEnd((event) => {
+            const shouldDelete =
+                Math.abs(translateX.value) > dismissThreshold || Math.abs(event.velocityX) > 900;
+
+            if (!shouldDelete) {
+                translateX.value = withTiming(0, { duration: 180 });
+                return;
+            }
+
+            const direction = translateX.value >= 0 ? 1 : -1;
+            translateX.value = withTiming(
+                direction * (screenWidth + 120),
+                { duration: 200 },
+                (finished) => {
+                    if (finished) {
+                        runOnJS(onDelete)();
+                    }
+                },
+            );
+        });
+
+    const animatedStyle = useAnimatedStyle(() => ({
+        transform: [{ translateX: translateX.value }],
+    }));
+
+    return (
+        <GestureDetector gesture={gesture}>
+            <Animated.View style={animatedStyle}>{children}</Animated.View>
+        </GestureDetector>
+    );
+}
 
 const getDateKey = (value) => {
     if (!value) {
@@ -348,9 +416,16 @@ function TrackChart({ chart, trackedEvents, chartWidth }) {
 export default function TrackScreen() {
     const { width } = useWindowDimensions();
     const [eventsRaw] = useApi(AXIOS_METHODS.GET, '/event');
-    const [selectedChart, setSelectedChart] = useState(CHARTS.BAR);
+    const [tracksRaw, tracksLoading, , refreshTracks] = useApi(AXIOS_METHODS.GET, '/track');
+    const [tracks, setTracks] = useState([]);
     const [isFabOpen, setIsFabOpen] = useState(false);
     const chartWidth = Math.max(width - 64, 180);
+
+    useEffect(() => {
+        if (Array.isArray(tracksRaw)) {
+            setTracks(tracksRaw);
+        }
+    }, [tracksRaw]);
 
     const trackedEvents = useMemo(() => {
         const events = Array.isArray(eventsRaw)
@@ -387,21 +462,52 @@ export default function TrackScreen() {
         );
     }, [eventsRaw]);
 
-    const selectChart = (chart) => {
-        setSelectedChart(chart);
+    const selectChart = (chartType) => {
         setIsFabOpen(false);
+        doApiCall(
+            AXIOS_METHODS.POST,
+            '/track',
+            () => refreshTracks(),
+            (errorMessage) => Alert.alert('Unable to add chart', errorMessage || 'Please try again.'),
+            { chartType },
+        );
+    };
+
+    const deleteTrack = (trackId) => {
+        setTracks((previous) => previous.filter((track) => track.id !== trackId));
+        doApiCall(
+            AXIOS_METHODS.DELETE,
+            `/track/${trackId}`,
+            () => refreshTracks(),
+            (errorMessage) => {
+                Alert.alert('Unable to delete chart', errorMessage || 'Please try again.');
+                refreshTracks();
+            },
+        );
     };
 
     return (
         <View style={styles.container}>
             <ScrollView contentContainerStyle={styles.scrollView}>
-                <Text style={styles.heading}>Track progress</Text>
-                <Text style={styles.subtitle}>Choose a view to understand your progress.</Text>
-                <TrackChart
-                    chart={selectedChart}
-                	trackedEvents={trackedEvents}
-                    chartWidth={chartWidth}
-                />
+                {tracks.length === 0 && !tracksLoading ? (
+                	<View style={styles.emptyTracks}>
+                	    <Text style={styles.emptyTracksText}>
+                	        Add charts to follow your progress
+                	    </Text>
+                	</View>
+                ) : (
+                	tracks.map((track) => (
+                	    <SwipeToDelete key={track.id} onDelete={() => deleteTrack(track.id)}>
+                	        <View style={styles.chartSpacing}>
+                	            <TrackChart
+                	                chart={track.chartType}
+                	                trackedEvents={trackedEvents}
+                	                chartWidth={chartWidth}
+                	            />
+                	        </View>
+                	    </SwipeToDelete>
+                	))
+                )}
             </ScrollView>
             <View style={styles.fabMenu}>
                 {isFabOpen &&
