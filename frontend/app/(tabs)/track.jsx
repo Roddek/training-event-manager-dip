@@ -1,26 +1,23 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-    Alert,
-    Dimensions,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    useWindowDimensions,
-    View,
-} from 'react-native';
+import { Alert, Dimensions, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LineChart, PieChart } from 'react-native-gifted-charts';
 import { AXIOS_METHODS, doApiCall, useApi } from '@/hooks/useApi';
 import { Colors, Fonts } from '@/constants/theme';
 import { HEX_COLOR_REGEX } from '@/constants/constants';
 import { EventBarChart } from '@/components/charts/EventBarChart';
+import {
+    calculateCurrentLeanBodyMass,
+    calculateMaxPossibleMuscleMass,
+    generateGompertzData,
+} from '../../utils/gompertz';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
     runOnJS,
     useAnimatedStyle,
     useSharedValue,
     withTiming,
+    LinearTransition,
 } from 'react-native-reanimated';
 
 const CHARTS = {
@@ -35,17 +32,6 @@ const CHART_OPTIONS = [
     { key: CHARTS.PIE, label: 'Event distribution', icon: 'pie-chart' },
     { key: CHARTS.MUSCLE, label: 'Muscle gain', icon: 'trending-up' },
     { key: CHARTS.FAT, label: 'Fat loss', icon: 'trending-down' },
-];
-
-const MUSCLE_DATA = [
-    { value: 18, label: 'W1' },
-    { value: 31, label: 'W2' },
-    { value: 45, label: 'W3' },
-    { value: 57, label: 'W4' },
-    { value: 67, label: 'W5' },
-    { value: 75, label: 'W6' },
-    { value: 81, label: 'W7' },
-    { value: 86, label: 'W8' },
 ];
 
 const FAT_DATA = [
@@ -93,6 +79,7 @@ const styles = StyleSheet.create({
         marginBottom: 16,
     },
     chartCard: {
+        alignSelf: 'stretch',
         backgroundColor: Colors.card,
         borderRadius: 20,
         padding: 16,
@@ -117,6 +104,44 @@ const styles = StyleSheet.create({
         fontFamily: Fonts.sans,
         fontSize: 13,
         marginBottom: 16,
+    },
+    rangeSelector: {
+        alignItems: 'center',
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 8,
+        marginBottom: 12,
+    },
+    rangeLabel: {
+        color: Colors.subtitle,
+        fontFamily: Fonts.sans,
+        fontSize: 12,
+        fontWeight: '600',
+    },
+    rangeButton: {
+        backgroundColor: Colors.background,
+        borderRadius: 12,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+    },
+    rangeButtonActive: {
+        backgroundColor: Colors.buttonPrimary,
+    },
+    rangeButtonText: {
+        color: Colors.subtitle,
+        fontFamily: Fonts.sans,
+        fontSize: 12,
+        fontWeight: '700',
+    },
+    rangeButtonTextActive: {
+        color: Colors.white,
+    },
+    endpointValues: {
+        color: Colors.subtitle,
+        fontFamily: Fonts.sans,
+        fontSize: 12,
+        marginTop: 10,
+        textAlign: 'center',
     },
     emptyState: {
         alignItems: 'center',
@@ -287,7 +312,8 @@ const normalizeChartColor = (value) => {
     return HEX_COLOR_REGEX.test(color) ? color : Colors.currentDay;
 };
 
-function TrackChart({ chart, trackedEvents, chartWidth }) {
+function TrackChart({ chart, trackedEvents, muscleData, muscleError, muscleMonths, onMuscleMonthsChange }) {
+    const [chartWidth, setChartWidth] = useState(0);
     const latestMonth = trackedEvents.length > 0 ? trackedEvents[0].month : null;
     const eventCounts = useMemo(() => {
         if (!latestMonth) {
@@ -320,7 +346,9 @@ function TrackChart({ chart, trackedEvents, chartWidth }) {
     }, [trackedEvents, latestMonth]);
 
     const chartHeight = 250;
-    const chartData = chart === CHARTS.MUSCLE ? MUSCLE_DATA : FAT_DATA;
+    const chartRightPadding = 44;
+    const chartContentWidth = Math.max(chartWidth - 32 - chartRightPadding, 0);
+    const chartData = chart === CHARTS.MUSCLE ? muscleData : FAT_DATA;
     const isBodyComposition = chart === CHARTS.MUSCLE || chart === CHARTS.FAT;
     const title = CHART_OPTIONS.find((option) => option.key === chart)?.label;
     const monthLabel = latestMonth ? `${latestMonth} (last productive month)` : 'No event data yet';
@@ -329,7 +357,8 @@ function TrackChart({ chart, trackedEvents, chartWidth }) {
     const renderPieLegend = () => (
         <View style={styles.legend}>
             {eventCounts.map((event) => {
-                const percentage = totalEvents > 0 ? Math.round((event.value / totalEvents) * 100) : 0;
+                const percentage =
+                    totalEvents > 0 ? Math.round((event.value / totalEvents) * 100) : 0;
                 return (
                     <View key={event.label} style={styles.legendItem}>
                         <View style={[styles.legendDot, { backgroundColor: event.color }]} />
@@ -343,35 +372,90 @@ function TrackChart({ chart, trackedEvents, chartWidth }) {
     );
 
     return (
-        <View style={styles.chartCard}>
+        <Animated.View
+            layout={LinearTransition}
+            onLayout={({ nativeEvent }) => setChartWidth(nativeEvent.layout.width)}
+            style={styles.chartCard}
+        >
             <Text style={styles.chartTitle}>{title}</Text>
             <Text style={styles.chartSubtitle}>
                 {chart === CHARTS.MUSCLE
-                    ? 'Mock Gompertz model: M(t) = A * exp(-B * exp(-k * t))'
+                    ? 'Gompertz model: lean body mass prediction'
                     : chart === CHARTS.FAT
                       ? 'Mock Hall model: rhoF * dF/dt = p * (EI - EE)'
                       : monthLabel}
             </Text>
             {isBodyComposition ? (
-                <LineChart
-                    data={chartData}
-                    width={chartWidth}
-                    height={chartHeight}
-                    curved
-                    areaChart
-                    startFillColor={chart === CHARTS.MUSCLE ? '#93c5fd' : '#fca5a5'}
-                    endFillColor={Colors.card}
-                    startOpacity={0.45}
-                    endOpacity={0.05}
-                    color={chart === CHARTS.MUSCLE ? Colors.currentDay : '#dc2626'}
-                    dataPointsColor={chart === CHARTS.MUSCLE ? Colors.currentDay : '#dc2626'}
-                    yAxisColor={Colors.subtitle}
-                    xAxisColor={Colors.subtitle}
-                    rulesColor="rgba(148, 163, 184, 0.25)"
-                    yAxisTextStyle={{ color: Colors.subtitle }}
-                    xAxisLabelTextStyle={{ color: Colors.subtitle, fontSize: 11 }}
-                    noOfSections={4}
-                />
+                chart === CHARTS.MUSCLE && (!chartData || chartData.length === 0) ? (
+                    <View style={styles.emptyState}>
+                        <Text style={styles.emptyStateText}>
+                            {muscleError || 'Loading muscle-growth prediction...'}
+                        </Text>
+                    </View>
+                ) : (
+                    <>
+                        {chart === CHARTS.MUSCLE && (
+                            <View style={styles.rangeSelector}>
+                                <Text style={styles.rangeLabel}>Time range:</Text>
+                                {[
+                                    { months: 6, label: '6 months' },
+                                    { months: 12, label: '1 year' },
+                                    { months: 24, label: '2 years' },
+                                    { months: 36, label: '3 years' },
+                                    { months: 48, label: '4 years' },
+                                ].map(({ months, label }) => (
+                                    <Pressable
+                                        key={months}
+                                        accessibilityRole="button"
+                                        accessibilityState={{ selected: muscleMonths === months }}
+                                        onPress={() => onMuscleMonthsChange(months)}
+                                        style={[
+                                            styles.rangeButton,
+                                            muscleMonths === months && styles.rangeButtonActive,
+                                        ]}
+                                    >
+                                        <Text
+                                            style={[
+                                                styles.rangeButtonText,
+                                                muscleMonths === months &&
+                                                    styles.rangeButtonTextActive,
+                                            ]}
+                                        >
+                                            {label}
+                                        </Text>
+                                    </Pressable>
+                                ))}
+                            </View>
+                        )}
+                        <LineChart
+                            data={chartData}
+                            width={chartContentWidth}
+                            height={chartHeight}
+                            adjustToWidth
+                            scrollable
+                            curved
+                            areaChart
+                            startFillColor={chart === CHARTS.MUSCLE ? '#93c5fd' : '#fca5a5'}
+                            endFillColor={Colors.card}
+                            startOpacity={0.45}
+                            endOpacity={0.05}
+                            color={chart === CHARTS.MUSCLE ? Colors.currentDay : '#dc2626'}
+                            dataPointsColor={chart === CHARTS.MUSCLE ? Colors.currentDay : '#dc2626'}
+                            yAxisColor={Colors.subtitle}
+                            xAxisColor={Colors.subtitle}
+                            rulesColor="rgba(148, 163, 184, 0.25)"
+                            yAxisTextStyle={{ color: Colors.subtitle }}
+                            xAxisLabelTextStyle={{ color: Colors.subtitle, fontSize: 11 }}
+                            noOfSections={4}
+                        />
+                        {chart === CHARTS.MUSCLE && (
+                            <Text style={styles.endpointValues}>
+                                Y start: {chartData[0].value} kg | Y last:{' '}
+                                {chartData[chartData.length - 1].value} kg
+                            </Text>
+                        )}
+                    </>
+                )
             ) : eventCounts.length === 0 ? (
                 <View style={styles.emptyState}>
                     <Text style={styles.emptyStateText}>
@@ -379,11 +463,7 @@ function TrackChart({ chart, trackedEvents, chartWidth }) {
                     </Text>
                 </View>
             ) : chart === CHARTS.BAR ? (
-                <EventBarChart
-                    data={eventCounts}
-                    width={chartWidth}
-                    height={chartHeight}
-                />
+                <EventBarChart data={eventCounts} width={chartContentWidth} height={chartHeight} />
             ) : (
                 <>
                     <View style={styles.pieChartContainer}>
@@ -393,8 +473,8 @@ function TrackChart({ chart, trackedEvents, chartWidth }) {
                             showText
                             textSize={12}
                             fontWeight="500"
-                            radius={Math.min(chartWidth * 0.28, 105)}
-                            innerRadius={Math.min(chartWidth * 0.18, 62)}
+                            radius={Math.min(chartContentWidth * 0.28, 105)}
+                            innerRadius={Math.min(chartContentWidth * 0.18, 62)}
                             innerCircleColor={Colors.pieChartInnerBackground}
                             strokeColor={Colors.pieChartStroke}
                             strokeWidth={2}
@@ -409,17 +489,30 @@ function TrackChart({ chart, trackedEvents, chartWidth }) {
                     {renderPieLegend()}
                 </>
             )}
-        </View>
+        </Animated.View>
     );
 }
 
 export default function TrackScreen() {
-    const { width } = useWindowDimensions();
     const [eventsRaw] = useApi(AXIOS_METHODS.GET, '/event');
     const [tracksRaw, tracksLoading, , refreshTracks] = useApi(AXIOS_METHODS.GET, '/track');
+    const [userRaw, , userRequestError] = useApi(AXIOS_METHODS.GET, '/user');
     const [tracks, setTracks] = useState([]);
+    const [userProfile, setUserProfile] = useState(null);
+    const [muscleError, setMuscleError] = useState(null);
+    const [muscleMonths, setMuscleMonths] = useState(12);
     const [isFabOpen, setIsFabOpen] = useState(false);
-    const chartWidth = Math.max(width - 64, 180);
+
+    useEffect(() => {
+        if (userRaw && typeof userRaw === 'object') {
+            setUserProfile(userRaw.user ?? userRaw);
+            setMuscleError(null);
+        }
+
+        if (userRequestError) {
+            setMuscleError('Unable to load user profile.');
+        }
+    }, [userRaw, userRequestError]);
 
     useEffect(() => {
         if (Array.isArray(tracksRaw)) {
@@ -462,13 +555,77 @@ export default function TrackScreen() {
         );
     }, [eventsRaw]);
 
+    const muscleChart = useMemo(() => {
+        if (!userProfile) {
+            return { data: [], error: null, parameters: null };
+        }
+
+        try {
+            const { weight, currentBodyFatPct, height, wrist, ankle, experienceLevel } =
+                userProfile;
+            const requiredValues = [
+                weight,
+                currentBodyFatPct,
+                height,
+                wrist,
+                ankle,
+                experienceLevel,
+            ];
+
+            if (!requiredValues.every(Number.isFinite)) {
+                return {
+                    data: [],
+                    error: 'Complete your weight, body fat, height, wrist, ankle and training experience in your profile.',
+                    parameters: null,
+                };
+            }
+
+            if (weight <= 0 || currentBodyFatPct < 0 || currentBodyFatPct >= 100) {
+                return {
+                    data: [],
+                    error: 'Your weight or body-fat percentage is invalid.',
+                    parameters: null,
+                };
+            }
+
+            const currentLBM = calculateCurrentLeanBodyMass(weight, currentBodyFatPct);
+            const maxLBM = calculateMaxPossibleMuscleMass(height, wrist, ankle, currentBodyFatPct);
+
+            if (currentLBM >= maxLBM) {
+                return {
+                    data: [],
+                    error: 'Your current LBM must be below the estimated maximum LBM for this model.',
+                    parameters: null,
+                };
+            }
+
+            return {
+                ...generateGompertzData({
+                    currentLBM,
+                    maxLBM,
+                    experienceLevel,
+                    months: muscleMonths,
+                    stepMonths: 1,
+                }),
+                error: null,
+            };
+        } catch (error) {
+            return {
+                data: [],
+                error: error.message || 'Unable to calculate muscle-growth prediction.',
+                parameters: null,
+            };
+        }
+    }, [userProfile, muscleMonths]);
+
     const selectChart = (chartType) => {
         setIsFabOpen(false);
         doApiCall(
             AXIOS_METHODS.POST,
             '/track',
             () => refreshTracks(),
-            (errorMessage) => Alert.alert('Unable to add chart', errorMessage || 'Please try again.'),
+            (errorMessage) =>
+                Alert.alert('Unable to add chart', errorMessage || 'Please try again.'),
             { chartType },
         );
     };
@@ -490,23 +647,26 @@ export default function TrackScreen() {
         <View style={styles.container}>
             <ScrollView contentContainerStyle={styles.scrollView}>
                 {tracks.length === 0 && !tracksLoading ? (
-                	<View style={styles.emptyTracks}>
-                	    <Text style={styles.emptyTracksText}>
-                	        Add charts to follow your progress
-                	    </Text>
-                	</View>
+                    <View style={styles.emptyTracks}>
+                        <Text style={styles.emptyTracksText}>
+                            Add charts to follow your progress
+                        </Text>
+                    </View>
                 ) : (
-                	tracks.map((track) => (
-                	    <SwipeToDelete key={track.id} onDelete={() => deleteTrack(track.id)}>
-                	        <View style={styles.chartSpacing}>
-                	            <TrackChart
-                	                chart={track.chartType}
-                	                trackedEvents={trackedEvents}
-                	                chartWidth={chartWidth}
-                	            />
-                	        </View>
-                	    </SwipeToDelete>
-                	))
+                    tracks.map((track) => (
+                        <SwipeToDelete key={track.id} onDelete={() => deleteTrack(track.id)}>
+                            <View style={styles.chartSpacing}>
+                                <TrackChart
+                                    chart={track.chartType}
+                                    trackedEvents={trackedEvents}
+                                    muscleData={muscleChart.data}
+                                    muscleError={muscleError || muscleChart.error}
+                                    muscleMonths={muscleMonths}
+                                    onMuscleMonthsChange={setMuscleMonths}
+                                />
+                            </View>
+                        </SwipeToDelete>
+                    ))
                 )}
             </ScrollView>
             <View style={styles.fabMenu}>
@@ -521,7 +681,11 @@ export default function TrackScreen() {
                         >
                             <Text style={styles.optionLabel}>{option.label}</Text>
                             <View style={styles.optionIcon}>
-                                <Ionicons name={option.icon} size={20} color={Colors.buttonPrimary} />
+                                <Ionicons
+                                    name={option.icon}
+                                    size={20}
+                                    color={Colors.buttonPrimary}
+                                />
                             </View>
                         </Pressable>
                     ))}
@@ -531,7 +695,11 @@ export default function TrackScreen() {
                     onPress={() => setIsFabOpen((open) => !open)}
                     style={styles.fab}
                 >
-                    <Ionicons name={isFabOpen ? 'close' : 'stats-chart'} size={28} color={Colors.white} />
+                    <Ionicons
+                        name={isFabOpen ? 'close' : 'stats-chart'}
+                        size={28}
+                        color={Colors.white}
+                    />
                 </Pressable>
             </View>
         </View>

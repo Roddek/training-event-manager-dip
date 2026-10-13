@@ -172,7 +172,7 @@ export default function ProfileScreen() {
                 age: user.age || 0,
                 height: user.height || 0,
                 weight: user.weight || 0,
-                experienceAge: user.experienceAge || 0,
+                experienceLevel: user.experienceLevel || 0,
                 currentBodyFatPct: user.currentBodyFatPct || 0,
                 wrist: user.wrist || 0,
                 ankle: user.ankle || 0,
@@ -182,7 +182,7 @@ export default function ProfileScreen() {
             setAge(profile.age);
             setHeight(profile.height);
             setWeight(profile.weight);
-            setExperienceLevel(profile.experienceAge);
+            setExperienceLevel(profile.experienceLevel);
             setCurrentBodyFatPct(profile.currentBodyFatPct);
             setWrist(profile.wrist);
             setAnkle(profile.ankle);
@@ -325,14 +325,6 @@ export default function ProfileScreen() {
                         value={weight?.toString()}
                         onChangeText={(newValue) => setWeight(parseInt(newValue, 10) || 0)}
                         placeholder="Enter weight"
-                        keyboardType="numeric"
-                    />
-
-                    <FieldWithLabel
-                        label="Experience Age"
-                        value={experienceLevel?.toString()}
-                        onChangeText={(newValue) => setExperienceLevel(parseInt(newValue, 10) || 0)}
-                        placeholder="Years training"
                         keyboardType="numeric"
                     />
 
