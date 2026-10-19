@@ -1,7 +1,7 @@
 import React, { useCallback, useContext, useState } from "react";
-import { EventDetailsModal } from "../components/modals/EventDetailsModal";
-import { AddEventModal } from "../components/modals/AddEventModal";
-import { CalendarModal } from "../components/modals/CalendarModal";
+import { EventDetailsModal } from "@/shared/components/modals/EventDetailsModal";
+import { AddEventModal } from "@/shared/components/modals/AddEventModal";
+import { CalendarModal } from "@/shared/components/modals/CalendarModal";
 
 const ModalContext = React.createContext();
 ModalContext.displayName = 'ModalContext';
