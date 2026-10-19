@@ -53,7 +53,7 @@ export function TrackChart({
     }, [trackedEvents, latestMonth]);
 
     const chartHeight = 250;
-    const chartRightPadding = chart === CHARTS.MUSCLE && muscleMonths === 6 ? 62 : 44;
+    const chartRightPadding = chart === CHARTS.MUSCLE ? 62 : 44;
     const chartContentWidth = Math.max(chartWidth - 32 - chartRightPadding, 0);
     const chartData = chart === CHARTS.MUSCLE ? muscleData : FAT_DATA;
     const isBodyComposition = chart === CHARTS.MUSCLE || chart === CHARTS.FAT;
@@ -67,20 +67,34 @@ export function TrackChart({
     const lineRange = Math.max(lineMaximum - lineMinimum, 1);
     const axisRange = lineRange * 3;
     const axisOffset = (lineMinimum + lineMaximum) / 2 - axisRange / 2;
-    const lineData = chartData?.map((point) => ({
+    const yAxisLabelTexts = Array.from({ length: 5 }, (_, index) =>
+        (axisOffset + (axisRange / 4) * index).toFixed(1),
+    );
+    const lineData = chartData?.map((point, index) => ({
         ...point,
         originalValue: point.value,
+        labelComponent: point.label
+            ? () => (
+                  <Text
+                      style={{
+                          color: Colors.subtitle,
+                          fontSize: 11,
+                          overflow: 'visible',
+                          textAlign: 'center',
+                          transform:
+                              chart === CHARTS.MUSCLE &&
+                              muscleMonths > 6 &&
+                              index === chartData.length - 1
+                                  ? [{ translateX: -10 }]
+                                  : undefined,
+                          width: 40,
+                      }}
+                  >
+                      {point.label}
+                  </Text>
+              )
+            : undefined,
     }));
-    const xAxisLabels = lineData?.map((point, index) => {
-        const showLabel =
-            chart !== CHARTS.MUSCLE ||
-            muscleMonths < 24 ||
-            index === 0 ||
-            index === lineData.length - 1 ||
-            index % 6 === 0;
-
-        return showLabel ? point.label : '';
-    });
 
     const renderPieLegend = () => (
         <View style={styles.legend}>
@@ -194,9 +208,6 @@ export function TrackChart({
                                 disableScroll
                                 curved
                                 hideDataPoints
-                                areaChart
-                                startFillColor={chart === CHARTS.MUSCLE ? '#93c5fd' : '#fca5a5'}
-                                endFillColor={Colors.card}
                                 startOpacity={0.45}
                                 endOpacity={0.05}
                                 color={lineColor}
@@ -204,12 +215,19 @@ export function TrackChart({
                                 yAxisOffset={axisOffset}
                                 maxValue={axisRange}
                                 roundToDigits={1}
+                                yAxisLabelTexts={yAxisLabelTexts}
                                 yAxisColor={Colors.subtitle}
                                 xAxisColor={Colors.subtitle}
                                 rulesColor="rgba(148, 163, 184, 0.25)"
                                 yAxisTextStyle={{ color: Colors.subtitle }}
-                                xAxisLabelTexts={xAxisLabels}
-                                xAxisLabelTextStyle={{ color: Colors.subtitle, fontSize: 11 }}
+                                xAxisTextNumberOfLines={1}
+                                xAxisLabelTextStyle={{
+                                    color: Colors.subtitle,
+                                    fontSize: 11,
+                                    overflow: 'visible',
+                                    textAlign: 'center',
+                                    width: 34,
+                                }}
                                 noOfSections={4}
                                 pointerConfig={{
                                     activatePointersOnLongPress: true,
@@ -234,8 +252,9 @@ export function TrackChart({
                                                 </Text>
                                                 <Text style={styles.pointerLabelValue}>
                                                     {Number(
-                                                        point.originalValue ?? point.value,
-                                                    ).toFixed(1)}{' '}
+                                                        point.originalValue.toFixed(1) ??
+                                                            point.value.toFixed(1),
+                                                    )}
                                                     kg
                                                 </Text>
                                             </View>

@@ -210,16 +210,16 @@ export default function GoalsScreen() {
         <View style={style.container}>
             <ScrollView style={style.scrollView} contentContainerStyle={{ paddingBottom: 96 }}>
                 {goalsList.map((goal, index) => (
-                    <SwipeToDismiss
-                        key={goal?._localId ?? `${index}`}
-                        onDismiss={() =>
-                            handleDeleteGoalCard({
-                                localId: goal?._localId,
-                                goalId: goal?.id,
-                            })
-                        }
-                    >
-                        <View style={style.goalCardSpacing}>
+                    <View key={goal?._localId ?? `${index}`} style={style.goalCardSpacing}>
+                        <SwipeToDismiss
+                            key={goal?._localId ?? `${index}`}
+                            onDismiss={() =>
+                                handleDeleteGoalCard({
+                                    localId: goal?._localId,
+                                    goalId: goal?.id,
+                                })
+                            }
+                        >
                             <DropdownCard
                                 headerRowComponent={
                                     <DropdownSelect
@@ -326,8 +326,8 @@ export default function GoalsScreen() {
                                         : 'ETA algorithm coming soon...'}
                                 </Text>
                             </DropdownCard>
-                        </View>
-                    </SwipeToDismiss>
+                        </SwipeToDismiss>
+                    </View>
                 ))}
             </ScrollView>
 

@@ -79,18 +79,36 @@ function generateGompertzData({
     for (let i = 0; i <= Math.floor(months / stepMonths); i++) {
         const month = i * stepMonths;
         const monthIndex = (currentMonth + Math.floor(month)) % 12;
-        const monthName =
-            months >= 12 ? String(monthIndex + 1).padStart(2, '0') : MONTH_NAMES[monthIndex];
+        let monthName = MONTH_NAMES[monthIndex];
+
+        if (months !== 6) {
+            let divider = 1;
+            if (months === 12) {
+                divider = 2;
+            } else if (months === 24) {
+                divider = 3;
+            } else if (months === 36) {
+                divider = 4;
+            } else if (months === 48) {
+                divider = 6;
+            }
+            monthName = i === 0 || i % divider === 0 ? MONTH_NAMES[monthIndex] : '';
+        }
 
         data.push({
             label: monthName,
             monthName: MONTH_NAMES[monthIndex],
             value: gompertz(month, maxLBM, b, k),
         });
+        console.log(`data value: ${data[i].value}`);
+        //console.log(`fixed data value: ${data[i].value.toFixed(1)}`);
     }
 
     return {
-        data,
+        data:
+            data.map((point, index) =>
+                      index === data.length - 1 ? { ...point, label: '' } : point,
+                  ),
         parameters: {
             currentLBM,
             maxLBM,

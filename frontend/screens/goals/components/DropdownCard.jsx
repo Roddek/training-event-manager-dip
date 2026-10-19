@@ -15,7 +15,6 @@ const styles = StyleSheet.create({
     container: {
         backgroundColor: Colors.card,
         padding: 16,
-        marginHorizontal: 16,
         borderRadius: 16,
     },
     headerRow: {

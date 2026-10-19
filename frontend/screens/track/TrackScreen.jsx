@@ -179,12 +179,12 @@ export default function TrackScreen() {
                     </View>
                 ) : (
                     tracks.map((track) => (
-                        <SwipeToDismiss
-                            key={track.id}
-                            disabled={isLineChartTouching}
-                            onDismiss={() => deleteTrack(track.id)}
-                        >
-                            <View style={styles.chartSpacing}>
+                        <View key={track.id} style={styles.chartSpacing}>
+                            <SwipeToDismiss
+                                borderRadius={20}
+                                disabled={isLineChartTouching}
+                                onDismiss={() => deleteTrack(track.id)}
+                            >
                                 <TrackChart
                                     chart={track.chartType}
                                     trackedEvents={trackedEvents}
@@ -195,8 +195,8 @@ export default function TrackScreen() {
                                     onLineChartTouchStart={() => setIsLineChartTouching(true)}
                                     onLineChartTouchEnd={() => setIsLineChartTouching(false)}
                                 />
-                            </View>
-                        </SwipeToDismiss>
+                            </SwipeToDismiss>
+                        </View>
                     ))
                 )}
             </ScrollView>
