@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { LineChart, PieChart } from 'react-native-gifted-charts';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { Colors, Fonts } from '@/shared/constants/theme';
@@ -8,8 +9,18 @@ import { CHARTS, CHART_OPTIONS, FAT_DATA } from '../constants/trackConstants';
 import { normalizeChartColor } from '../utils/trackUtils';
 import { styles } from '../style/styles.js';
 
-export function TrackChart({ chart, trackedEvents, muscleData, muscleError, muscleMonths, onMuscleMonthsChange }) {
+export function TrackChart({
+    chart,
+    trackedEvents,
+    muscleData,
+    muscleError,
+    muscleMonths,
+    onMuscleMonthsChange,
+    onLineChartTouchStart,
+    onLineChartTouchEnd,
+}) {
     const [chartWidth, setChartWidth] = useState(0);
+    const [isInfoVisible, setIsInfoVisible] = useState(false);
     const latestMonth = trackedEvents.length > 0 ? trackedEvents[0].month : null;
     const eventCounts = useMemo(() => {
         if (!latestMonth) {
@@ -42,13 +53,34 @@ export function TrackChart({ chart, trackedEvents, muscleData, muscleError, musc
     }, [trackedEvents, latestMonth]);
 
     const chartHeight = 250;
-    const chartRightPadding = 44;
+    const chartRightPadding = chart === CHARTS.MUSCLE && muscleMonths === 6 ? 62 : 44;
     const chartContentWidth = Math.max(chartWidth - 32 - chartRightPadding, 0);
     const chartData = chart === CHARTS.MUSCLE ? muscleData : FAT_DATA;
     const isBodyComposition = chart === CHARTS.MUSCLE || chart === CHARTS.FAT;
     const title = CHART_OPTIONS.find((option) => option.key === chart)?.label;
     const monthLabel = latestMonth ? `${latestMonth} (last productive month)` : 'No event data yet';
     const totalEvents = eventCounts.reduce((total, event) => total + event.value, 0);
+    const lineColor = chart === CHARTS.MUSCLE ? Colors.currentDay : '#dc2626';
+    const lineValues = chartData?.map((point) => point.value) ?? [];
+    const lineMinimum = lineValues.length > 0 ? Math.min(...lineValues) : 0;
+    const lineMaximum = lineValues.length > 0 ? Math.max(...lineValues) : 1;
+    const lineRange = Math.max(lineMaximum - lineMinimum, 1);
+    const axisRange = lineRange * 3;
+    const axisOffset = (lineMinimum + lineMaximum) / 2 - axisRange / 2;
+    const lineData = chartData?.map((point) => ({
+        ...point,
+        originalValue: point.value,
+    }));
+    const xAxisLabels = lineData?.map((point, index) => {
+        const showLabel =
+            chart !== CHARTS.MUSCLE ||
+            muscleMonths < 24 ||
+            index === 0 ||
+            index === lineData.length - 1 ||
+            index % 6 === 0;
+
+        return showLabel ? point.label : '';
+    });
 
     const renderPieLegend = () => (
         <View style={styles.legend}>
@@ -73,14 +105,36 @@ export function TrackChart({ chart, trackedEvents, muscleData, muscleError, musc
             onLayout={({ nativeEvent }) => setChartWidth(nativeEvent.layout.width)}
             style={styles.chartCard}
         >
-            <Text style={styles.chartTitle}>{title}</Text>
-            <Text style={styles.chartSubtitle}>
-                {chart === CHARTS.MUSCLE
-                    ? 'Gompertz model: lean body mass prediction'
-                    : chart === CHARTS.FAT
-                      ? 'Mock Hall model: rhoF * dF/dt = p * (EI - EE)'
-                      : monthLabel}
-            </Text>
+            <View style={styles.chartTitleRow}>
+                <Text style={styles.chartTitle}>{title}</Text>
+                {isBodyComposition ? (
+                    <>
+                        <Pressable
+                            accessibilityLabel={`Show information about ${title}`}
+                            accessibilityRole="button"
+                            accessibilityState={{ expanded: isInfoVisible }}
+                            onPress={() => setIsInfoVisible((visible) => !visible)}
+                            style={styles.infoButton}
+                        >
+                            <Ionicons
+                                name="information-circle-outline"
+                                size={20}
+                                color={Colors.subtitle}
+                            />
+                        </Pressable>
+                        {isInfoVisible ? (
+                            <View style={styles.infoTooltip}>
+                                <Text style={styles.infoTooltipText}>
+                                    {chart === CHARTS.MUSCLE
+                                        ? 'Gompertz model calculates with only LBM (your body mass minus fat mass).'
+                                        : 'Hall model: rhoF * dF/dt = p * (EI - EE) with only mock data.'}
+                                </Text>
+                            </View>
+                        ) : null}
+                    </>
+                ) : null}
+            </View>
+            {!isBodyComposition ? <Text style={styles.chartSubtitle}>{monthLabel}</Text> : null}
             {isBodyComposition ? (
                 chart === CHARTS.MUSCLE && (!chartData || chartData.length === 0) ? (
                     <View style={styles.emptyState}>
@@ -93,61 +147,112 @@ export function TrackChart({ chart, trackedEvents, muscleData, muscleError, musc
                         {chart === CHARTS.MUSCLE && (
                             <View style={styles.rangeSelector}>
                                 <Text style={styles.rangeLabel}>Time range:</Text>
-                                {[
-                                    { months: 6, label: '6 months' },
-                                    { months: 12, label: '1 year' },
-                                    { months: 24, label: '2 years' },
-                                    { months: 36, label: '3 years' },
-                                    { months: 48, label: '4 years' },
-                                ].map(({ months, label }) => (
-                                    <Pressable
-                                        key={months}
-                                        accessibilityRole="button"
-                                        accessibilityState={{ selected: muscleMonths === months }}
-                                        onPress={() => onMuscleMonthsChange(months)}
-                                        style={[
-                                            styles.rangeButton,
-                                            muscleMonths === months && styles.rangeButtonActive,
-                                        ]}
-                                    >
-                                        <Text
+                                <View style={styles.rangeButtons}>
+                                    {[
+                                        { months: 6, label: '6 months' },
+                                        { months: 12, label: '1 year' },
+                                        { months: 24, label: '2 years' },
+                                        { months: 36, label: '3 years' },
+                                        { months: 48, label: '4 years' },
+                                    ].map(({ months, label }) => (
+                                        <Pressable
+                                            key={months}
+                                            accessibilityRole="button"
+                                            accessibilityState={{
+                                                selected: muscleMonths === months,
+                                            }}
+                                            onPress={() => onMuscleMonthsChange(months)}
                                             style={[
-                                                styles.rangeButtonText,
-                                                muscleMonths === months &&
-                                                    styles.rangeButtonTextActive,
+                                                styles.rangeButton,
+                                                muscleMonths === months && styles.rangeButtonActive,
                                             ]}
                                         >
-                                            {label}
-                                        </Text>
-                                    </Pressable>
-                                ))}
+                                            <Text
+                                                style={[
+                                                    styles.rangeButtonText,
+                                                    muscleMonths === months &&
+                                                        styles.rangeButtonTextActive,
+                                                ]}
+                                            >
+                                                {label}
+                                            </Text>
+                                        </Pressable>
+                                    ))}
+                                </View>
                             </View>
                         )}
-                        <LineChart
-                            data={chartData}
-                            width={chartContentWidth}
-                            height={chartHeight}
-                            adjustToWidth
-                            scrollable
-                            curved
-                            areaChart
-                            startFillColor={chart === CHARTS.MUSCLE ? '#93c5fd' : '#fca5a5'}
-                            endFillColor={Colors.card}
-                            startOpacity={0.45}
-                            endOpacity={0.05}
-                            color={chart === CHARTS.MUSCLE ? Colors.currentDay : '#dc2626'}
-                            dataPointsColor={chart === CHARTS.MUSCLE ? Colors.currentDay : '#dc2626'}
-                            yAxisColor={Colors.subtitle}
-                            xAxisColor={Colors.subtitle}
-                            rulesColor="rgba(148, 163, 184, 0.25)"
-                            yAxisTextStyle={{ color: Colors.subtitle }}
-                            xAxisLabelTextStyle={{ color: Colors.subtitle, fontSize: 11 }}
-                            noOfSections={4}
-                        />
+                        <View
+                            onTouchStart={onLineChartTouchStart}
+                            onTouchEnd={onLineChartTouchEnd}
+                            style={styles.chartWrapper}
+                        >
+                            <LineChart
+                                data={lineData}
+                                width={chartContentWidth}
+                                height={chartHeight}
+                                adjustToWidth
+                                disableScroll
+                                curved
+                                hideDataPoints
+                                areaChart
+                                startFillColor={chart === CHARTS.MUSCLE ? '#93c5fd' : '#fca5a5'}
+                                endFillColor={Colors.card}
+                                startOpacity={0.45}
+                                endOpacity={0.05}
+                                color={lineColor}
+                                dataPointsColor={lineColor}
+                                yAxisOffset={axisOffset}
+                                maxValue={axisRange}
+                                roundToDigits={1}
+                                yAxisColor={Colors.subtitle}
+                                xAxisColor={Colors.subtitle}
+                                rulesColor="rgba(148, 163, 184, 0.25)"
+                                yAxisTextStyle={{ color: Colors.subtitle }}
+                                xAxisLabelTexts={xAxisLabels}
+                                xAxisLabelTextStyle={{ color: Colors.subtitle, fontSize: 11 }}
+                                noOfSections={4}
+                                pointerConfig={{
+                                    activatePointersOnLongPress: true,
+                                    pointerEvents: 'box-only',
+                                    onTouchStart: onLineChartTouchStart,
+                                    onTouchEnd: onLineChartTouchEnd,
+                                    pointerColor: lineColor,
+                                    pointerStripColor: 'transparent',
+                                    pointerStripWidth: 0,
+                                    radius: 5,
+                                    autoAdjustPointerLabelPosition: true,
+                                    pointerLabelComponent: (items) => {
+                                        const point = items?.[0];
+                                        if (!point) {
+                                            return null;
+                                        }
+
+                                        return (
+                                            <View style={styles.pointerLabel}>
+                                                <Text style={styles.pointerLabelMonth}>
+                                                    {point.monthName || point.label}
+                                                </Text>
+                                                <Text style={styles.pointerLabelValue}>
+                                                    {Number(
+                                                        point.originalValue ?? point.value,
+                                                    ).toFixed(1)}{' '}
+                                                    kg
+                                                </Text>
+                                            </View>
+                                        );
+                                    },
+                                }}
+                            />
+                            <Text style={styles.yAxisUnit} pointerEvents="none">
+                                [kg]
+                            </Text>
+                            <Text style={styles.xAxisUnit} pointerEvents="none">
+                                [months]
+                            </Text>
+                        </View>
                         {chart === CHARTS.MUSCLE && (
                             <Text style={styles.endpointValues}>
-                                Y start: {chartData[0].value} kg | Y last:{' '}
-                                {chartData[chartData.length - 1].value} kg
+                                {`Start: ${chartData[0].value.toFixed(1)} kg | Last: ${chartData[chartData.length - 1].value.toFixed(1)} kg`}
                             </Text>
                         )}
                     </>

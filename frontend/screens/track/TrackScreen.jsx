@@ -23,6 +23,7 @@ export default function TrackScreen() {
     const [muscleError, setMuscleError] = useState(null);
     const [muscleMonths, setMuscleMonths] = useState(12);
     const [isFabOpen, setIsFabOpen] = useState(false);
+    const [isLineChartTouching, setIsLineChartTouching] = useState(false);
 
     useEffect(() => {
         if (userRaw && typeof userRaw === 'object') {
@@ -166,7 +167,10 @@ export default function TrackScreen() {
 
     return (
         <View style={styles.container}>
-            <ScrollView contentContainerStyle={styles.scrollView}>
+            <ScrollView
+                contentContainerStyle={styles.scrollView}
+                scrollEnabled={!isLineChartTouching}
+            >
                 {tracks.length === 0 && !tracksLoading ? (
                     <View style={styles.emptyTracks}>
                         <Text style={styles.emptyTracksText}>
@@ -175,7 +179,11 @@ export default function TrackScreen() {
                     </View>
                 ) : (
                     tracks.map((track) => (
-                        <SwipeToDismiss key={track.id} onDismiss={() => deleteTrack(track.id)}>
+                        <SwipeToDismiss
+                            key={track.id}
+                            disabled={isLineChartTouching}
+                            onDismiss={() => deleteTrack(track.id)}
+                        >
                             <View style={styles.chartSpacing}>
                                 <TrackChart
                                     chart={track.chartType}
@@ -184,6 +192,8 @@ export default function TrackScreen() {
                                     muscleError={muscleError || muscleChart.error}
                                     muscleMonths={muscleMonths}
                                     onMuscleMonthsChange={setMuscleMonths}
+                                    onLineChartTouchStart={() => setIsLineChartTouching(true)}
+                                    onLineChartTouchEnd={() => setIsLineChartTouching(false)}
                                 />
                             </View>
                         </SwipeToDismiss>

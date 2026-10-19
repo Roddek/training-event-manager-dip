@@ -7,12 +7,13 @@ import Animated, {
     withTiming,
 } from 'react-native-reanimated';
 
-export function SwipeToDismiss({ children, onDismiss }) {
+export function SwipeToDismiss({ children, onDismiss, disabled = false }) {
     const translateX = useSharedValue(0);
     const screenWidth = Dimensions.get('window').width;
     const dismissThreshold = Math.max(90, screenWidth * 0.25);
 
     const gesture = Gesture.Pan()
+        .enabled(!disabled)
         .activeOffsetX([-15, 15])
         .failOffsetY([-15, 15])
         .onUpdate((event) => {

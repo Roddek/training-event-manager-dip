@@ -12,14 +12,26 @@ function calculateCurrentLeanBodyMass(weightKg, bodyFatPct) {
 }
 
 const GAIN_RATE_BY_EXPERIENCE = {
-    1: 1.0,  // Beginner
-    2: 0.5,  // Intermediate
+    1: 1.0, // Beginner
+    2: 0.5, // Intermediate
     3: 0.25, // Advanced
-    4: 0.1,  // Elite/Pro
+    4: 0.1, // Elite/Pro
 };
 
-const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH_NAMES = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+];
 
 function getMaxGainPerMonth(experienceLevel) {
     const rate = GAIN_RATE_BY_EXPERIENCE[experienceLevel];
@@ -42,19 +54,16 @@ function generateGompertzData({
     months = 12,
     stepMonths = 1,
 }) {
-    if (![currentLBM, maxLBM, experienceLevel, months, stepMonths]
-        .every(Number.isFinite)) {
-        throw new Error("Gompertz parameters must be finite numbers.");
+    if (![currentLBM, maxLBM, experienceLevel, months, stepMonths].every(Number.isFinite)) {
+        throw new Error('Gompertz parameters must be finite numbers.');
     }
 
     if (currentLBM <= 0 || maxLBM <= currentLBM) {
-        throw new Error(
-            "Current LBM must be positive and below maximum LBM."
-        );
+        throw new Error('Current LBM must be positive and below maximum LBM.');
     }
 
     if (experienceLevel < 0 || months < 0 || stepMonths <= 0) {
-        throw new Error("Invalid training years or chart time range.");
+        throw new Error('Invalid training years or chart time range.');
     }
 
     const b = -Math.log(currentLBM / maxLBM);
@@ -62,17 +71,20 @@ function generateGompertzData({
 
     // A Lyle-értéket a Gompertz-görbe maximális
     // pillanatnyi növekedési sebességének tekintjük.
-    const k = Math.E * maxGainPerMonth / maxLBM;
+    const k = (Math.E * maxGainPerMonth) / maxLBM;
 
     const data = [];
     const currentMonth = new Date().getMonth();
 
     for (let i = 0; i <= Math.floor(months / stepMonths); i++) {
         const month = i * stepMonths;
-        const monthName = MONTH_NAMES[(currentMonth + Math.floor(month)) % 12];
+        const monthIndex = (currentMonth + Math.floor(month)) % 12;
+        const monthName =
+            months >= 12 ? String(monthIndex + 1).padStart(2, '0') : MONTH_NAMES[monthIndex];
 
         data.push({
             label: monthName,
+            monthName: MONTH_NAMES[monthIndex],
             value: gompertz(month, maxLBM, b, k),
         });
     }
@@ -85,14 +97,9 @@ function generateGompertzData({
             b,
             k,
             maxGainPerMonth,
-            currentGrowthRate:
-                currentLBM * b * k,
+            currentGrowthRate: currentLBM * b * k,
         },
     };
 }
 
-export {
-    calculateCurrentLeanBodyMass,
-    calculateMaxPossibleMuscleMass,
-    generateGompertzData,
-};
+export { calculateCurrentLeanBodyMass, calculateMaxPossibleMuscleMass, generateGompertzData };
