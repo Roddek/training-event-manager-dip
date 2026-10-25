@@ -160,7 +160,6 @@ export function TrackChart({
                     <>
                         {chart === CHARTS.MUSCLE && (
                             <View style={styles.rangeSelector}>
-                                <Text style={styles.rangeLabel}>Time range:</Text>
                                 <View style={styles.rangeButtons}>
                                     {[
                                         { months: 6, label: '6 months' },
@@ -262,12 +261,6 @@ export function TrackChart({
                                     },
                                 }}
                             />
-                            <Text style={styles.yAxisUnit} pointerEvents="none">
-                                [kg]
-                            </Text>
-                            <Text style={styles.xAxisUnit} pointerEvents="none">
-                                [months]
-                            </Text>
                         </View>
                         {chart === CHARTS.MUSCLE && (
                             <Text style={styles.endpointValues}>

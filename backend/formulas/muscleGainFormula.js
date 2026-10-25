@@ -23,18 +23,6 @@ function numericalDerivative(f, x, deltaX = 0.0001) {
     return (f(x + deltaX) - f(x - deltaX)) / (2 * deltaX);
 }
 
-function gompertz(t, A, B, k) {
-    return A * Math.exp(-B * Math.exp(-k * t));
-}
-
-function gompertzGrowthRate(t, A, B, k, deltaX = 0.0001) {
-    return numericalDerivative(
-        (x) => gompertz(x, A, B, k),
-        t,
-        deltaX
-    );
-}
-
 function getTrainingLevelByGrowthRate(growthRate) {
     if (growthRate >= LYLE_GROWTH_RATE_REFERENCES.INTERMEDIATE) return 'Beginner';
     if (growthRate >= LYLE_GROWTH_RATE_REFERENCES.ADVANCED) return 'Intermediate';
@@ -203,8 +191,6 @@ function calculateMonthsToGainMuscle(targetDate, targetWeightKg, userProfile, ta
 module.exports = {
     LYLE_GROWTH_RATE_REFERENCES,
     numericalDerivative,
-    gompertz,
-    gompertzGrowthRate,
     getTrainingLevelByGrowthRate,
     calculateMonthsToGainMuscle
 };

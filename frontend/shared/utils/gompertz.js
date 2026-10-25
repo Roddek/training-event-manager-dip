@@ -62,16 +62,13 @@ function generateGompertzData({
         throw new Error('Current LBM must be positive and below maximum LBM.');
     }
 
-    if (experienceLevel < 0 || months < 0 || stepMonths <= 0) {
-        throw new Error('Invalid training years or chart time range.');
-    }
+    const b = Math.log(maxLBM / currentLBM);
+    // start growing rate of Gompertz at the moment
+    const r0 = getMaxGainPerMonth(experienceLevel);
 
-    const b = -Math.log(currentLBM / maxLBM);
-    const maxGainPerMonth = getMaxGainPerMonth(experienceLevel);
-
-    // A Lyle-értéket a Gompertz-görbe maximális
-    // pillanatnyi növekedési sebességének tekintjük.
-    const k = (Math.E * maxGainPerMonth) / maxLBM;
+    // M'(0) = currentLBM * b * k
+    // Therefore: k = r0 / (currentLBM * b)
+    const k = r0 / (currentLBM * b);
 
     const data = [];
     const currentMonth = new Date().getMonth();
@@ -83,6 +80,7 @@ function generateGompertzData({
 
         if (months !== 6) {
             let divider = 1;
+
             if (months === 12) {
                 divider = 2;
             } else if (months === 24) {
@@ -92,6 +90,7 @@ function generateGompertzData({
             } else if (months === 48) {
                 divider = 6;
             }
+
             monthName = i === 0 || i % divider === 0 ? MONTH_NAMES[monthIndex] : '';
         }
 
@@ -100,24 +99,25 @@ function generateGompertzData({
             monthName: MONTH_NAMES[monthIndex],
             value: gompertz(month, maxLBM, b, k),
         });
-        console.log(`data value: ${data[i].value}`);
-        //console.log(`fixed data value: ${data[i].value.toFixed(1)}`);
     }
 
     return {
-        data:
-            data.map((point, index) =>
-                      index === data.length - 1 ? { ...point, label: '' } : point,
-                  ),
+        data: data.map((point, index) =>
+            index === data.length - 1 ? { ...point, label: '' } : point,
+        ),
         parameters: {
             currentLBM,
             maxLBM,
             b,
             k,
-            maxGainPerMonth,
+            r0,
             currentGrowthRate: currentLBM * b * k,
         },
     };
 }
 
-export { calculateCurrentLeanBodyMass, calculateMaxPossibleMuscleMass, generateGompertzData };
+export {
+    calculateCurrentLeanBodyMass,
+    calculateMaxPossibleMuscleMass,
+    generateGompertzData,
+};

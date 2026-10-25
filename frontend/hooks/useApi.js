@@ -1,7 +1,8 @@
 import axios from "axios";
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useFocusEffect } from 'expo-router';
 
 const configuredBaseUrl = Constants.expoConfig?.extra?.BACKEND_BASE_URL;
 const expoHost = Constants.expoConfig?.hostUri?.split(':')[0];
@@ -49,6 +50,10 @@ export function useApi(method, uri, postData = undefined, deps = []) {
    const [data, setData] = useState(false)
    const [loading, setLoading] = useState(true)
    const [error, setError] = useState(false)
+   const hasFocused = useRef(false)
+   const postDataRef = useRef(postData)
+   postDataRef.current = postData
+   const serializedPostData = JSON.stringify(postData)
    console.log("useApi called with: ", { method, uri, postData, deps });
    const apiCallCallback = useCallback((apiPostData) => {
       console.log("asd"); 
@@ -65,9 +70,17 @@ export function useApi(method, uri, postData = undefined, deps = []) {
       }, apiPostData)
    }, [method, uri])
 
+   useFocusEffect(useCallback(() => {
+      if (hasFocused.current) {
+         apiCallCallback(postDataRef.current)
+      }
+
+      hasFocused.current = true
+   }, [apiCallCallback]))
+
    useEffect(() => {
-      apiCallCallback(postData)
-   }, [apiCallCallback, JSON.stringify(postData), ...deps]);
+      apiCallCallback(postDataRef.current)
+   }, [apiCallCallback, serializedPostData, ...deps]);
 
    return [data, loading, error, apiCallCallback]
 }
