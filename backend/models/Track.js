@@ -6,6 +6,15 @@ const TrackSchema = new Schema({
         enum: ['bar', 'pie', 'muscle', 'fat'],
         required: true,
     },
+    initialLBM: {
+        type: Number,
+        default: null,
+        min: 0,
+    },
+    startDate: {
+        type: Date,
+        default: null,
+    },
 });
 
 const Track = model('Track', TrackSchema);

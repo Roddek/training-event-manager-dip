@@ -223,6 +223,20 @@ paths:
                 default:
                     $ref: '#/components/responses/APIErrorResponse'
     /track/{trackId}:
+        patch:
+            tags:
+                - Tracks
+            summary: Update a muscle track
+            operationId: editTrack
+            parameters:
+                - $ref: '#/components/parameters/TrackIdParam'
+            requestBody:
+                $ref: '#/components/requestBodies/TrackUpdateRequestBody'
+            responses:
+                200:
+                    $ref: '#/components/responses/RequestStatusResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
         delete:
             tags:
                 - Tracks
@@ -230,6 +244,39 @@ paths:
             operationId: deleteTrack
             parameters:
                 - $ref: '#/components/parameters/TrackIdParam'
+            responses:
+                200:
+                    $ref: '#/components/responses/RequestStatusResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+    /track/{trackId}/tracked-lbm:
+        post:
+            tags:
+                - Tracks
+            summary: Add a tracked LBM measurement
+            operationId: addTrackedLBM
+            parameters:
+                - $ref: '#/components/parameters/TrackIdParam'
+            requestBody:
+                $ref: '#/components/requestBodies/TrackedLBMRequestBody'
+            responses:
+                200:
+                    $ref: '#/components/responses/RequestStatusResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+    /track/{trackId}/tracked-lbm/{trackedLBMId}:
+        delete:
+            tags:
+                - Tracks
+            summary: Delete a tracked LBM measurement
+            operationId: deleteTrackedLBM
+            parameters:
+                - $ref: '#/components/parameters/TrackIdParam'
+                - name: trackedLBMId
+                  in: path
+                  required: true
+                  schema:
+                      type: string
             responses:
                 200:
                     $ref: '#/components/responses/RequestStatusResponse'
@@ -417,6 +464,42 @@ components:
                         - pie
                         - muscle
                         - fat
+                initialLBM:
+                    type: number
+                    format: float
+                    nullable: true
+                startDate:
+                    type: string
+                    format: date-time
+                    nullable: true
+                trackedLBMs:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/TrackedLBM'
+        TrackUpdate:
+            type: object
+            additionalProperties: false
+            properties:
+                initialLBM:
+                    type: number
+                    format: float
+                startDate:
+                    type: string
+                    format: date-time
+        TrackedLBM:
+            type: object
+            required:
+                - lbm
+                - date
+            properties:
+                id:
+                    type: string
+                lbm:
+                    type: number
+                    format: float
+                date:
+                    type: string
+                    format: date-time
         Tracks:
             type: array
             items:
@@ -464,6 +547,20 @@ components:
                 application/json:
                     schema:
                         $ref: '#/components/schemas/Track'
+        TrackUpdateRequestBody:
+            description: Muscle track update request body
+            required: true
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/TrackUpdate'
+        TrackedLBMRequestBody:
+            description: Tracked LBM measurement request body
+            required: true
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/TrackedLBM'
     responses:
         APIErrorResponse:
             description: An error response

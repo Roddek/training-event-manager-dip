@@ -5,6 +5,8 @@ import { LineChart, PieChart } from 'react-native-gifted-charts';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { Colors, Fonts } from '@/shared/constants/theme';
 import { EventBarChart } from '@/shared/components/charts/EventBarChart';
+import { FieldWithLabel } from '@/shared/components/ui/FieldWithLabel';
+import { calculateMonthPosition } from '@/shared/utils/gompertz';
 import { CHARTS, CHART_OPTIONS, FAT_DATA } from '../constants/trackConstants';
 import { normalizeChartColor } from '../utils/trackUtils';
 import { styles } from '../style/styles.js';
@@ -14,6 +16,13 @@ export function TrackChart({
     trackedEvents,
     muscleData,
     muscleError,
+    initialLBM,
+    startDate,
+    trackedLBMs,
+    currentBodyWeightInput,
+    onCurrentBodyWeightInputChange,
+    onSaveCurrentBodyWeight,
+    onRevertCurrentBodyWeight,
     muscleMonths,
     onMuscleMonthsChange,
     onLineChartTouchStart,
@@ -21,6 +30,7 @@ export function TrackChart({
 }) {
     const [chartWidth, setChartWidth] = useState(0);
     const [isInfoVisible, setIsInfoVisible] = useState(false);
+    const [selectedTrackedLBMKey, setSelectedTrackedLBMKey] = useState(null);
     const latestMonth = trackedEvents.length > 0 ? trackedEvents[0].month : null;
     const eventCounts = useMemo(() => {
         if (!latestMonth) {
@@ -55,13 +65,19 @@ export function TrackChart({
     const chartHeight = 250;
     const chartRightPadding = chart === CHARTS.MUSCLE ? 62 : 44;
     const chartContentWidth = Math.max(chartWidth - 32 - chartRightPadding, 0);
+    const yAxisWidth = 40;
+const plotWidth = Math.max(chartContentWidth - yAxisWidth, 0);
+
     const chartData = chart === CHARTS.MUSCLE ? muscleData : FAT_DATA;
     const isBodyComposition = chart === CHARTS.MUSCLE || chart === CHARTS.FAT;
     const title = CHART_OPTIONS.find((option) => option.key === chart)?.label;
     const monthLabel = latestMonth ? `${latestMonth} (last productive month)` : 'No event data yet';
     const totalEvents = eventCounts.reduce((total, event) => total + event.value, 0);
     const lineColor = chart === CHARTS.MUSCLE ? Colors.currentDay : '#dc2626';
-    const lineValues = chartData?.map((point) => point.value) ?? [];
+    const lineValues = [
+        ...(chartData?.map((point) => point.value) ?? []),
+        ...(chart === CHARTS.MUSCLE ? (trackedLBMs || []).map((point) => point.lbm) : []),
+    ];
     const lineMinimum = lineValues.length > 0 ? Math.min(...lineValues) : 0;
     const lineMaximum = lineValues.length > 0 ? Math.max(...lineValues) : 1;
     const lineRange = Math.max(lineMaximum - lineMinimum, 1);
@@ -82,11 +98,13 @@ export function TrackChart({
                           overflow: 'visible',
                           textAlign: 'center',
                           transform:
-                              chart === CHARTS.MUSCLE &&
-                              muscleMonths > 6 &&
-                              index === chartData.length - 1
-                                  ? [{ translateX: -10 }]
-                                  : undefined,
+                            chart === CHARTS.MUSCLE && index === 0
+                                ? [{ translateX: 10 }]
+                                : chart === CHARTS.MUSCLE &&
+                                    muscleMonths > 6 &&
+                                    index === chartData.length - 1
+                                ? [{ translateX: -10 }]
+                                : undefined,
                           width: 40,
                       }}
                   >
@@ -95,6 +113,36 @@ export function TrackChart({
               )
             : undefined,
     }));
+    
+const trackedDots = (trackedLBMs || [])
+    .map((point, index) => {
+        const monthPosition = calculateMonthPosition(point.date, startDate);
+
+        return {
+            ...point,
+            key: `${point.id || point.date}-${index}`,
+            monthPosition,
+        };
+    })
+    .filter(
+        (point) =>
+            Number.isFinite(point.monthPosition) &&
+            point.monthPosition >= 0 &&
+            point.monthPosition <= muscleMonths,
+    )
+    .map((point) => ({
+        ...point,
+        left:
+            yAxisWidth +
+            (plotWidth * point.monthPosition) / Math.max(muscleMonths, 1),
+        top:
+            chartHeight -
+            ((point.lbm - axisOffset) / axisRange) * chartHeight,
+    }));
+
+const selectedTrackedDot = trackedDots.find(
+    (dot) => dot.key === selectedTrackedLBMKey,
+);
 
     const renderPieLegend = () => (
         <View style={styles.legend}>
@@ -159,6 +207,56 @@ export function TrackChart({
                 ) : (
                     <>
                         {chart === CHARTS.MUSCLE && (
+                            <>
+                                <View style={styles.initialValueRow}>
+                                    <Text style={styles.initialValueLabel}>Initial LBM</Text>
+                                    <Text style={styles.initialValue}>
+                                        {initialLBM.toFixed(1)} kg
+                                    </Text>
+                                </View>
+                                <View style={styles.currentLBMRow}>
+                                    <FieldWithLabel
+                                        label="Current body weight"
+                                        value={currentBodyWeightInput}
+                                        onChangeText={onCurrentBodyWeightInputChange}
+                                        unitLabel="kg"
+                                        keyboardType="decimal-pad"
+                                        containerStyle={styles.currentLBMField}
+                                    />
+                                    <Pressable
+                                        accessibilityRole="button"
+                                        accessibilityLabel="Save current body weight"
+                                        onPress={() => {
+                                            const value = Number(currentBodyWeightInput);
+                                            if (Number.isFinite(value) && value > 0) {
+                                                onSaveCurrentBodyWeight(value);
+                                                onCurrentBodyWeightInputChange('');
+                                            }
+                                        }}
+                                        style={styles.iconButton}
+                                    >
+                                        <Ionicons name="checkmark" size={22} color={Colors.white} />
+                                    </Pressable>
+                                    <Pressable
+                                        accessibilityRole="button"
+                                        accessibilityLabel="Remove last body weight"
+                                        disabled={!trackedLBMs?.length}
+                                        onPress={onRevertCurrentBodyWeight}
+                                        style={[
+                                            styles.iconButton,
+                                            !trackedLBMs?.length && styles.iconButtonDisabled,
+                                        ]}
+                                    >
+                                        <Ionicons
+                                            name="return-up-back"
+                                            size={22}
+                                            color={Colors.white}
+                                        />
+                                    </Pressable>
+                                </View>
+                            </>
+                        )}
+                        {chart === CHARTS.MUSCLE && (
                             <View style={styles.rangeSelector}>
                                 <View style={styles.rangeButtons}>
                                     {[
@@ -203,7 +301,10 @@ export function TrackChart({
                                 data={lineData}
                                 width={chartContentWidth}
                                 height={chartHeight}
-                                adjustToWidth
+                                initialSpacing={0}
+                                endSpacing={0}
+                                spacing={plotWidth / Math.max(muscleMonths, 1)}
+                                //adjustToWidth
                                 disableScroll
                                 curved
                                 hideDataPoints
@@ -215,6 +316,7 @@ export function TrackChart({
                                 maxValue={axisRange}
                                 roundToDigits={1}
                                 yAxisLabelTexts={yAxisLabelTexts}
+                                yAxisLabelWidth={yAxisWidth}
                                 yAxisColor={Colors.subtitle}
                                 xAxisColor={Colors.subtitle}
                                 rulesColor="rgba(148, 163, 184, 0.25)"
@@ -261,6 +363,63 @@ export function TrackChart({
                                     },
                                 }}
                             />
+                            {trackedDots.map((dot) => (
+                                <Pressable
+                                    key={dot.key}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`Show measurement from ${dot.date}`}
+                                    accessibilityHint="Displays the measured lean body mass"
+                                    hitSlop={10}
+                                    onPress={() =>
+                                        setSelectedTrackedLBMKey((previous) =>
+                                            previous === dot.key ? null : dot.key,
+                                        )
+                                    }
+                                    style={[
+                                        styles.trackedDot,
+                                        {
+                                            position: 'absolute',
+                                            left: dot.left - 5,
+                                            top: dot.top - 5,
+                                            zIndex: 2,
+                                        },
+                                    ]}
+                                />
+                            ))}
+                            {selectedTrackedDot && (
+                                <View
+                                    pointerEvents="none"
+                                    style={{
+                                        position: 'absolute',
+                                        left: Math.max(
+                                            4,
+                                            Math.min(
+                                                selectedTrackedDot.left - 50,
+                                                chartContentWidth - 104,
+                                            ),
+                                        ),
+                                        top: Math.max(4, selectedTrackedDot.top - 58),
+                                        zIndex: 10,
+                                    }}
+                                >
+                                    <View style={styles.pointerLabel}>
+                                        <Text style={styles.pointerLabelMonth}>
+                                            {new Date(selectedTrackedDot.date).toLocaleDateString(
+                                                undefined,
+                                                {
+                                                    year: 'numeric',
+                                                    month: 'short',
+                                                    day: 'numeric',
+                                                },
+                                            )}
+                                        </Text>
+
+                                        <Text style={styles.pointerLabelValue}>
+                                            {selectedTrackedDot.lbm.toFixed(1)} kg
+                                        </Text>
+                                    </View>
+                                </View>
+                            )}
                         </View>
                         {chart === CHARTS.MUSCLE && (
                             <Text style={styles.endpointValues}>

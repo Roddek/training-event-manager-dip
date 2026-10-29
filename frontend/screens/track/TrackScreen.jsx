@@ -4,6 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { AXIOS_METHODS, doApiCall, useApi } from '@/hooks/useApi';
 import { Colors } from '@/shared/constants/theme';
 import { SwipeToDismiss } from '@/shared/components/ui/SwipeToDismiss';
+import { FieldWithLabel } from '@/shared/components/ui/FieldWithLabel';
+import { AppButton } from '@/shared/components/ui/AppButton';
 import {
     calculateCurrentLeanBodyMass,
     calculateMaxPossibleMuscleMass,
@@ -24,10 +26,18 @@ export default function TrackScreen() {
     const [muscleMonths, setMuscleMonths] = useState(12);
     const [isFabOpen, setIsFabOpen] = useState(false);
     const [isLineChartTouching, setIsLineChartTouching] = useState(false);
+    const [initialBodyWeight, setInitialBodyWeight] = useState('');
+    const [currentBodyWeightInputs, setCurrentBodyWeightInputs] = useState({});
 
     useEffect(() => {
         if (userRaw && typeof userRaw === 'object') {
-            setUserProfile(userRaw.user ?? userRaw);
+            const profile = userRaw.user ?? userRaw;
+            setUserProfile(profile);
+            setInitialBodyWeight((previous) =>
+                previous === '' && Number.isFinite(profile.weight)
+                    ? String(profile.weight)
+                    : previous,
+            );
             setMuscleError(null);
         }
 
@@ -77,7 +87,7 @@ export default function TrackScreen() {
         );
     }, [eventsRaw]);
 
-    const muscleChart = useMemo(() => {
+    const getMuscleChart = (track) => {
         if (!userProfile) {
             return { data: [], error: null, parameters: null };
         }
@@ -110,22 +120,26 @@ export default function TrackScreen() {
                 };
             }
 
-            const currentLBM = calculateCurrentLeanBodyMass(weight, currentBodyFatPct);
+            const initialLBM = track.initialLBM;
+            if (!Number.isFinite(initialLBM)) {
+                return { data: [], error: null, parameters: null };
+            }
             const maxLBM = calculateMaxPossibleMuscleMass(height, wrist, ankle, currentBodyFatPct);
 
-            if (currentLBM >= maxLBM) {
+            if (initialLBM >= maxLBM) {
                 return {
                     data: [],
-                    error: 'Your current LBM must be below the estimated maximum LBM for this model.',
+                    error: 'Your initial LBM must be below the estimated maximum LBM for this model.',
                     parameters: null,
                 };
             }
 
             return {
                 ...generateGompertzData({
-                    currentLBM,
+                    initialCurrentLBM: initialLBM,
                     maxLBM,
                     experienceLevel,
+                    startDate: track.startDate,
                     months: muscleMonths,
                     stepMonths: 1,
                 }),
@@ -138,7 +152,54 @@ export default function TrackScreen() {
                 parameters: null,
             };
         }
-    }, [userProfile, muscleMonths]);
+    };
+
+    const createMuscleTrack = (trackId) => {
+        const weight = Number(initialBodyWeight);
+        const bodyFat = userProfile?.currentBodyFatPct;
+        if (!Number.isFinite(weight) || weight <= 0 || !Number.isFinite(bodyFat)) {
+            Alert.alert('Unable to create chart', 'Enter a valid initial body weight.');
+            return;
+        }
+
+        doApiCall(
+            AXIOS_METHODS.PATCH,
+            `/track/${trackId}`,
+            () => refreshTracks(),
+            (errorMessage) =>
+                Alert.alert('Unable to create chart', errorMessage || 'Please try again.'),
+            {
+                initialLBM: calculateCurrentLeanBodyMass(weight, bodyFat),
+            },
+        );
+    };
+
+    const addTrackedLBM = (track, bodyWeight) => {
+        const weight = Number(bodyWeight);
+        const bodyFat = userProfile?.currentBodyFatPct;
+        if (!Number.isFinite(weight) || weight <= 0 || !Number.isFinite(bodyFat)) {
+            Alert.alert('Unable to save body weight', 'Enter a valid current body weight.');
+            return;
+        }
+        doApiCall(
+            AXIOS_METHODS.POST,
+            `/track/${track.id}/tracked-lbm`,
+            () => refreshTracks(),
+            (errorMessage) =>
+                Alert.alert('Unable to save body weight', errorMessage || 'Please try again.'),
+            { lbm: calculateCurrentLeanBodyMass(weight, bodyFat), date: new Date().toISOString() },
+        );
+    };
+
+    const deleteTrackedLBM = (track, trackedLBMId) => {
+        doApiCall(
+            AXIOS_METHODS.DELETE,
+            `/track/${track.id}/tracked-lbm/${trackedLBMId}`,
+            () => refreshTracks(),
+            (errorMessage) =>
+                Alert.alert('Unable to revert body weight', errorMessage || 'Please try again.'),
+        );
+    };
 
     const selectChart = (chartType) => {
         setIsFabOpen(false);
@@ -185,16 +246,59 @@ export default function TrackScreen() {
                                 disabled={isLineChartTouching}
                                 onDismiss={() => deleteTrack(track.id)}
                             >
-                                <TrackChart
-                                    chart={track.chartType}
-                                    trackedEvents={trackedEvents}
-                                    muscleData={muscleChart.data}
-                                    muscleError={muscleError || muscleChart.error}
-                                    muscleMonths={muscleMonths}
-                                    onMuscleMonthsChange={setMuscleMonths}
-                                    onLineChartTouchStart={() => setIsLineChartTouching(true)}
-                                    onLineChartTouchEnd={() => setIsLineChartTouching(false)}
-                                />
+                                {track.chartType === 'muscle' &&
+                                !Number.isFinite(track.initialLBM) ? (
+                                    <View style={styles.muscleSetup}>
+                                        <Text style={styles.setupText}>
+                                            Set the body weight you want to use as the starting
+                                            point.
+                                        </Text>
+                                        <FieldWithLabel
+                                            label="Initial body weight"
+                                            value={initialBodyWeight}
+                                            onChangeText={setInitialBodyWeight}
+                                            unitLabel="kg"
+                                            keyboardType="decimal-pad"
+                                        />
+                                        <AppButton
+                                            label="Create chart"
+                                            onPress={() => createMuscleTrack(track.id)}
+                                        />
+                                    </View>
+                                ) : (
+                                    <TrackChart
+                                        chart={track.chartType}
+                                        trackedEvents={trackedEvents}
+                                        muscleData={getMuscleChart(track).data}
+                                        muscleError={muscleError || getMuscleChart(track).error}
+                                        initialLBM={track.initialLBM}
+                                        startDate={track.startDate}
+                                        trackedLBMs={track.trackedLBMs || []}
+                                        currentBodyWeightInput={
+                                            currentBodyWeightInputs[track.id] || ''
+                                        }
+                                        onCurrentBodyWeightInputChange={(value) =>
+                                            setCurrentBodyWeightInputs((previous) => ({
+                                                ...previous,
+                                                [track.id]: value,
+                                            }))
+                                        }
+                                        onSaveCurrentBodyWeight={(value) =>
+                                            addTrackedLBM(track, value)
+                                        }
+                                        onRevertCurrentBodyWeight={() =>
+                                            track.trackedLBMs?.length &&
+                                            deleteTrackedLBM(
+                                                track,
+                                                track.trackedLBMs[track.trackedLBMs.length - 1].id,
+                                            )
+                                        }
+                                        muscleMonths={muscleMonths}
+                                        onMuscleMonthsChange={setMuscleMonths}
+                                        onLineChartTouchStart={() => setIsLineChartTouching(true)}
+                                        onLineChartTouchEnd={() => setIsLineChartTouching(false)}
+                                    />
+                                )}
                             </SwipeToDismiss>
                         </View>
                     ))

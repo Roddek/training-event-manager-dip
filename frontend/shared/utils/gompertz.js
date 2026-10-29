@@ -47,31 +47,55 @@ function gompertz(t, maxLBM, b, k) {
     return maxLBM * Math.exp(-b * Math.exp(-k * t));
 }
 
+function calculateMonthPosition(date, startDate) {
+    const measurementDate = new Date(date);
+    const trackStartDate = new Date(startDate);
+
+    if (
+        Number.isNaN(measurementDate.getTime()) ||
+        Number.isNaN(trackStartDate.getTime())
+    ) {
+        return 0;
+    }
+
+    const measurementYear = measurementDate.getUTCFullYear();
+    const measurementMonth = measurementDate.getUTCMonth();
+    const startYear = trackStartDate.getUTCFullYear();
+    const startMonth = trackStartDate.getUTCMonth();
+    const wholeMonths =
+        (measurementYear - startYear) * 12 + measurementMonth - startMonth;
+    const daysInMonth = new Date(Date.UTC(measurementYear, measurementMonth + 1, 0)).getUTCDate();
+    const dayFraction = (measurementDate.getUTCDate() - 1) / daysInMonth;
+
+    return wholeMonths + dayFraction;
+}
+
 function generateGompertzData({
-    currentLBM,
+    initialCurrentLBM,
     maxLBM,
     experienceLevel,
+    startDate,
     months = 12,
     stepMonths = 1,
 }) {
-    if (![currentLBM, maxLBM, experienceLevel, months, stepMonths].every(Number.isFinite)) {
+    if (![initialCurrentLBM, maxLBM, experienceLevel, months, stepMonths].every(Number.isFinite)) {
         throw new Error('Gompertz parameters must be finite numbers.');
     }
 
-    if (currentLBM <= 0 || maxLBM <= currentLBM) {
+    if (initialCurrentLBM <= 0 || maxLBM <= initialCurrentLBM) {
         throw new Error('Current LBM must be positive and below maximum LBM.');
     }
 
-    const b = Math.log(maxLBM / currentLBM);
-    // start growing rate of Gompertz at the moment
+    const b = Math.log(maxLBM / initialCurrentLBM);
+    // The start growth rate is M'(0) = initialCurrentLBM * b * k.
+    // the start growing rate is the maximum gain per month based on experience level
     const r0 = getMaxGainPerMonth(experienceLevel);
 
-    // M'(0) = currentLBM * b * k
-    // Therefore: k = r0 / (currentLBM * b)
-    const k = r0 / (currentLBM * b);
+    // Therefore: k = r0 / (initialCurrentLBM * b)
+    const k = r0 / (initialCurrentLBM * b);
 
     const data = [];
-    const currentMonth = new Date().getMonth();
+    const currentMonth = startDate ? new Date(startDate).getMonth() : new Date().getMonth();
 
     for (let i = 0; i <= Math.floor(months / stepMonths); i++) {
         const month = i * stepMonths;
@@ -106,12 +130,12 @@ function generateGompertzData({
             index === data.length - 1 ? { ...point, label: '' } : point,
         ),
         parameters: {
-            currentLBM,
+            initialCurrentLBM,
             maxLBM,
             b,
             k,
             r0,
-            currentGrowthRate: currentLBM * b * k,
+            currentGrowthRate: initialCurrentLBM * b * k,
         },
     };
 }
@@ -119,5 +143,6 @@ function generateGompertzData({
 export {
     calculateCurrentLeanBodyMass,
     calculateMaxPossibleMuscleMass,
+    calculateMonthPosition,
     generateGompertzData,
 };

@@ -48,6 +48,52 @@ export const styles = StyleSheet.create({
     chartSpacing: {
         marginBottom: 12,
     },
+    muscleSetup: {
+        padding: 4,
+    },
+    setupText: {
+        color: Colors.subtitle,
+        fontFamily: Fonts.sans,
+        fontSize: 13,
+        marginBottom: 14,
+    },
+    initialValueRow: {
+        alignItems: 'center',
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        marginBottom: 8,
+    },
+    initialValueLabel: {
+        color: Colors.subtitle,
+        fontFamily: Fonts.sans,
+        fontSize: 13,
+    },
+    initialValue: {
+        color: Colors.title,
+        fontFamily: Fonts.sans,
+        fontSize: 14,
+        fontWeight: '700',
+    },
+    currentLBMRow: {
+        alignItems: 'flex-end',
+        flexDirection: 'row',
+        gap: 8,
+        marginBottom: 8,
+    },
+    currentLBMField: {
+        marginBottom: 0,
+    },
+    iconButton: {
+        alignItems: 'center',
+        backgroundColor: Colors.buttonPrimary,
+        borderRadius: 8,
+        height: 40,
+        justifyContent: 'center',
+        width: 40,
+    },
+    iconButtonDisabled: {
+        opacity: 0.45,
+    },
     chartTitle: {
         color: Colors.title,
         fontFamily: Fonts.sans,
@@ -135,6 +181,15 @@ export const styles = StyleSheet.create({
     },
     chartWrapper: {
         position: 'relative',
+    },
+    trackedDot: {
+        backgroundColor: Colors.buttonPrimary,
+        borderColor: Colors.white,
+        borderRadius: 5,
+        borderWidth: 2,
+        height: 10,
+        position: 'absolute',
+        width: 10,
     },
     yAxisUnit: {
         color: Colors.subtitle,
