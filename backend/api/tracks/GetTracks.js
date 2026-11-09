@@ -16,6 +16,15 @@ function GetTracks({ models }) {
                             date: measurement.date.toISOString(),
                         })),
                     ),
+                trackedFatMasses: await models.TrackedFatMass.find({ trackId: track._id })
+                    .sort({ date: 1 })
+                    .then((measurements) =>
+                        measurements.map((measurement) => ({
+                            id: measurement._id.toString(),
+                            fatMassKg: measurement.fatMassKg,
+                            date: measurement.date.toISOString(),
+                        })),
+                    ),
             })),
         );
     };

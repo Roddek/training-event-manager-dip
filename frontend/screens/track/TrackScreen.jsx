@@ -11,6 +11,7 @@ import {
     calculateMaxPossibleMuscleMass,
     generateGompertzData,
 } from '@/shared/utils/gompertz';
+import { generateThomasMartinHeymsfieldData } from '@/shared/utils/thomasMartinHeymsfield';
 import { TrackChart } from './components/TrackChart';
 import { CHART_OPTIONS } from './constants/trackConstants';
 import { getDateKey } from './utils/trackUtils';
@@ -24,6 +25,7 @@ export default function TrackScreen() {
     const [userProfile, setUserProfile] = useState(null);
     const [muscleError, setMuscleError] = useState(null);
     const [muscleMonths, setMuscleMonths] = useState(12);
+    const [fatError, setFatError] = useState(null);
     const [isFabOpen, setIsFabOpen] = useState(false);
     const [isLineChartTouching, setIsLineChartTouching] = useState(false);
     const [initialBodyWeight, setInitialBodyWeight] = useState('');
@@ -39,10 +41,12 @@ export default function TrackScreen() {
                     : previous,
             );
             setMuscleError(null);
+            setFatError(null);
         }
 
         if (userRequestError) {
             setMuscleError('Unable to load user profile.');
+            setFatError('Unable to load user profile.');
         }
     }, [userRaw, userRequestError]);
 
@@ -154,6 +158,86 @@ export default function TrackScreen() {
         }
     };
 
+    const getFatChart = (track) => {
+        if (!userProfile) {
+            return { data: [], error: null, parameters: null };
+        }
+
+        try {
+            const {
+                weight,
+                currentBodyFatPct,
+                height,
+                age,
+                activityLevel,
+                dailyCalorieIntake,
+            } = userProfile;
+            const requiredValues = [
+                weight,
+                currentBodyFatPct,
+                height,
+                age,
+                activityLevel,
+                dailyCalorieIntake,
+            ];
+
+            if (!requiredValues.every(Number.isFinite)) {
+                return {
+                    data: [],
+                    error: 'Complete your weight, body fat, height, age, activity level and daily calorie intake in your profile.',
+                    parameters: null,
+                };
+            }
+
+            if (
+                weight <= 0 ||
+                currentBodyFatPct <= 0 ||
+                currentBodyFatPct >= 100 ||
+                height <= 0 ||
+                age <= 0 ||
+                activityLevel <= 0 ||
+                dailyCalorieIntake <= 0
+            ) {
+                return {
+                    data: [],
+                    error: 'Your fat-loss prediction inputs must be greater than zero, and body-fat percentage must be between 0 and 100.',
+                    parameters: null,
+                };
+            }
+
+            const result = generateThomasMartinHeymsfieldData({
+                    initialWeightKg: weight,
+                    currentBodyFatPct,
+                    heightCm: height,
+                    ageYears: age,
+                    isMale: true,
+                    activityMultiplier: activityLevel,
+                    dailyCalorieIntake,
+                    startDate: track.startDate,
+                    months: 48,
+                    stepDays: 7,
+                });
+            const firstNonPositiveIndex = result.data.findIndex(
+                (point) => point.fatMassKg <= 0,
+            );
+
+            return {
+                ...result,
+                data:
+                    firstNonPositiveIndex === -1
+                        ? result.data
+                        : result.data.slice(0, firstNonPositiveIndex),
+                error: null,
+            };
+        } catch (error) {
+            return {
+                data: [],
+                error: error.message || 'Unable to calculate fat-loss prediction.',
+                parameters: null,
+            };
+        }
+    };
+
     const createMuscleTrack = (trackId) => {
         const weight = Number(initialBodyWeight);
         const bodyFat = userProfile?.currentBodyFatPct;
@@ -191,10 +275,37 @@ export default function TrackScreen() {
         );
     };
 
+    const addTrackedFatMass = (track, bodyWeight) => {
+        const weight = Number(bodyWeight);
+        const bodyFat = userProfile?.currentBodyFatPct;
+        if (!Number.isFinite(weight) || weight <= 0 || !Number.isFinite(bodyFat)) {
+            Alert.alert('Unable to save body weight', 'Enter a valid current body weight.');
+            return;
+        }
+        doApiCall(
+            AXIOS_METHODS.POST,
+            `/track/${track.id}/tracked-fat-mass`,
+            () => refreshTracks(),
+            (errorMessage) =>
+                Alert.alert('Unable to save body weight', errorMessage || 'Please try again.'),
+            { fatMassKg: weight * (bodyFat / 100), date: new Date().toISOString() },
+        );
+    };
+
     const deleteTrackedLBM = (track, trackedLBMId) => {
         doApiCall(
             AXIOS_METHODS.DELETE,
             `/track/${track.id}/tracked-lbm/${trackedLBMId}`,
+            () => refreshTracks(),
+            (errorMessage) =>
+                Alert.alert('Unable to revert body weight', errorMessage || 'Please try again.'),
+        );
+    };
+
+    const deleteTrackedFatMass = (track, trackedFatMassId) => {
+        doApiCall(
+            AXIOS_METHODS.DELETE,
+            `/track/${track.id}/tracked-fat-mass/${trackedFatMassId}`,
             () => refreshTracks(),
             (errorMessage) =>
                 Alert.alert('Unable to revert body weight', errorMessage || 'Please try again.'),
@@ -239,7 +350,11 @@ export default function TrackScreen() {
                         </Text>
                     </View>
                 ) : (
-                    tracks.map((track) => (
+                    tracks.map((track) => {
+                        const muscleChart = getMuscleChart(track);
+                        const fatChart = getFatChart(track);
+
+                        return (
                         <View key={track.id} style={styles.chartSpacing}>
                             <SwipeToDismiss
                                 borderRadius={20}
@@ -269,11 +384,13 @@ export default function TrackScreen() {
                                     <TrackChart
                                         chart={track.chartType}
                                         trackedEvents={trackedEvents}
-                                        muscleData={getMuscleChart(track).data}
-                                        muscleError={muscleError || getMuscleChart(track).error}
+                                        muscleData={muscleChart.data}
+                                        muscleError={muscleError || muscleChart.error}
                                         initialLBM={track.initialLBM}
+                                        initialFatMass={fatChart.data[0]?.fatMassKg}
                                         startDate={track.startDate}
                                         trackedLBMs={track.trackedLBMs || []}
+                                        trackedFatMasses={track.trackedFatMasses || []}
                                         currentBodyWeightInput={
                                             currentBodyWeightInputs[track.id] || ''
                                         }
@@ -293,15 +410,30 @@ export default function TrackScreen() {
                                                 track.trackedLBMs[track.trackedLBMs.length - 1].id,
                                             )
                                         }
+                                        onSaveCurrentFatMass={(value) =>
+                                            addTrackedFatMass(track, value)
+                                        }
+                                        onRevertCurrentFatMass={() =>
+                                            track.trackedFatMasses?.length &&
+                                            deleteTrackedFatMass(
+                                                track,
+                                                track.trackedFatMasses[
+                                                    track.trackedFatMasses.length - 1
+                                                ].id,
+                                            )
+                                        }
                                         muscleMonths={muscleMonths}
                                         onMuscleMonthsChange={setMuscleMonths}
+                                        fatData={fatChart.data}
+                                        fatError={fatError || fatChart.error}
                                         onLineChartTouchStart={() => setIsLineChartTouching(true)}
                                         onLineChartTouchEnd={() => setIsLineChartTouching(false)}
                                     />
                                 )}
                             </SwipeToDismiss>
                         </View>
-                    ))
+                        );
+                    })
                 )}
             </ScrollView>
             <View style={styles.fabMenu}>

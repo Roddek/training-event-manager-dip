@@ -23,6 +23,10 @@ const UserSchema = new Schema({
         type: Number,
         allowNull: true,
     },
+    dailyCalorieIntake: {
+        type: Number,
+        allowNull: true,
+    },
     isMale: {
         type: Boolean,
         default: true,

@@ -19,6 +19,7 @@ export default function ProfileScreen() {
     const [wrist, setWrist] = useState(0);
     const [ankle, setAnkle] = useState(0);
     const [activityLevel, setActivityLevel] = useState(0);
+    const [dailyCalorieIntake, setDailyCalorieIntake] = useState(0);
     const [savedProfile, setSavedProfile] = useState(null);
     const [isSaving, setIsSaving] = useState(false);
     const [webSnackbar, setWebSnackbar] = useState(null);
@@ -87,6 +88,7 @@ export default function ProfileScreen() {
                 wrist: user.wrist || 0,
                 ankle: user.ankle || 0,
                 activityLevel: user.activityLevel || 0,
+                dailyCalorieIntake: user.dailyCalorieIntake || 0,
             };
 
             setAge(profile.age);
@@ -97,6 +99,7 @@ export default function ProfileScreen() {
             setWrist(profile.wrist);
             setAnkle(profile.ankle);
             setActivityLevel(profile.activityLevel);
+            setDailyCalorieIntake(profile.dailyCalorieIntake);
             setSavedProfile(profile);
         }
     }, [user]);
@@ -110,6 +113,7 @@ export default function ProfileScreen() {
         wrist,
         ankle,
         activityLevel,
+        dailyCalorieIntake,
     };
     const hasChanges =
         savedProfile !== null &&
@@ -161,6 +165,7 @@ export default function ProfileScreen() {
                 wrist: wrist,
                 ankle: ankle,
                 activityLevel: activityLevel,
+                dailyCalorieIntake,
                 isMale: true,
             },
         );
@@ -256,6 +261,16 @@ export default function ProfileScreen() {
                         searchable={false}
                         allowDelete={false}
                         showColorDot={false}
+                    />
+                    <FieldWithLabel
+                        label="Daily calorie intake"
+                        value={dailyCalorieIntake?.toString()}
+                        onChangeText={(newValue) =>
+                            setDailyCalorieIntake(parseFloat(newValue) || 0)
+                        }
+                        placeholder="Calories per day"
+                        keyboardType="numeric"
+                        unitLabel="kcal"
                     />
                     <Text style={profileStyles.subtitle}>Experience level</Text>
                     <DropdownSelect

@@ -7,6 +7,7 @@ function EditUser({ models }) {
             experienceLevel,
             currentBodyFatPct,
             activityLevel,
+            dailyCalorieIntake,
             isMale,
             wrist,
             ankle,
@@ -26,6 +27,7 @@ function EditUser({ models }) {
         if (experienceLevel !== undefined) user.experienceLevel = experienceLevel;
         if (currentBodyFatPct !== undefined) user.currentBodyFatPct = currentBodyFatPct;
         if (activityLevel !== undefined) user.activityLevel = activityLevel;
+        if (dailyCalorieIntake !== undefined) user.dailyCalorieIntake = dailyCalorieIntake;
         if (isMale !== undefined) user.isMale = isMale;
         if (wrist !== undefined) user.wrist = wrist;
         if (ankle !== undefined) user.ankle = ankle;

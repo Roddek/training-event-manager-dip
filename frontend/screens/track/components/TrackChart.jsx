@@ -7,7 +7,7 @@ import { Colors, Fonts } from '@/shared/constants/theme';
 import { EventBarChart } from '@/shared/components/charts/EventBarChart';
 import { FieldWithLabel } from '@/shared/components/ui/FieldWithLabel';
 import { calculateMonthPosition } from '@/shared/utils/gompertz';
-import { CHARTS, CHART_OPTIONS, FAT_DATA } from '../constants/trackConstants';
+import { CHARTS, CHART_OPTIONS } from '../constants/trackConstants';
 import { normalizeChartColor } from '../utils/trackUtils';
 import { styles } from '../style/styles.js';
 
@@ -17,16 +17,22 @@ export function TrackChart({
     muscleData,
     muscleError,
     initialLBM,
+    initialFatMass,
     startDate,
     trackedLBMs,
+    trackedFatMasses,
     currentBodyWeightInput,
     onCurrentBodyWeightInputChange,
     onSaveCurrentBodyWeight,
     onRevertCurrentBodyWeight,
+    onSaveCurrentFatMass,
+    onRevertCurrentFatMass,
     muscleMonths,
     onMuscleMonthsChange,
     onLineChartTouchStart,
     onLineChartTouchEnd,
+    fatData,
+    fatError,
 }) {
     const [chartWidth, setChartWidth] = useState(0);
     const [isInfoVisible, setIsInfoVisible] = useState(false);
@@ -66,17 +72,28 @@ export function TrackChart({
     const chartRightPadding = chart === CHARTS.MUSCLE ? 62 : 44;
     const chartContentWidth = Math.max(chartWidth - 32 - chartRightPadding, 0);
     const yAxisWidth = 40;
-const plotWidth = Math.max(chartContentWidth - yAxisWidth, 0);
+    const plotWidth = Math.max(chartContentWidth - yAxisWidth, 0);
+    const chartData = chart === CHARTS.MUSCLE ? muscleData : chart === CHARTS.FAT ? fatData : [];
 
-    const chartData = chart === CHARTS.MUSCLE ? muscleData : FAT_DATA;
+    const lastFatPoint = chartData?.[chartData.length - 1];
+    const fatDisplayMonths =
+        lastFatPoint && Number.isFinite(lastFatPoint.day)
+            ? Math.max(lastFatPoint.day / 30.4375, 1)
+            : 1;
+    const activeMonths = chart === CHARTS.FAT ? fatDisplayMonths : muscleMonths;
     const isBodyComposition = chart === CHARTS.MUSCLE || chart === CHARTS.FAT;
     const title = CHART_OPTIONS.find((option) => option.key === chart)?.label;
     const monthLabel = latestMonth ? `${latestMonth} (last productive month)` : 'No event data yet';
     const totalEvents = eventCounts.reduce((total, event) => total + event.value, 0);
     const lineColor = chart === CHARTS.MUSCLE ? Colors.currentDay : '#dc2626';
     const lineValues = [
-        ...(chartData?.map((point) => point.value) ?? []),
+        ...(chartData?.map((point) =>
+            chart === CHARTS.FAT ? point.fatMassKg : point.value,
+        ) ?? []),
         ...(chart === CHARTS.MUSCLE ? (trackedLBMs || []).map((point) => point.lbm) : []),
+        ...(chart === CHARTS.FAT
+            ? (trackedFatMasses || []).map((point) => point.fatMassKg)
+            : []),
     ];
     const lineMinimum = lineValues.length > 0 ? Math.min(...lineValues) : 0;
     const lineMaximum = lineValues.length > 0 ? Math.max(...lineValues) : 1;
@@ -86,63 +103,78 @@ const plotWidth = Math.max(chartContentWidth - yAxisWidth, 0);
     const yAxisLabelTexts = Array.from({ length: 5 }, (_, index) =>
         (axisOffset + (axisRange / 4) * index).toFixed(1),
     );
-    const lineData = chartData?.map((point, index) => ({
-        ...point,
-        originalValue: point.value,
-        labelComponent: point.label
-            ? () => (
-                  <Text
-                      style={{
-                          color: Colors.subtitle,
-                          fontSize: 11,
-                          overflow: 'visible',
-                          textAlign: 'center',
-                          transform:
-                            chart === CHARTS.MUSCLE && index === 0
-                                ? [{ translateX: 10 }]
-                                : chart === CHARTS.MUSCLE &&
-                                    muscleMonths > 6 &&
-                                    index === chartData.length - 1
-                                ? [{ translateX: -10 }]
-                                : undefined,
-                          width: 40,
-                      }}
-                  >
-                      {point.label}
-                  </Text>
-              )
-            : undefined,
-    }));
-    
-const trackedDots = (trackedLBMs || [])
-    .map((point, index) => {
-        const monthPosition = calculateMonthPosition(point.date, startDate);
+    const lineData = (chartData ?? []).map((point, index, points) => {
+        const currentDate = point.date ? new Date(point.date) : null;
+        const previousDate =
+            index > 0 && points[index - 1].date ? new Date(points[index - 1].date) : null;
+
+        const isNewMonth =
+            currentDate &&
+            (!previousDate || currentDate.getUTCMonth() !== previousDate.getUTCMonth());
+
+        const label =
+            chart === CHARTS.FAT
+                ? isNewMonth
+                    ? currentDate.toLocaleDateString('en-US', {
+                          month: 'short',
+                          timeZone: 'UTC',
+                      })
+                    : ''
+                : point.label;
 
         return {
             ...point,
-            key: `${point.id || point.date}-${index}`,
-            monthPosition,
+            value: chart === CHARTS.FAT ? point.fatMassKg : point.value,
+            originalValue: chart === CHARTS.FAT ? point.fatMassKg : point.value,
+            label,
+            monthName: currentDate
+                ? currentDate.toLocaleDateString('en-US', {
+                      month: 'short',
+                      year: 'numeric',
+                      timeZone: 'UTC',
+                  })
+                : point.monthName,
         };
-    })
-    .filter(
-        (point) =>
-            Number.isFinite(point.monthPosition) &&
-            point.monthPosition >= 0 &&
-            point.monthPosition <= muscleMonths,
-    )
-    .map((point) => ({
-        ...point,
-        left:
-            yAxisWidth +
-            (plotWidth * point.monthPosition) / Math.max(muscleMonths, 1),
-        top:
-            chartHeight -
-            ((point.lbm - axisOffset) / axisRange) * chartHeight,
-    }));
+    });
 
-const selectedTrackedDot = trackedDots.find(
-    (dot) => dot.key === selectedTrackedLBMKey,
-);
+    const trackedDots = (chart === CHARTS.MUSCLE ? trackedLBMs : trackedFatMasses || [])
+        .map((point, index) => {
+            const monthPosition = calculateMonthPosition(point.date, startDate);
+
+            return {
+                ...point,
+                key: `${point.id || point.date}-${index}`,
+                monthPosition,
+            };
+        })
+        .filter(
+            (point) =>
+                Number.isFinite(point.monthPosition) &&
+                point.monthPosition >= 0 &&
+                point.monthPosition <= activeMonths,
+        )
+        .map((point) => ({
+            ...point,
+                left: yAxisWidth + (plotWidth * point.monthPosition) / Math.max(activeMonths, 1),
+            top:
+                chartHeight -
+                (((point.lbm ?? point.fatMassKg) - axisOffset) / axisRange) * chartHeight,
+        }));
+
+    const selectedTrackedDot = trackedDots.find((dot) => dot.key === selectedTrackedLBMKey);
+
+    // const fatChartData = generateThomasMartinHeymsfieldData({
+    //   initialWeightKg: 61,
+    //   currentBodyFatPct: 14,
+    //   heightCm: 160,
+    //   ageYears: 27,
+    //   isMale: true,
+    //   activityMultiplier: 1.55,
+    //   dailyCalorieIntake: 2000,
+    //   startDate: new Date(),
+    //   months: 12,
+    //   stepDays: 7,
+    // }).data;
 
     const renderPieLegend = () => (
         <View style={styles.legend}>
@@ -188,8 +220,8 @@ const selectedTrackedDot = trackedDots.find(
                             <View style={styles.infoTooltip}>
                                 <Text style={styles.infoTooltipText}>
                                     {chart === CHARTS.MUSCLE
-                                        ? 'Gompertz model calculates with only LBM (your body mass minus fat mass).'
-                                        : 'Hall model: rhoF * dF/dt = p * (EI - EE) with only mock data.'}
+                                        ? 'Gompertz model predicts lean body mass development.'
+                                        : 'Thomas–Martin–Heymsfield model predicts body-weight changes based on energy balance.'}
                                 </Text>
                             </View>
                         ) : null}
@@ -198,20 +230,30 @@ const selectedTrackedDot = trackedDots.find(
             </View>
             {!isBodyComposition ? <Text style={styles.chartSubtitle}>{monthLabel}</Text> : null}
             {isBodyComposition ? (
-                chart === CHARTS.MUSCLE && (!chartData || chartData.length === 0) ? (
+                !chartData || chartData.length === 0 ? (
                     <View style={styles.emptyState}>
                         <Text style={styles.emptyStateText}>
-                            {muscleError || 'Loading muscle-growth prediction...'}
+                            {chart === CHARTS.MUSCLE
+                                ? muscleError || 'Loading muscle-growth prediction...'
+                                : fatError || 'Loading fat-loss prediction...'}
                         </Text>
                     </View>
                 ) : (
                     <>
-                        {chart === CHARTS.MUSCLE && (
+                        {(chart === CHARTS.MUSCLE || chart === CHARTS.FAT) && (
                             <>
                                 <View style={styles.initialValueRow}>
-                                    <Text style={styles.initialValueLabel}>Initial LBM</Text>
+                                    <Text style={styles.initialValueLabel}>
+                                        {chart === CHARTS.MUSCLE
+                                            ? 'Initial LBM'
+                                            : 'Initial fat mass'}
+                                    </Text>
                                     <Text style={styles.initialValue}>
-                                        {initialLBM.toFixed(1)} kg
+                                        {(chart === CHARTS.MUSCLE
+                                            ? initialLBM
+                                            : initialFatMass
+                                        ).toFixed(1)}{' '}
+                                        kg
                                     </Text>
                                 </View>
                                 <View style={styles.currentLBMRow}>
@@ -229,7 +271,11 @@ const selectedTrackedDot = trackedDots.find(
                                         onPress={() => {
                                             const value = Number(currentBodyWeightInput);
                                             if (Number.isFinite(value) && value > 0) {
-                                                onSaveCurrentBodyWeight(value);
+                                                if (chart === CHARTS.MUSCLE) {
+                                                    onSaveCurrentBodyWeight(value);
+                                                } else {
+                                                    onSaveCurrentFatMass(value);
+                                                }
                                                 onCurrentBodyWeightInputChange('');
                                             }
                                         }}
@@ -240,11 +286,22 @@ const selectedTrackedDot = trackedDots.find(
                                     <Pressable
                                         accessibilityRole="button"
                                         accessibilityLabel="Remove last body weight"
-                                        disabled={!trackedLBMs?.length}
-                                        onPress={onRevertCurrentBodyWeight}
+                                        disabled={
+                                            chart === CHARTS.MUSCLE
+                                                ? !trackedLBMs?.length
+                                                : !trackedFatMasses?.length
+                                        }
+                                        onPress={
+                                            chart === CHARTS.MUSCLE
+                                                ? onRevertCurrentBodyWeight
+                                                : onRevertCurrentFatMass
+                                        }
                                         style={[
                                             styles.iconButton,
-                                            !trackedLBMs?.length && styles.iconButtonDisabled,
+                                            (chart === CHARTS.MUSCLE
+                                                ? !trackedLBMs?.length
+                                                : !trackedFatMasses?.length) &&
+                                                styles.iconButtonDisabled,
                                         ]}
                                     >
                                         <Ionicons
@@ -270,18 +327,18 @@ const selectedTrackedDot = trackedDots.find(
                                             key={months}
                                             accessibilityRole="button"
                                             accessibilityState={{
-                                                selected: muscleMonths === months,
+                                                selected: activeMonths === months,
                                             }}
                                             onPress={() => onMuscleMonthsChange(months)}
                                             style={[
                                                 styles.rangeButton,
-                                                muscleMonths === months && styles.rangeButtonActive,
+                                                activeMonths === months && styles.rangeButtonActive,
                                             ]}
                                         >
                                             <Text
                                                 style={[
                                                     styles.rangeButtonText,
-                                                    muscleMonths === months &&
+                                                    activeMonths === months &&
                                                         styles.rangeButtonTextActive,
                                                 ]}
                                             >
@@ -303,7 +360,11 @@ const selectedTrackedDot = trackedDots.find(
                                 height={chartHeight}
                                 initialSpacing={0}
                                 endSpacing={0}
-                                spacing={plotWidth / Math.max(muscleMonths, 1)}
+                                spacing={
+                                    chart === CHARTS.MUSCLE
+                                        ? plotWidth / Math.max(muscleMonths, 1)
+                                        : plotWidth / Math.max(lineData.length - 1, 1)
+                                }
                                 //adjustToWidth
                                 disableScroll
                                 curved
@@ -363,30 +424,33 @@ const selectedTrackedDot = trackedDots.find(
                                     },
                                 }}
                             />
-                            {trackedDots.map((dot) => (
-                                <Pressable
-                                    key={dot.key}
-                                    accessibilityRole="button"
-                                    accessibilityLabel={`Show measurement from ${dot.date}`}
-                                    accessibilityHint="Displays the measured lean body mass"
-                                    hitSlop={10}
-                                    onPress={() =>
-                                        setSelectedTrackedLBMKey((previous) =>
-                                            previous === dot.key ? null : dot.key,
-                                        )
-                                    }
-                                    style={[
-                                        styles.trackedDot,
-                                        {
-                                            position: 'absolute',
-                                            left: dot.left - 5,
-                                            top: dot.top - 5,
-                                            zIndex: 2,
-                                        },
-                                    ]}
-                                />
-                            ))}
-                            {selectedTrackedDot && (
+                            {(chart === CHARTS.MUSCLE || chart === CHARTS.FAT) &&
+                                trackedDots.map((dot) => (
+                                    <Pressable
+                                        key={dot.key}
+                                        accessibilityRole="button"
+                                        accessibilityLabel={`Show measurement from ${dot.date}`}
+                                        accessibilityHint={`Displays the measured ${
+                                            chart === CHARTS.MUSCLE ? 'lean body' : 'fat'
+                                        } mass`}
+                                        hitSlop={10}
+                                        onPress={() =>
+                                            setSelectedTrackedLBMKey((previous) =>
+                                                previous === dot.key ? null : dot.key,
+                                            )
+                                        }
+                                        style={[
+                                            styles.trackedDot,
+                                            {
+                                                position: 'absolute',
+                                                left: dot.left - 5,
+                                                top: dot.top - 5,
+                                                zIndex: 2,
+                                            },
+                                        ]}
+                                    />
+                                ))}
+                            {chart === CHARTS.MUSCLE && selectedTrackedDot && (
                                 <View
                                     pointerEvents="none"
                                     style={{
@@ -415,15 +479,25 @@ const selectedTrackedDot = trackedDots.find(
                                         </Text>
 
                                         <Text style={styles.pointerLabelValue}>
-                                            {selectedTrackedDot.lbm.toFixed(1)} kg
+                                            {(
+                                        selectedTrackedDot.lbm ??
+                                        selectedTrackedDot.fatMassKg
+                                            ).toFixed(1)}{' '}
+                                            kg
                                         </Text>
                                     </View>
                                 </View>
                             )}
                         </View>
-                        {chart === CHARTS.MUSCLE && (
+                        {(chart === CHARTS.MUSCLE || chart === CHARTS.FAT) && (
                             <Text style={styles.endpointValues}>
-                                {`Start: ${chartData[0].value.toFixed(1)} kg | Last: ${chartData[chartData.length - 1].value.toFixed(1)} kg`}
+                                {`Start: ${(chart === CHARTS.FAT
+                                    ? chartData[0].fatMassKg
+                                    : chartData[0].value
+                                ).toFixed(1)} kg | Last: ${(chart === CHARTS.FAT
+                                    ? chartData[chartData.length - 1].fatMassKg
+                                    : chartData[chartData.length - 1].value
+                                ).toFixed(1)} kg`}
                             </Text>
                         )}
                     </>

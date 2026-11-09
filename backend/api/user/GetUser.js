@@ -13,6 +13,7 @@ function GetUser({ models }) {
             experienceLevel: user.experienceLevel,
             currentBodyFatPct: user.currentBodyFatPct,
             activityLevel: user.activityLevel,
+            dailyCalorieIntake: user.dailyCalorieIntake,
             isMale: user.isMale,
             wrist: user.wrist,
             ankle: user.ankle,

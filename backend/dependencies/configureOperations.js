@@ -23,6 +23,8 @@ const DeleteTrack = require('../api/tracks/DeleteTrack');
 const EditTrack = require('../api/tracks/EditTrack');
 const AddTrackedLBM = require('../api/tracks/AddTrackedLBM');
 const DeleteTrackedLBM = require('../api/tracks/DeleteTrackedLBM');
+const AddTrackedFatMass = require('../api/tracks/AddTrackedFatMass');
+const DeleteTrackedFatMass = require('../api/tracks/DeleteTrackedFatMass');
 
 function configureOperations({ models, services }) {
     const getTest = GetTest({ models, services });
@@ -47,6 +49,8 @@ function configureOperations({ models, services }) {
     const editTrack = EditTrack({ models, services });
     const addTrackedLBM = AddTrackedLBM({ models, services });
     const deleteTrackedLBM = DeleteTrackedLBM({ models, services });
+    const addTrackedFatMass = AddTrackedFatMass({ models, services });
+    const deleteTrackedFatMass = DeleteTrackedFatMass({ models, services });
 
     return {
         getTest,
@@ -71,6 +75,8 @@ function configureOperations({ models, services }) {
         editTrack,
         addTrackedLBM,
         deleteTrackedLBM,
+        addTrackedFatMass,
+        deleteTrackedFatMass,
     };
 }
 
