@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Training Event Manager</title>
+  <link rel="stylesheet" href="/dashboard/styles.css">
+</head>
+<body>
+  <header class="header">
+    <div>
+      <h1>Training Event Manager</h1>
+      <p>Remote chart dashboard</p>
+    </div>
+    <div class="status" aria-live="polite">
+      <span class="status-dot"></span><span class="status-label">Connecting</span>
+    </div>
+  </header>
+  <main>
+    <section id="charts" class="chart-grid" aria-live="polite"></section>
+    <p id="empty" class="empty">No charts have been added from the mobile app yet.</p>
+  </main>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/dashboard/dashboard.js"></script>
+</body>
+</html>

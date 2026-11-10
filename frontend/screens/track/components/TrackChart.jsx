@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LineChart, PieChart } from 'react-native-gifted-charts';
 import Animated, { LinearTransition } from 'react-native-reanimated';
@@ -10,6 +10,11 @@ import { calculateMonthPosition } from '@/shared/utils/gompertz';
 import { CHARTS, CHART_OPTIONS } from '../constants/trackConstants';
 import { normalizeChartColor } from '../utils/trackUtils';
 import { styles } from '../style/styles.js';
+import {
+    addRemoteChart,
+    removeRemoteChart,
+    updateRemoteChart,
+} from '@/shared/remoteDashboard';
 
 export function TrackChart({
     chart,
@@ -33,6 +38,7 @@ export function TrackChart({
     onLineChartTouchEnd,
     fatData,
     fatError,
+    remoteInstanceId,
 }) {
     const [chartWidth, setChartWidth] = useState(0);
     const [isInfoVisible, setIsInfoVisible] = useState(false);
@@ -137,6 +143,43 @@ export function TrackChart({
         };
     });
 
+    const remoteChart = useMemo(
+        () => ({
+            instanceId: remoteInstanceId,
+            chartType: chart,
+            title,
+            data:
+                chart === CHARTS.BAR || chart === CHARTS.PIE
+                    ? eventCounts
+                    : lineData.map((point) => ({
+                          value: point.value,
+                          label: point.label,
+                          monthName: point.monthName,
+                          date: point.date,
+                      })),
+            config: {
+                color: lineColor,
+                subtitle: chart === CHARTS.FAT ? 'Body fat prediction' : undefined,
+            },
+        }),
+        [chart, eventCounts, lineColor, lineData, remoteInstanceId, title],
+    );
+    const [isRemoteChart, setIsRemoteChart] = useState(false);
+    const remoteChartRef = useRef(remoteChart);
+    remoteChartRef.current = remoteChart;
+    const remoteChartSignature = JSON.stringify(remoteChart);
+
+    useEffect(() => {
+        if (!isRemoteChart) {
+            return undefined;
+        }
+        updateRemoteChart(remoteChartRef.current).catch((error) => {
+            setIsRemoteChart(false);
+            Alert.alert('Remote dashboard unavailable', error.message);
+        });
+        return undefined;
+    }, [isRemoteChart, remoteChartSignature]);
+
     const trackedDots = (chart === CHARTS.MUSCLE ? trackedLBMs : trackedFatMasses || [])
         .map((point, index) => {
             const monthPosition = calculateMonthPosition(point.date, startDate);
@@ -201,6 +244,31 @@ export function TrackChart({
         >
             <View style={styles.chartTitleRow}>
                 <Text style={styles.chartTitle}>{title}</Text>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                        isRemoteChart
+                            ? `Remove ${title} from remote dashboard`
+                            : `Add ${title} to remote dashboard`
+                    }
+                    onPress={() => {
+                        const operation = isRemoteChart
+                            ? removeRemoteChart(remoteInstanceId)
+                            : addRemoteChart(remoteChart);
+                        operation
+                            .then(() => setIsRemoteChart((current) => !current))
+                            .catch((error) =>
+                                Alert.alert('Remote dashboard unavailable', error.message),
+                            );
+                    }}
+                    style={styles.remoteButton}
+                >
+                    <Ionicons
+                        name={isRemoteChart ? 'desktop' : 'desktop-outline'}
+                        size={20}
+                        color={isRemoteChart ? Colors.buttonPrimary : Colors.subtitle}
+                    />
+                </Pressable>
                 {isBodyComposition ? (
                     <>
                         <Pressable

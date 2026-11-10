@@ -6,6 +6,29 @@ export const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: Colors.background,
     },
+    remoteStatus: {
+        alignItems: 'center',
+        flexDirection: 'row',
+        gap: 6,
+        paddingHorizontal: 16,
+        paddingTop: 8,
+    },
+    remoteStatusDot: {
+        backgroundColor: '#f59e0b',
+        borderRadius: 4,
+        height: 8,
+        width: 8,
+    },
+    remoteStatusConnected: {
+        backgroundColor: '#16a34a',
+    },
+    remoteStatusDisconnected: {
+        backgroundColor: '#dc2626',
+    },
+    remoteStatusText: {
+        color: Colors.subtitle,
+        fontSize: 12,
+    },
     emptyTracks: {
         alignItems: 'center',
         flex: 1,
@@ -108,6 +131,13 @@ export const styles = StyleSheet.create({
         justifyContent: 'space-between',
         position: 'relative',
         zIndex: 20,
+    },
+    remoteButton: {
+        alignItems: 'center',
+        height: 28,
+        justifyContent: 'center',
+        marginLeft: 'auto',
+        width: 32,
     },
     infoButton: {
         alignItems: 'center',

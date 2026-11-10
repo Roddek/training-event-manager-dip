@@ -6,7 +6,7 @@ import { useFocusEffect } from 'expo-router';
 
 const configuredBaseUrl = Constants.expoConfig?.extra?.BACKEND_BASE_URL;
 const expoHost = Constants.expoConfig?.hostUri?.split(':')[0];
-const BASE_URL =
+export const BASE_URL =
    Platform.OS === 'web' || !expoHost
       ? configuredBaseUrl
       : `${Constants.expoConfig?.extra?.BACKEND_BASE_URL?.replace('localhost', expoHost)}`;

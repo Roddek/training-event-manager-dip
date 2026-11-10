@@ -16,6 +16,7 @@ import { TrackChart } from './components/TrackChart';
 import { CHART_OPTIONS } from './constants/trackConstants';
 import { getDateKey } from './utils/trackUtils';
 import { styles } from './style/styles.js';
+import { subscribeRemoteDashboard } from '@/shared/remoteDashboard';
 
 export default function TrackScreen() {
     const [eventsRaw] = useApi(AXIOS_METHODS.GET, '/event');
@@ -30,6 +31,9 @@ export default function TrackScreen() {
     const [isLineChartTouching, setIsLineChartTouching] = useState(false);
     const [initialBodyWeight, setInitialBodyWeight] = useState('');
     const [currentBodyWeightInputs, setCurrentBodyWeightInputs] = useState({});
+    const [remoteStatus, setRemoteStatus] = useState('connecting');
+
+    useEffect(() => subscribeRemoteDashboard(setRemoteStatus), []);
 
     useEffect(() => {
         if (userRaw && typeof userRaw === 'object') {
@@ -339,6 +343,21 @@ export default function TrackScreen() {
 
     return (
         <View style={styles.container}>
+            <View style={styles.remoteStatus}>
+                <View
+                    style={[
+                        styles.remoteStatusDot,
+                        remoteStatus === 'connected'
+                            ? styles.remoteStatusConnected
+                            : remoteStatus === 'disconnected'
+                              ? styles.remoteStatusDisconnected
+                              : null,
+                    ]}
+                />
+                <Text style={styles.remoteStatusText}>
+                    Remote dashboard: {remoteStatus}
+                </Text>
+            </View>
             <ScrollView
                 contentContainerStyle={styles.scrollView}
                 scrollEnabled={!isLineChartTouching}
@@ -426,6 +445,7 @@ export default function TrackScreen() {
                                         onMuscleMonthsChange={setMuscleMonths}
                                         fatData={fatChart.data}
                                         fatError={fatError || fatChart.error}
+                                        remoteInstanceId={track.id}
                                         onLineChartTouchStart={() => setIsLineChartTouching(true)}
                                         onLineChartTouchEnd={() => setIsLineChartTouching(false)}
                                     />
