@@ -25,6 +25,10 @@ const AddTrackedLBM = require('../api/tracks/AddTrackedLBM');
 const DeleteTrackedLBM = require('../api/tracks/DeleteTrackedLBM');
 const AddTrackedFatMass = require('../api/tracks/AddTrackedFatMass');
 const DeleteTrackedFatMass = require('../api/tracks/DeleteTrackedFatMass');
+const GetDashboard = require('../api/dashboard/GetDashboard');
+const AddDashboardChart = require('../api/dashboard/AddDashboardChart');
+const RemoveDashboardChart = require('../api/dashboard/RemoveDashboardChart');
+const UpdateDashboardOrder = require('../api/dashboard/UpdateDashboardOrder');
 
 function configureOperations({ models, services }) {
     const getTest = GetTest({ models, services });
@@ -51,6 +55,10 @@ function configureOperations({ models, services }) {
     const deleteTrackedLBM = DeleteTrackedLBM({ models, services });
     const addTrackedFatMass = AddTrackedFatMass({ models, services });
     const deleteTrackedFatMass = DeleteTrackedFatMass({ models, services });
+    const getDashboard = GetDashboard({ models });
+    const addDashboardChart = AddDashboardChart({ models });
+    const removeDashboardChart = RemoveDashboardChart({ models });
+    const updateDashboardOrder = UpdateDashboardOrder({ models });
 
     return {
         getTest,
@@ -77,6 +85,10 @@ function configureOperations({ models, services }) {
         deleteTrackedLBM,
         addTrackedFatMass,
         deleteTrackedFatMass,
+        getDashboard,
+        addDashboardChart,
+        removeDashboardChart,
+        updateDashboardOrder,
     };
 }
 

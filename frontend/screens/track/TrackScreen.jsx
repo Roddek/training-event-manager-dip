@@ -20,6 +20,10 @@ import { styles } from './style/styles.js';
 export default function TrackScreen() {
     const [eventsRaw] = useApi(AXIOS_METHODS.GET, '/event');
     const [tracksRaw, tracksLoading, , refreshTracks] = useApi(AXIOS_METHODS.GET, '/track');
+    const [dashboardRaw, , , refreshDashboard] = useApi(
+        AXIOS_METHODS.GET,
+        '/dashboard',
+    );
     const [userRaw, , userRequestError] = useApi(AXIOS_METHODS.GET, '/user');
     const [tracks, setTracks] = useState([]);
     const [userProfile, setUserProfile] = useState(null);
@@ -30,6 +34,10 @@ export default function TrackScreen() {
     const [isLineChartTouching, setIsLineChartTouching] = useState(false);
     const [initialBodyWeight, setInitialBodyWeight] = useState('');
     const [currentBodyWeightInputs, setCurrentBodyWeightInputs] = useState({});
+    const dashboardChartIds = useMemo(
+        () => new Set((dashboardRaw?.charts || []).map((chart) => chart.id)),
+        [dashboardRaw],
+    );
 
     useEffect(() => {
         if (userRaw && typeof userRaw === 'object') {
@@ -337,6 +345,21 @@ export default function TrackScreen() {
         );
     };
 
+    const toggleDashboardChart = (trackId) => {
+        const selected = dashboardChartIds.has(trackId);
+        doApiCall(
+            selected ? AXIOS_METHODS.DELETE : AXIOS_METHODS.POST,
+            selected ? `/dashboard/charts/${trackId}` : '/dashboard/charts',
+            () => refreshDashboard(),
+            (errorMessage) =>
+                Alert.alert(
+                    'Unable to update dashboard',
+                    errorMessage || 'Please try again.',
+                ),
+            selected ? undefined : { trackId },
+        );
+    };
+
     return (
         <View style={styles.container}>
             <ScrollView
@@ -428,6 +451,8 @@ export default function TrackScreen() {
                                         fatError={fatError || fatChart.error}
                                         onLineChartTouchStart={() => setIsLineChartTouching(true)}
                                         onLineChartTouchEnd={() => setIsLineChartTouching(false)}
+                                        isOnDashboard={dashboardChartIds.has(track.id)}
+                                        onToggleDashboard={() => toggleDashboardChart(track.id)}
                                     />
                                 )}
                             </SwipeToDismiss>

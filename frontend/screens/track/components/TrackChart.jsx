@@ -33,6 +33,8 @@ export function TrackChart({
     onLineChartTouchEnd,
     fatData,
     fatError,
+    isOnDashboard,
+    onToggleDashboard,
 }) {
     const [chartWidth, setChartWidth] = useState(0);
     const [isInfoVisible, setIsInfoVisible] = useState(false);
@@ -201,6 +203,18 @@ export function TrackChart({
         >
             <View style={styles.chartTitleRow}>
                 <Text style={styles.chartTitle}>{title}</Text>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${isOnDashboard ? 'Remove' : 'Add'} ${title} ${isOnDashboard ? 'from' : 'to'} dashboard`}
+                    onPress={onToggleDashboard}
+                    style={styles.infoButton}
+                >
+                    <Ionicons
+                        name="desktop-outline"
+                        size={20}
+                        color={isOnDashboard ? Colors.buttonPrimary : Colors.black}
+                    />
+                </Pressable>
                 {isBodyComposition ? (
                     <>
                         <Pressable

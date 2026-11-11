@@ -13,7 +13,74 @@ tags:
       description: Manage events
     - name: Goals
       description: Manage goals
+    - name: Dashboard
+      description: Manage the remote dashboard
 paths:
+    /dashboard:
+        get:
+            tags: [Dashboard]
+            summary: Get the remote dashboard
+            operationId: getDashboard
+            responses:
+                200:
+                    $ref: '#/components/responses/DashboardSuccessResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+    /dashboard/charts:
+        post:
+            tags: [Dashboard]
+            summary: Add a chart to the remote dashboard
+            operationId: addDashboardChart
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [trackId]
+                            properties:
+                                trackId:
+                                    type: string
+            responses:
+                200:
+                    $ref: '#/components/responses/DashboardSuccessResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+        patch:
+            tags: [Dashboard]
+            summary: Reorder dashboard charts
+            operationId: updateDashboardOrder
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [trackIds]
+                            properties:
+                                trackIds:
+                                    type: array
+                                    items: { type: string }
+            responses:
+                200:
+                    $ref: '#/components/responses/DashboardSuccessResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+    /dashboard/charts/{trackId}:
+        delete:
+            tags: [Dashboard]
+            summary: Remove a chart from the remote dashboard
+            operationId: removeDashboardChart
+            parameters:
+                - name: trackId
+                  in: path
+                  required: true
+                  schema: { type: string }
+            responses:
+                200:
+                    $ref: '#/components/responses/DashboardSuccessResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
     /user:
         get:
             tags:
@@ -668,3 +735,20 @@ components:
                 application/json:
                     schema:
                         $ref: '#/components/schemas/Tracks'
+        DashboardSuccessResponse:
+            description: Remote dashboard response
+            content:
+                application/json:
+                    schema:
+                        type: object
+                        required: [charts, events, user]
+                        properties:
+                            charts:
+                                type: array
+                                items: { type: object }
+                            events:
+                                type: array
+                                items: { type: object }
+                            user:
+                                nullable: true
+                                type: object
