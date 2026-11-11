@@ -24,6 +24,7 @@ export default function RootLayout() {
                             name="modal"
                             options={{ presentation: 'modal', title: 'Modal' }}
                         />
+                        <Stack.Screen name="dashboard" options={{ headerShown: false }} />
                     </Stack>
                     <StatusBar style="auto" />
                 </ModalContextProvider>

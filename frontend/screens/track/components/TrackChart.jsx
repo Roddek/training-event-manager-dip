@@ -33,6 +33,9 @@ export function TrackChart({
     onLineChartTouchEnd,
     fatData,
     fatError,
+    readOnly = false,
+    isRemoteChart = false,
+    onRemoteChartToggle,
 }) {
     const [chartWidth, setChartWidth] = useState(0);
     const [isInfoVisible, setIsInfoVisible] = useState(false);
@@ -201,8 +204,8 @@ export function TrackChart({
         >
             <View style={styles.chartTitleRow}>
                 <Text style={styles.chartTitle}>{title}</Text>
-                {isBodyComposition ? (
-                    <>
+                <View style={styles.chartHeaderActions}>
+                    {isBodyComposition ? (
                         <Pressable
                             accessibilityLabel={`Show information about ${title}`}
                             accessibilityRole="button"
@@ -216,17 +219,37 @@ export function TrackChart({
                                 color={Colors.subtitle}
                             />
                         </Pressable>
-                        {isInfoVisible ? (
-                            <View style={styles.infoTooltip}>
-                                <Text style={styles.infoTooltipText}>
-                                    {chart === CHARTS.MUSCLE
-                                        ? 'Gompertz model predicts lean body mass development.'
-                                        : 'Thomas–Martin–Heymsfield model predicts body-weight changes based on energy balance.'}
-                                </Text>
-                            </View>
-                        ) : null}
-                    </>
-                ) : null}
+                    ) : null}
+                    {!readOnly && onRemoteChartToggle ? (
+                        <>
+                            <Pressable
+                                accessibilityLabel={
+                                    isRemoteChart
+                                        ? 'Remove chart from remote dashboard'
+                                        : 'Send chart to remote dashboard'
+                                }
+                                accessibilityRole="button"
+                                onPress={onRemoteChartToggle}
+                                style={styles.remoteIconButton}
+                            >
+                                <Ionicons
+                                    name="desktop-outline"
+                                    size={20}
+                                    color={isRemoteChart ? Colors.buttonPrimary : Colors.black}
+                                />
+                            </Pressable>
+                        </>
+                    ) : null}
+                    {isInfoVisible ? (
+                        <View style={styles.infoTooltip}>
+                            <Text style={styles.infoTooltipText}>
+                                {chart === CHARTS.MUSCLE
+                                    ? 'Gompertz model predicts lean body mass development.'
+                                    : 'Thomas–Martin–Heymsfield model predicts body-weight changes based on energy balance.'}
+                            </Text>
+                        </View>
+                    ) : null}
+                </View>
             </View>
             {!isBodyComposition ? <Text style={styles.chartSubtitle}>{monthLabel}</Text> : null}
             {isBodyComposition ? (
@@ -256,7 +279,7 @@ export function TrackChart({
                                         kg
                                     </Text>
                                 </View>
-                                <View style={styles.currentLBMRow}>
+                                {!readOnly && <View style={styles.currentLBMRow}>
                                     <FieldWithLabel
                                         label="Current body weight"
                                         value={currentBodyWeightInput}
@@ -310,10 +333,10 @@ export function TrackChart({
                                             color={Colors.white}
                                         />
                                     </Pressable>
-                                </View>
+                                </View>}
                             </>
                         )}
-                        {chart === CHARTS.MUSCLE && (
+                        {chart === CHARTS.MUSCLE && !readOnly && (
                             <View style={styles.rangeSelector}>
                                 <View style={styles.rangeButtons}>
                                     {[

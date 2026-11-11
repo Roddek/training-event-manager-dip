@@ -16,6 +16,12 @@ import { TrackChart } from './components/TrackChart';
 import { CHART_OPTIONS } from './constants/trackConstants';
 import { getDateKey } from './utils/trackUtils';
 import { styles } from './style/styles.js';
+import {
+    addRemoteChart,
+    removeRemoteChart,
+    subscribeRemoteDashboard,
+    subscribeRemoteDashboardState,
+} from '@/services/remoteDashboard';
 
 export default function TrackScreen() {
     const [eventsRaw] = useApi(AXIOS_METHODS.GET, '/event');
@@ -30,6 +36,8 @@ export default function TrackScreen() {
     const [isLineChartTouching, setIsLineChartTouching] = useState(false);
     const [initialBodyWeight, setInitialBodyWeight] = useState('');
     const [currentBodyWeightInputs, setCurrentBodyWeightInputs] = useState({});
+    const [remoteCharts, setRemoteCharts] = useState([]);
+    const [remoteConnection, setRemoteConnection] = useState('connecting');
 
     useEffect(() => {
         if (userRaw && typeof userRaw === 'object') {
@@ -55,6 +63,17 @@ export default function TrackScreen() {
             setTracks(tracksRaw);
         }
     }, [tracksRaw]);
+
+    useEffect(() => {
+        const unsubscribeConnection = subscribeRemoteDashboard(setRemoteConnection);
+        const unsubscribeState = subscribeRemoteDashboardState((state) =>
+            setRemoteCharts(state?.charts || []),
+        );
+        return () => {
+            unsubscribeConnection();
+            unsubscribeState();
+        };
+    }, []);
 
     const trackedEvents = useMemo(() => {
         const events = Array.isArray(eventsRaw)
@@ -324,6 +343,41 @@ export default function TrackScreen() {
         );
     };
 
+    const createRemoteChart = (track, muscleChart, fatChart) => ({
+        instanceId: `${track.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        chartType: track.chartType,
+        title:
+            CHART_OPTIONS.find((option) => option.key === track.chartType)?.label ||
+            track.chartType,
+        data: {
+            trackId: track.id,
+            trackedEvents,
+            muscleData: muscleChart.data,
+            muscleError: muscleError || muscleChart.error,
+            initialLBM: track.initialLBM,
+            initialFatMass: fatChart.data[0]?.fatMassKg,
+            startDate: track.startDate,
+            trackedLBMs: track.trackedLBMs || [],
+            trackedFatMasses: track.trackedFatMasses || [],
+            muscleMonths,
+            fatData: fatChart.data,
+            fatError: fatError || fatChart.error,
+        },
+    });
+
+    const toggleRemoteChart = async (track, muscleChart, fatChart) => {
+        const existing = remoteCharts.find((chart) => chart.data?.trackId === track.id);
+        try {
+            if (existing) {
+                await removeRemoteChart(existing.instanceId);
+            } else {
+                await addRemoteChart(createRemoteChart(track, muscleChart, fatChart));
+            }
+        } catch (error) {
+            Alert.alert('Unable to update dashboard', error.message);
+        }
+    };
+
     const deleteTrack = (trackId) => {
         setTracks((previous) => previous.filter((track) => track.id !== trackId));
         doApiCall(
@@ -339,6 +393,9 @@ export default function TrackScreen() {
 
     return (
         <View style={styles.container}>
+            <Text style={styles.remoteStatus}>
+                Dashboard: {remoteConnection === 'connected' ? 'connected' : remoteConnection}
+            </Text>
             <ScrollView
                 contentContainerStyle={styles.scrollView}
                 scrollEnabled={!isLineChartTouching}
@@ -428,6 +485,12 @@ export default function TrackScreen() {
                                         fatError={fatError || fatChart.error}
                                         onLineChartTouchStart={() => setIsLineChartTouching(true)}
                                         onLineChartTouchEnd={() => setIsLineChartTouching(false)}
+                                        isRemoteChart={remoteCharts.some(
+                                            (chart) => chart.data?.trackId === track.id,
+                                        )}
+                                        onRemoteChartToggle={() =>
+                                            toggleRemoteChart(track, muscleChart, fatChart)
+                                        }
                                     />
                                 )}
                             </SwipeToDismiss>

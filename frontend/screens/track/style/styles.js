@@ -6,6 +6,13 @@ export const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: Colors.background,
     },
+    remoteStatus: {
+        color: Colors.subtitle,
+        fontFamily: Fonts.sans,
+        fontSize: 12,
+        paddingHorizontal: 16,
+        paddingTop: 8,
+    },
     emptyTracks: {
         alignItems: 'center',
         flex: 1,
@@ -47,6 +54,19 @@ export const styles = StyleSheet.create({
     },
     chartSpacing: {
         marginBottom: 12,
+    },
+    chartHeaderActions: {
+        alignItems: 'center',
+        flexDirection: 'row',
+        gap: 4,
+        position: 'relative',
+    },
+    remoteIconButton: {
+        alignItems: 'center',
+        borderRadius: 14,
+        height: 28,
+        justifyContent: 'center',
+        width: 28,
     },
     muscleSetup: {
         padding: 4,

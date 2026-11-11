@@ -2,6 +2,22 @@
 
 This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
 
+## Remote dashboard
+
+The browser dashboard is part of this Expo application. Set `BACKEND_BASE_URL` in
+`.env` to the backend URL (for example `http://localhost:3000/1.0`, or the
+development computer's LAN IP when using a physical Android device), then build
+the web application:
+
+```bash
+npx expo export --platform web
+```
+
+Start the backend from the `backend` directory with `node index.js`, then open
+`http://localhost:3000/dashboard`. The backend serves the generated
+`frontend/dist` files and hosts the Socket.IO connection used by the mobile
+application and dashboard.
+
 ## Get started
 
 1. Install dependencies

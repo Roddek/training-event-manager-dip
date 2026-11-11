@@ -19,7 +19,8 @@
     "mongoose": "^9.3.0",
     "multer": "^2.1.1",
     "nodemon": "^3.1.11",
-    "swagger-ui-express": "^5.0.1"
+    "swagger-ui-express": "^5.0.1",
+    "socket.io": "^4.8.1"
   },
   "devDependencies": {
     "jest": "^30.2.0"

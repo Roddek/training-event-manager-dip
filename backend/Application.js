@@ -8,7 +8,11 @@ const errorHandler = require('./middleware/errorHandler');
 const config = require('./config');
 const jsyaml = require('js-yaml');
 const fs = require('fs');
+const path = require('path');
 const registerOpenAPIRoutes = require('./api/registerOpenAPIRoutes');
+const http = require('http');
+const { Server } = require('socket.io');
+const registerRemoteDashboard = require('./realtime/remoteDashboard');
 
 class Application {
     
@@ -41,6 +45,16 @@ class Application {
 
     setupRoutes() {
         const oasDoc = jsyaml.load(fs.readFileSync('api/openapi.yaml', 'utf8'));
+        const webDist = path.resolve(__dirname, '../frontend/dist');
+        this.app.use(express.static(webDist));
+        this.app.get(['/', '/dashboard'], (req, res, next) => {
+            const indexPath = path.join(webDist, 'index.html');
+            if (fs.existsSync(indexPath)) {
+                res.sendFile(indexPath);
+                return;
+            }
+            next();
+        });
         registerOpenAPIRoutes(this.app, oasDoc, this.dependencies);
 
         this.app.get('/health', (req, res) => {
@@ -58,9 +72,15 @@ class Application {
     async start() {
         await this.dependencies.connectMongo();
 
-        this.app.listen(config.port, () => {
+        const server = http.createServer(this.app);
+        const io = new Server(server, {
+            cors: { origin: true, credentials: true },
+        });
+        registerRemoteDashboard(io);
+        server.listen(config.port, '0.0.0.0', () => {
             console.log('Listening on', config.port);
         });
+        this.server = server;
     }
 
     get expressApp() {
