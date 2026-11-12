@@ -23,16 +23,16 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">61.29% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>19/31</span>
+                <span class='fraction'>31/31</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">50% </span>
+                <span class="strong">53.84% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>13/26</span>
+                <span class='fraction'>14/26</span>
             </div>
         
             
@@ -44,9 +44,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">94.73% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>18/19</span>
+                <span class='fraction'>19/19</span>
             </div>
         
             
@@ -61,7 +61,7 @@
             </div>
         </template>
     </div>
-    <div class='status-line medium'></div>
+    <div class='status-line high'></div>
     <pre><table class="coverage">
 <tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
 <a name='L2'></a><a href='#L2'>2</a>
@@ -108,26 +108,26 @@
 <a name='L43'></a><a href='#L43'>43</a>
 <a name='L44'></a><a href='#L44'>44</a>
 <a name='L45'></a><a href='#L45'>45</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
@@ -170,22 +170,22 @@
     }) {
         const user = await models.User.findOne().sort({ _id: 1 });
 &nbsp;
-        <span class="missing-if-branch" title="if path not taken" >I</span>if (!user) {
-<span class="cstat-no" title="statement not covered" >            return {};</span>
+        if (!user) {
+            return {};
         }
 &nbsp;
-        <span class="missing-if-branch" title="if path not taken" >I</span>if (age !== undefined) <span class="cstat-no" title="statement not covered" >user.age = age;</span>
-        <span class="missing-if-branch" title="if path not taken" >I</span>if (height !== undefined) <span class="cstat-no" title="statement not covered" >user.height = height;</span>
+        <span class="missing-if-branch" title="else path not taken" >E</span>if (age !== undefined) user.age = age;
+        <span class="missing-if-branch" title="else path not taken" >E</span>if (height !== undefined) user.height = height;
         <span class="missing-if-branch" title="else path not taken" >E</span>if (weight !== undefined) user.weight = weight;
-        <span class="missing-if-branch" title="if path not taken" >I</span>if (experienceLevel !== undefined) <span class="cstat-no" title="statement not covered" >user.experienceLevel = experienceLevel;</span>
-        <span class="missing-if-branch" title="if path not taken" >I</span>if (currentBodyFatPct !== undefined) <span class="cstat-no" title="statement not covered" >user.currentBodyFatPct = currentBodyFatPct;</span>
-        <span class="missing-if-branch" title="if path not taken" >I</span>if (activityLevel !== undefined) <span class="cstat-no" title="statement not covered" >user.activityLevel = activityLevel;</span>
-        <span class="missing-if-branch" title="if path not taken" >I</span>if (dailyCalorieIntake !== undefined) <span class="cstat-no" title="statement not covered" >user.dailyCalorieIntake = dailyCalorieIntake;</span>
-        <span class="missing-if-branch" title="if path not taken" >I</span>if (isMale !== undefined) <span class="cstat-no" title="statement not covered" >user.isMale = isMale;</span>
-        <span class="missing-if-branch" title="if path not taken" >I</span>if (wrist !== undefined) <span class="cstat-no" title="statement not covered" >user.wrist = wrist;</span>
-        <span class="missing-if-branch" title="if path not taken" >I</span>if (ankle !== undefined) <span class="cstat-no" title="statement not covered" >user.ankle = ankle;</span>
-        <span class="missing-if-branch" title="if path not taken" >I</span>if (targetWeight !== undefined) <span class="cstat-no" title="statement not covered" >user.targetWeight = targetWeight;</span>
-        <span class="missing-if-branch" title="if path not taken" >I</span>if (targetBodyFatPct !== undefined) <span class="cstat-no" title="statement not covered" >user.targetBodyFatPct = targetBodyFatPct;</span>
+        <span class="missing-if-branch" title="else path not taken" >E</span>if (experienceLevel !== undefined) user.experienceLevel = experienceLevel;
+        <span class="missing-if-branch" title="else path not taken" >E</span>if (currentBodyFatPct !== undefined) user.currentBodyFatPct = currentBodyFatPct;
+        <span class="missing-if-branch" title="else path not taken" >E</span>if (activityLevel !== undefined) user.activityLevel = activityLevel;
+        <span class="missing-if-branch" title="else path not taken" >E</span>if (dailyCalorieIntake !== undefined) user.dailyCalorieIntake = dailyCalorieIntake;
+        <span class="missing-if-branch" title="else path not taken" >E</span>if (isMale !== undefined) user.isMale = isMale;
+        <span class="missing-if-branch" title="else path not taken" >E</span>if (wrist !== undefined) user.wrist = wrist;
+        <span class="missing-if-branch" title="else path not taken" >E</span>if (ankle !== undefined) user.ankle = ankle;
+        <span class="missing-if-branch" title="else path not taken" >E</span>if (targetWeight !== undefined) user.targetWeight = targetWeight;
+        <span class="missing-if-branch" title="else path not taken" >E</span>if (targetBodyFatPct !== undefined) user.targetBodyFatPct = targetBodyFatPct;
         await user.save();
 &nbsp;
         return {
@@ -202,7 +202,7 @@ module.exports = EditUser;
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-12T15:44:28.578Z
+                at 2026-11-12T16:01:40.869Z
             </div>
         <script src="../../prettify.js"></script>
         <script>
