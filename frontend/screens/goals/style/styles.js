@@ -62,4 +62,9 @@ export const style = {
     goalCardSpacing: {
         marginBottom: 12,
     },
+    goalTitle: {
+        color: Colors.title,
+        fontSize: 16,
+        fontWeight: '700',
+    },
 };

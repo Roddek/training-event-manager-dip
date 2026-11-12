@@ -1,11 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Alert, ScrollView, Text, View } from 'react-native';
 import { AXIOS_METHODS, doApiCall, useApi } from '@/hooks/useApi';
-import { Colors } from '@/shared/constants/theme';
 import { SwipeToDismiss } from '@/shared/components/ui/SwipeToDismiss';
 import { FieldWithLabel } from '@/shared/components/ui/FieldWithLabel';
 import { AppButton } from '@/shared/components/ui/AppButton';
+import { OptionFab } from '@/shared/components/ui/OptionFab';
 import {
     calculateCurrentLeanBodyMass,
     calculateMaxPossibleMuscleMass,
@@ -30,7 +29,6 @@ export default function TrackScreen() {
     const [muscleError, setMuscleError] = useState(null);
     const [muscleMonths, setMuscleMonths] = useState(12);
     const [fatError, setFatError] = useState(null);
-    const [isFabOpen, setIsFabOpen] = useState(false);
     const [isLineChartTouching, setIsLineChartTouching] = useState(false);
     const [initialBodyWeight, setInitialBodyWeight] = useState('');
     const [currentBodyWeightInputs, setCurrentBodyWeightInputs] = useState({});
@@ -323,7 +321,6 @@ export default function TrackScreen() {
     };
 
     const selectChart = (chartType) => {
-        setIsFabOpen(false);
         doApiCall(
             AXIOS_METHODS.POST,
             '/track',
@@ -527,6 +524,12 @@ export default function TrackScreen() {
                                                 ],
                                             }))
                                         }
+                                        onReorderMeasurementTypes={(types) =>
+                                            setMeasurementTypesByTrack((previous) => ({
+                                                ...previous,
+                                                [track.id]: types,
+                                            }))
+                                        }
                                         onSaveMeasurement={(measurement, onSaved) =>
                                             saveMeasurement(track, measurement, onSaved)
                                         }
@@ -541,39 +544,11 @@ export default function TrackScreen() {
                     })
                 )}
             </ScrollView>
-            <View style={styles.fabMenu}>
-                {isFabOpen &&
-                    CHART_OPTIONS.map((option) => (
-                        <Pressable
-                            key={option.key}
-                            accessibilityRole="button"
-                            accessibilityLabel={`Show ${option.label} chart`}
-                            onPress={() => selectChart(option.key)}
-                            style={styles.option}
-                        >
-                            <Text style={styles.optionLabel}>{option.label}</Text>
-                            <View style={styles.optionIcon}>
-                                <Ionicons
-                                    name={option.icon}
-                                    size={20}
-                                    color={Colors.buttonPrimary}
-                                />
-                            </View>
-                        </Pressable>
-                    ))}
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={isFabOpen ? 'Close chart menu' : 'Open chart menu'}
-                    onPress={() => setIsFabOpen((open) => !open)}
-                    style={styles.fab}
-                >
-                    <Ionicons
-                        name={isFabOpen ? 'close' : 'stats-chart'}
-                        size={28}
-                        color={Colors.white}
-                    />
-                </Pressable>
-            </View>
+            <OptionFab
+                options={CHART_OPTIONS}
+                onSelect={(option) => selectChart(option.key)}
+                accessibilityLabel="Open chart options"
+            />
         </View>
     );
 }

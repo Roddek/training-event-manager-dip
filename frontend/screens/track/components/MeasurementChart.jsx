@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import { Animated, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import ColorPicker, { HueSlider, Panel1 } from 'reanimated-color-picker';
 import Svg, { Line, Rect, Text as SvgText } from 'react-native-svg';
@@ -7,6 +7,7 @@ import DropdownSelect from '@/shared/components/DropdownSelect';
 import { Colors, Fonts } from '@/shared/constants/theme';
 import { FieldWithLabel } from '@/shared/components/ui/FieldWithLabel';
 import { MEASUREMENT_TYPES } from '../constants/trackConstants';
+import { styles as trackStyles } from '../style/styles.js';
 
 const styles = StyleSheet.create({
     addButton: { alignItems: 'center', alignSelf: 'flex-start', height: 28, justifyContent: 'center', width: 28 },
@@ -14,7 +15,7 @@ const styles = StyleSheet.create({
     chartTooltip: { alignSelf: 'center', backgroundColor: Colors.card, borderColor: Colors.inputBorder, borderRadius: 8, borderWidth: 1, marginTop: 6, paddingHorizontal: 10, paddingVertical: 6 },
     checkbox: { alignItems: 'center', borderColor: Colors.inputBorder, borderRadius: 4, borderWidth: 1, height: 18, justifyContent: 'center', width: 18 },
     checkboxRow: { alignItems: 'center', flexDirection: 'row', gap: 8, marginBottom: 12, marginTop: 10 },
-    colorButton: { borderRadius: 10, height: 20, width: 20 },
+    colorButton: { alignSelf: 'center', borderRadius: 10, height: 20, width: 20 },
     inputRow: { alignItems: 'flex-end', flexDirection: 'row', gap: 8, marginBottom: 8 },
     modal: { backgroundColor: Colors.card, borderRadius: 20, maxWidth: 420, padding: 24, width: '90%' },
     modalActions: { flexDirection: 'row', gap: 8, justifyContent: 'flex-end', marginTop: 14 },
@@ -25,15 +26,25 @@ const styles = StyleSheet.create({
     legendText: { color: Colors.subtitle, fontFamily: Fonts.sans, fontSize: 12 },
 });
 
-function regression(points) {
+function averagePoint(points, xOverride) {
+    return {
+        x: xOverride ?? points.reduce((sum, point) => sum + point.x, 0) / points.length,
+        y: points.reduce((sum, point) => sum + point.y, 0) / points.length,
+    };
+}
+
+function getTrendPoints(points) {
     if (points.length < 2) return null;
-    const meanX = points.reduce((sum, point) => sum + point.x, 0) / points.length;
-    const meanY = points.reduce((sum, point) => sum + point.y, 0) / points.length;
-    const denominator = points.reduce((sum, point) => sum + (point.x - meanX) ** 2, 0);
-    const slope = denominator
-        ? points.reduce((sum, point) => sum + (point.x - meanX) * (point.y - meanY), 0) / denominator
-        : 0;
-    return { slope, intercept: meanY - slope * meanX };
+    if (points.length === 2) return points;
+    if (points.length === 3) {
+        return [points[0], averagePoint(points.slice(1))];
+    }
+
+    const splitIndex = Math.ceil(points.length / 2);
+    return [
+        averagePoint(points.slice(0, splitIndex)),
+        averagePoint(points.slice(splitIndex)),
+    ];
 }
 
 function ModalFrame({ children, onClose }) {
@@ -103,6 +114,42 @@ function ColorModal({ visible, color, onCancel, onConfirm }) {
     );
 }
 
+function DraggableMeasurementRow({ children, index, itemCount, onReorder }) {
+    const translateY = useRef(new Animated.Value(0)).current;
+    const panResponder = useMemo(
+        () =>
+            PanResponder.create({
+                onMoveShouldSetPanResponder: (_, gestureState) =>
+                    Math.abs(gestureState.dy) > 10 &&
+                    Math.abs(gestureState.dy) > Math.abs(gestureState.dx),
+                onPanResponderMove: (_, gestureState) => {
+                    translateY.setValue(gestureState.dy);
+                },
+                onPanResponderRelease: (_, gestureState) => {
+                    translateY.setValue(0);
+                    const targetIndex = Math.max(
+                        0,
+                        Math.min(index + Math.round(gestureState.dy / 68), itemCount - 1),
+                    );
+                    if (targetIndex !== index) {
+                        onReorder(index, targetIndex);
+                    }
+                },
+                onPanResponderTerminate: () => translateY.setValue(0),
+            }),
+        [index, itemCount, onReorder, translateY],
+    );
+
+    return (
+        <Animated.View
+            {...panResponder.panHandlers}
+            style={{ transform: [{ translateY }] }}
+        >
+            {children}
+        </Animated.View>
+    );
+}
+
 export function MeasurementChart({
     track,
     openModal,
@@ -110,6 +157,7 @@ export function MeasurementChart({
     onCloseModal,
     selectedTypes = [],
     onAddType,
+    onReorderTypes,
     onSaveMeasurement,
     onUpdateColor,
 }) {
@@ -128,7 +176,13 @@ export function MeasurementChart({
         () => [...new Set(trackedData.map((item) => item.type))],
         [trackedData],
     );
-    const types = [...new Set([...persistedTypes, ...selectedTypes])];
+    const types = [...new Set([...selectedTypes, ...persistedTypes])];
+    const reorderTypes = (fromIndex, toIndex) => {
+        const reorderedTypes = [...types];
+        const [movedType] = reorderedTypes.splice(fromIndex, 1);
+        reorderedTypes.splice(toIndex, 0, movedType);
+        onReorderTypes?.(reorderedTypes);
+    };
     const colorsById = useMemo(
         () => new Map((track.trackColors || []).map((item) => [item.id, item.color])),
         [track.trackColors],
@@ -146,11 +200,16 @@ export function MeasurementChart({
     const height = 235;
     const left = 34;
     const bottom = 40;
-    const dateSlotWidth = dates.length > 4 ? 68 : (width - left - 8) / Math.max(dates.length, 1);
-    const chartWidth = dates.length > 4 ? left + 8 + dateSlotWidth * dates.length : width;
+    const dateSlotWidth = dates.length > 4 ? 68 : (width - left - 8) / Math.max(dates.length + 1, 1);
+    const chartWidth = dates.length > 4 ? left + 8 + dateSlotWidth * (dates.length + 1) : width;
     const plotWidth = chartWidth - left - 8;
+    const slotWidth = plotWidth / Math.max(dates.length + 1, 1);
     const plotHeight = height - bottom - 8;
-    const groups = dates.map((date) => trackedData.filter((item) => item.date.slice(0, 10) === date));
+    const groups = dates.map((date) =>
+        types.flatMap((type) =>
+            trackedData.filter((item) => item.date.slice(0, 10) === date && item.type === type),
+        ),
+    );
     const barWidth = Math.max(10, Math.min(28, plotWidth / Math.max(dates.length * Math.max(types.length, 1) * 1.5, 1)));
     const yAxisTicks = [0, 0.25, 0.5, 0.75, 1];
     const formatValue = (value) => Number.isInteger(value) ? String(value) : value.toFixed(1);
@@ -187,7 +246,13 @@ export function MeasurementChart({
                 {types.map((type) => {
                     const definition = MEASUREMENT_TYPES.find((item) => item.key === type);
                     return (
-                        <View key={type}>
+                        <DraggableMeasurementRow
+                            key={type}
+                            index={types.indexOf(type)}
+                            itemCount={types.length}
+                            onReorder={reorderTypes}
+                        >
+                        <View>
                             <Text style={styles.legendText}>{definition?.label || type}</Text>
                             <View style={styles.inputRow}>
                             <FieldWithLabel
@@ -208,22 +273,23 @@ export function MeasurementChart({
                             />
                             <Pressable
                                 accessibilityRole="button"
-                                accessibilityLabel={`Cancel ${definition?.label || type} value`}
-                                onPress={() => setTypeValue(type, '')}
-                                style={styles.addButton}
-                            >
-                                <Ionicons name="return-up-back" size={22} color={Colors.subtitle} />
-                            </Pressable>
-                            <Pressable
-                                accessibilityRole="button"
                                 accessibilityLabel={`Save ${definition?.label || type} value`}
                                 onPress={() => saveValue(type)}
-                                style={[styles.addButton, { backgroundColor: Colors.buttonPrimary, borderRadius: 8 }]}
+                                style={trackStyles.iconButton}
                             >
                                 <Ionicons name="checkmark" size={22} color={Colors.white} />
                             </Pressable>
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={`Cancel ${definition?.label || type} value`}
+                                onPress={() => setTypeValue(type, '')}
+                                style={trackStyles.iconButton}
+                            >
+                                <Ionicons name="return-up-back" size={22} color={Colors.white} />
+                            </Pressable>
                             </View>
                         </View>
+                        </DraggableMeasurementRow>
                     );
                 })}
                 <Pressable
@@ -251,7 +317,7 @@ export function MeasurementChart({
                         <Line x1={left} y1={plotHeight} x2={chartWidth - 8} y2={plotHeight} stroke={Colors.subtitle} />
                         {groups.map((group, dateIndex) => group.map((measurement, indexInDate) => {
                             const typeIndex = types.indexOf(measurement.type);
-                            const x = left + (dateIndex + 0.5) * plotWidth / dates.length
+                            const x = left + (dateIndex + 0.5) * slotWidth
                                 + (indexInDate - (group.length - 1) / 2) * (barWidth + 3);
                             const barHeight = measurement.value / maxValue * (plotHeight - 12);
                             return (
@@ -271,7 +337,7 @@ export function MeasurementChart({
                         {dates.map((date, index) => (
                             <SvgText
                                 key={date}
-                                x={left + (index + 0.5) * plotWidth / dates.length}
+                                x={left + (index + 0.5) * slotWidth}
                                 y={height - 19}
                                 fill={Colors.subtitle}
                                 fontSize="9"
@@ -289,23 +355,46 @@ export function MeasurementChart({
                         {showTrend && types.map((type) => {
                             const points = trackedData
                                 .filter((item) => item.type === type)
-                                .map((item) => ({ x: dates.indexOf(item.date.slice(0, 10)), y: item.value }));
-                            const trend = regression(points);
-                            if (!trend || !points.length) return null;
-                            const y1 = plotHeight - (trend.intercept / maxValue) * (plotHeight - 12);
-                            const y2 = plotHeight - ((trend.intercept + trend.slope * (dates.length - 1)) / maxValue) * (plotHeight - 12);
-                            return (
-                                <Line
-                                    key={`trend-${type}`}
-                                    x1={left + plotWidth / dates.length / 2}
-                                    y1={y1}
-                                    x2={left + plotWidth - plotWidth / dates.length / 2}
-                                    y2={y2}
-                                    stroke={colorForType(type)}
-                                    strokeDasharray="5 4"
-                                    strokeWidth="2"
-                                />
-                            );
+                                .map((item) => ({
+                                    x: dates.indexOf(item.date.slice(0, 10)),
+                                    y: item.value,
+                                }));
+                            const trendPoints = getTrendPoints(points);
+                            if (!trendPoints) return null;
+                            const lastPoint = trendPoints[trendPoints.length - 1];
+                            const previousPoint = trendPoints[trendPoints.length - 2];
+                            const xDelta = lastPoint.x - previousPoint.x;
+                            const slope = xDelta
+                                ? (lastPoint.y - previousPoint.y) / xDelta
+                                : 0;
+                            const predictionPoint = {
+                                x: dates.length,
+                                y: lastPoint.y + slope * (dates.length - lastPoint.x),
+                            };
+                            const startPoint = points.length > 3
+                                ? {
+                                    x: 0,
+                                    y: trendPoints[0].y - slope * trendPoints[0].x,
+                                }
+                                : trendPoints[0];
+                            const linePoints = points.length > 3
+                                ? [startPoint, ...trendPoints, predictionPoint]
+                                : [...trendPoints, predictionPoint];
+                            return linePoints.slice(1).map((point, index) => {
+                                const previous = linePoints[index];
+                                return (
+                                    <Line
+                                        key={`trend-${type}-${index}`}
+                                        x1={left + (previous.x + 0.5) * slotWidth}
+                                        y1={plotHeight - (previous.y / maxValue) * (plotHeight - 12)}
+                                        x2={left + (point.x + 0.5) * slotWidth}
+                                        y2={plotHeight - (point.y / maxValue) * (plotHeight - 12)}
+                                        stroke={colorForType(type)}
+                                        strokeDasharray="5 4"
+                                        strokeWidth="2"
+                                    />
+                                );
+                            });
                         })}
                     </Svg>
                     </ScrollView>

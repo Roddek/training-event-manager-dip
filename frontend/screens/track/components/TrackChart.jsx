@@ -42,6 +42,7 @@ export function TrackChart({
     onOpenMeasurementModal,
     onCloseMeasurementModal,
     onAddMeasurementType,
+    onReorderMeasurementTypes,
     onSaveMeasurement,
     onUpdateColor,
 }) {
@@ -302,6 +303,7 @@ export function TrackChart({
                     onOpenModal={onOpenMeasurementModal}
                     onCloseModal={onCloseMeasurementModal}
                     onAddType={onAddMeasurementType}
+                    onReorderTypes={onReorderMeasurementTypes}
                     onSaveMeasurement={onSaveMeasurement}
                     onUpdateColor={onUpdateColor}
                 />

@@ -20,7 +20,7 @@ export const CHART_OPTIONS = [
     { key: CHARTS.PIE, label: 'Event distribution', icon: 'pie-chart' },
     { key: CHARTS.MUSCLE, label: 'Muscle gain', icon: 'trending-up' },
     { key: CHARTS.FAT, label: 'Fat loss', icon: 'trending-down' },
-    { key: CHARTS.MEASUREMENT, label: 'Measurements', icon: 'monitor-weight' },
+    { key: CHARTS.MEASUREMENT, label: 'Measurements', icon: 'body-outline' },
 ];
 
 export const FAT_DATA = [

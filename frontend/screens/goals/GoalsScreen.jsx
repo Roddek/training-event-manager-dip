@@ -4,13 +4,12 @@ import { formatDateYMD } from '@/shared/constants/date';
 import { DropdownCard } from './components/DropdownCard';
 import { FieldWithLabel } from '@/shared/components/ui/FieldWithLabel';
 import { IconSymbol } from '@/shared/components/ui/icon-symbol';
-import { FAB } from 'react-native-paper';
 import { MODALS, useModals } from '@/hooks/useModal';
 import { AXIOS_METHODS, doApiCall, useApi } from '@/hooks/useApi';
 import { AppButton } from '@/shared/components/ui/AppButton';
+import { OptionFab } from '@/shared/components/ui/OptionFab';
 import { SwipeToDismiss } from '@/shared/components/ui/SwipeToDismiss';
 import { useEffect, useState } from 'react';
-import DropdownSelect from '@/shared/components/DropdownSelect';
 // import ParallaxScrollView from '@/shared/components/parallax-scroll-view';
 // import { ThemedView } from '@/components/themed-view';
 // import { IconSymbol } from '@/shared/components/ui/icon-symbol';
@@ -19,6 +18,19 @@ import DropdownSelect from '@/shared/components/DropdownSelect';
 import { style } from './style/styles.js';
 import { GOAL_TYPES } from './constants/goalConstants';
 import { makeLocalId } from './utils/goalUtils';
+
+const GOAL_FAB_OPTIONS = GOAL_TYPES.map((goal, index) => ({
+    ...goal,
+    key: `${goal.type}-${goal.exerciseType || index}`,
+    label: goal.name,
+    icon: goal.type === 'WEIGHT_LOSS'
+        ? 'trending-down'
+        : goal.type === 'MUSCLE_GAIN'
+            ? 'trending-up'
+            : goal.type === 'BMI'
+                ? 'body-outline'
+                : 'barbell-outline',
+}));
 
 export default function GoalsScreen() {
     const { showModal } = useModals();
@@ -157,14 +169,16 @@ export default function GoalsScreen() {
         );
     };
 
-    const handleAddGoalCard = () => {
+    const handleAddGoalCard = (selectedGoal) => {
         setGoalsList((prev) => [
             ...prev,
             {
                 _localId: makeLocalId(),
-                name: '',
-                type: '',
-                params: {},
+                name: selectedGoal.name,
+                type: selectedGoal.type,
+                params: selectedGoal.exerciseType
+                    ? { exerciseType: selectedGoal.exerciseType }
+                    : {},
                 currentValue: '',
                 targetValue: '',
                 targetDate: '',
@@ -222,37 +236,7 @@ export default function GoalsScreen() {
                         >
                             <DropdownCard
                                 headerRowComponent={
-                                    <DropdownSelect
-                                        initialItems={GOAL_TYPES}
-                                        placeholder="Select goal type"
-                                        value={goal?.name ?? ''}
-                                        readOnly
-                                        searchable={false}
-                                        allowDelete={false}
-                                        showColorDot={false}
-                                        onSelect={(selected) => {
-                                            if (!selected || typeof selected === 'string') {
-                                                return;
-                                            }
-                                            setGoalsList((prev) =>
-                                                prev.map((item, itemIndex) =>
-                                                    itemIndex === index
-                                                        ? {
-                                                              ...item,
-                                                              name: selected?.name ?? '',
-                                                              type: selected?.type ?? '',
-                                                              params: selected?.exerciseType
-                                                                  ? {
-                                                                        exerciseType:
-                                                                            selected.exerciseType,
-                                                                    }
-                                                                  : {},
-                                                          }
-                                                        : item,
-                                                ),
-                                            );
-                                        }}
-                                    />
+                                    <Text style={style.goalTitle}>{goal?.name || 'Goal'}</Text>
                                 }
                             >
                                 <View style={style.goalContainer}>
@@ -331,7 +315,11 @@ export default function GoalsScreen() {
                 ))}
             </ScrollView>
 
-            <FAB icon="plus" style={style.fab} color={Colors.white} onPress={handleAddGoalCard} />
+            <OptionFab
+                options={GOAL_FAB_OPTIONS}
+                onSelect={handleAddGoalCard}
+                accessibilityLabel="Open goal options"
+            />
         </View>
         // </ParallaxScrollView>
     );
