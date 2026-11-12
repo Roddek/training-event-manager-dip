@@ -34,6 +34,8 @@ export default function TrackScreen() {
     const [isLineChartTouching, setIsLineChartTouching] = useState(false);
     const [initialBodyWeight, setInitialBodyWeight] = useState('');
     const [currentBodyWeightInputs, setCurrentBodyWeightInputs] = useState({});
+    const [measurementModalTrackId, setMeasurementModalTrackId] = useState(null);
+    const [measurementTypesByTrack, setMeasurementTypesByTrack] = useState({});
     const dashboardChartIds = useMemo(
         () => new Set((dashboardRaw?.charts || []).map((chart) => chart.id)),
         [dashboardRaw],
@@ -275,11 +277,11 @@ export default function TrackScreen() {
         }
         doApiCall(
             AXIOS_METHODS.POST,
-            `/track/${track.id}/tracked-lbm`,
+            `/track/${track.id}/data`,
             () => refreshTracks(),
             (errorMessage) =>
                 Alert.alert('Unable to save body weight', errorMessage || 'Please try again.'),
-            { lbm: calculateCurrentLeanBodyMass(weight, bodyFat), date: new Date().toISOString() },
+            { type: 'lbm', value: calculateCurrentLeanBodyMass(weight, bodyFat), date: new Date().toISOString() },
         );
     };
 
@@ -292,18 +294,18 @@ export default function TrackScreen() {
         }
         doApiCall(
             AXIOS_METHODS.POST,
-            `/track/${track.id}/tracked-fat-mass`,
+            `/track/${track.id}/data`,
             () => refreshTracks(),
             (errorMessage) =>
                 Alert.alert('Unable to save body weight', errorMessage || 'Please try again.'),
-            { fatMassKg: weight * (bodyFat / 100), date: new Date().toISOString() },
+            { type: 'fatMass', value: weight * (bodyFat / 100), date: new Date().toISOString() },
         );
     };
 
     const deleteTrackedLBM = (track, trackedLBMId) => {
         doApiCall(
             AXIOS_METHODS.DELETE,
-            `/track/${track.id}/tracked-lbm/${trackedLBMId}`,
+            `/track/${track.id}/data/${trackedLBMId}`,
             () => refreshTracks(),
             (errorMessage) =>
                 Alert.alert('Unable to revert body weight', errorMessage || 'Please try again.'),
@@ -313,7 +315,7 @@ export default function TrackScreen() {
     const deleteTrackedFatMass = (track, trackedFatMassId) => {
         doApiCall(
             AXIOS_METHODS.DELETE,
-            `/track/${track.id}/tracked-fat-mass/${trackedFatMassId}`,
+            `/track/${track.id}/data/${trackedFatMassId}`,
             () => refreshTracks(),
             (errorMessage) =>
                 Alert.alert('Unable to revert body weight', errorMessage || 'Please try again.'),
@@ -325,10 +327,58 @@ export default function TrackScreen() {
         doApiCall(
             AXIOS_METHODS.POST,
             '/track',
-            () => refreshTracks(),
+            (responseData) => {
+                refreshTracks();
+                if (chartType === 'measurement' && responseData?.id) {
+                    setMeasurementModalTrackId(responseData.id);
+                }
+            },
             (errorMessage) =>
                 Alert.alert('Unable to add chart', errorMessage || 'Please try again.'),
             { chartType },
+        );
+    };
+
+    const saveMeasurement = (track, measurement, onSaved) => {
+        doApiCall(
+            AXIOS_METHODS.PATCH,
+            `/track/${track.id}`,
+            () => {
+                refreshTracks();
+                if (measurement.type === 'bodyFatPct') {
+                    doApiCall(
+                        AXIOS_METHODS.PATCH,
+                        '/user',
+                        () => {},
+                        (errorMessage) =>
+                            Alert.alert(
+                                'Unable to update profile',
+                                errorMessage || 'Please try again.',
+                            ),
+                        { currentBodyFatPct: measurement.value },
+                    );
+                }
+                onSaved?.();
+            },
+            (errorMessage) =>
+                Alert.alert('Unable to save measurement', errorMessage || 'Please try again.'),
+            {
+                measurementType: measurement.type,
+                value: measurement.value,
+                colorId: measurement.colorId || undefined,
+                date: new Date().toISOString(),
+            },
+        );
+    };
+
+    const updateMeasurementColor = (track, measurementType, color, colorId) => {
+        doApiCall(
+            AXIOS_METHODS.PATCH,
+            `/track/${track.id}`,
+            () => refreshTracks(),
+            (errorMessage) =>
+                Alert.alert('Unable to save chart color', errorMessage || 'Please try again.'),
+            { measurementType, color, colorId },
         );
     };
 
@@ -376,6 +426,16 @@ export default function TrackScreen() {
                     tracks.map((track) => {
                         const muscleChart = getMuscleChart(track);
                         const fatChart = getFatChart(track);
+                        const trackedLBMs = (track.trackedDatas || [])
+                            .filter((item) => item.type === 'lbm')
+                            .map((item) => ({ id: item.id, lbm: item.value, date: item.date }));
+                        const trackedFatMasses = (track.trackedDatas || [])
+                            .filter((item) => item.type === 'fatMass')
+                            .map((item) => ({
+                                id: item.id,
+                                fatMassKg: item.value,
+                                date: item.date,
+                            }));
 
                         return (
                         <View key={track.id} style={styles.chartSpacing}>
@@ -412,8 +472,8 @@ export default function TrackScreen() {
                                         initialLBM={track.initialLBM}
                                         initialFatMass={fatChart.data[0]?.fatMassKg}
                                         startDate={track.startDate}
-                                        trackedLBMs={track.trackedLBMs || []}
-                                        trackedFatMasses={track.trackedFatMasses || []}
+                                        trackedLBMs={trackedLBMs}
+                                        trackedFatMasses={trackedFatMasses}
                                         currentBodyWeightInput={
                                             currentBodyWeightInputs[track.id] || ''
                                         }
@@ -427,22 +487,20 @@ export default function TrackScreen() {
                                             addTrackedLBM(track, value)
                                         }
                                         onRevertCurrentBodyWeight={() =>
-                                            track.trackedLBMs?.length &&
+                                            trackedLBMs.length &&
                                             deleteTrackedLBM(
                                                 track,
-                                                track.trackedLBMs[track.trackedLBMs.length - 1].id,
+                                                trackedLBMs[trackedLBMs.length - 1].id,
                                             )
                                         }
                                         onSaveCurrentFatMass={(value) =>
                                             addTrackedFatMass(track, value)
                                         }
                                         onRevertCurrentFatMass={() =>
-                                            track.trackedFatMasses?.length &&
+                                            trackedFatMasses.length &&
                                             deleteTrackedFatMass(
                                                 track,
-                                                track.trackedFatMasses[
-                                                    track.trackedFatMasses.length - 1
-                                                ].id,
+                                                trackedFatMasses[trackedFatMasses.length - 1].id,
                                             )
                                         }
                                         muscleMonths={muscleMonths}
@@ -453,6 +511,28 @@ export default function TrackScreen() {
                                         onLineChartTouchEnd={() => setIsLineChartTouching(false)}
                                         isOnDashboard={dashboardChartIds.has(track.id)}
                                         onToggleDashboard={() => toggleDashboardChart(track.id)}
+                                        measurementTrack={track}
+                                        measurementModalVisible={measurementModalTrackId === track.id}
+                                        selectedMeasurementTypes={
+                                            measurementTypesByTrack[track.id] || []
+                                        }
+                                        onOpenMeasurementModal={() => setMeasurementModalTrackId(track.id)}
+                                        onCloseMeasurementModal={() => setMeasurementModalTrackId(null)}
+                                        onAddMeasurementType={(type) =>
+                                            setMeasurementTypesByTrack((previous) => ({
+                                                ...previous,
+                                                [track.id]: [
+                                                    ...(previous[track.id] || []),
+                                                    type,
+                                                ],
+                                            }))
+                                        }
+                                        onSaveMeasurement={(measurement, onSaved) =>
+                                            saveMeasurement(track, measurement, onSaved)
+                                        }
+                                        onUpdateColor={(type, color, colorId) =>
+                                            updateMeasurementColor(track, type, color, colorId)
+                                        }
                                     />
                                 )}
                             </SwipeToDismiss>

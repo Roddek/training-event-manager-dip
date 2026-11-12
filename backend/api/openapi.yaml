@@ -316,63 +316,30 @@ paths:
                     $ref: '#/components/responses/RequestStatusResponse'
                 default:
                     $ref: '#/components/responses/APIErrorResponse'
-    /track/{trackId}/tracked-lbm:
+    /track/{trackId}/data:
         post:
             tags:
                 - Tracks
-            summary: Add a tracked LBM measurement
-            operationId: addTrackedLBM
+            summary: Add tracked data
+            operationId: addTrackedData
             parameters:
                 - $ref: '#/components/parameters/TrackIdParam'
             requestBody:
-                $ref: '#/components/requestBodies/TrackedLBMRequestBody'
+                $ref: '#/components/requestBodies/TrackedDataRequestBody'
             responses:
                 200:
                     $ref: '#/components/responses/RequestStatusResponse'
                 default:
                     $ref: '#/components/responses/APIErrorResponse'
-    /track/{trackId}/tracked-lbm/{trackedLBMId}:
+    /track/{trackId}/data/{trackedDataId}:
         delete:
             tags:
                 - Tracks
-            summary: Delete a tracked LBM measurement
-            operationId: deleteTrackedLBM
+            summary: Delete tracked data
+            operationId: deleteTrackedData
             parameters:
                 - $ref: '#/components/parameters/TrackIdParam'
-                - name: trackedLBMId
-                  in: path
-                  required: true
-                  schema:
-                      type: string
-            responses:
-                200:
-                    $ref: '#/components/responses/RequestStatusResponse'
-                default:
-                    $ref: '#/components/responses/APIErrorResponse'
-    /track/{trackId}/tracked-fat-mass:
-        post:
-            tags:
-                - Tracks
-            summary: Add a tracked fat mass measurement
-            operationId: addTrackedFatMass
-            parameters:
-                - $ref: '#/components/parameters/TrackIdParam'
-            requestBody:
-                $ref: '#/components/requestBodies/TrackedFatMassRequestBody'
-            responses:
-                200:
-                    $ref: '#/components/responses/RequestStatusResponse'
-                default:
-                    $ref: '#/components/responses/APIErrorResponse'
-    /track/{trackId}/tracked-fat-mass/{trackedFatMassId}:
-        delete:
-            tags:
-                - Tracks
-            summary: Delete a tracked fat mass measurement
-            operationId: deleteTrackedFatMass
-            parameters:
-                - $ref: '#/components/parameters/TrackIdParam'
-                - name: trackedFatMassId
+                - name: trackedDataId
                   in: path
                   required: true
                   schema:
@@ -495,6 +462,9 @@ components:
                     type: string
                 color:
                     type: string
+                colorId:
+                    type: string
+                    nullable: true
         Tags:
             type: array
             items:
@@ -568,6 +538,7 @@ components:
                         - pie
                         - muscle
                         - fat
+                        - measurement
                 initialLBM:
                     type: number
                     format: float
@@ -576,14 +547,20 @@ components:
                     type: string
                     format: date-time
                     nullable: true
-                trackedLBMs:
+                trackColors:
                     type: array
                     items:
-                        $ref: '#/components/schemas/TrackedLBM'
-                trackedFatMasses:
+                        type: object
+                        required: [id, color]
+                        properties:
+                            id:
+                                type: string
+                            color:
+                                type: string
+                trackedDatas:
                     type: array
                     items:
-                        $ref: '#/components/schemas/TrackedFatMass'
+                        $ref: '#/components/schemas/TrackedData'
         TrackUpdate:
             type: object
             additionalProperties: false
@@ -594,34 +571,46 @@ components:
                 startDate:
                     type: string
                     format: date-time
-        TrackedLBM:
+                measurementType:
+                    type: string
+                value:
+                    type: number
+                date:
+                    type: string
+                    format: date-time
+                colorId:
+                    type: string
+                    nullable: true
+                color:
+                    type: string
+        TrackedData:
             type: object
             required:
-                - lbm
+                - type
+                - value
                 - date
             properties:
                 id:
                     type: string
-                lbm:
+                type:
+                    type: string
+                    enum:
+                        - bodyFatPct
+                        - musclePct
+                        - BMI
+                        - RM
+                        - weight
+                        - visceral
+                        - lbm
+                        - fatMass
+                value:
                     type: number
-                    format: float
                 date:
                     type: string
                     format: date-time
-        TrackedFatMass:
-            type: object
-            required:
-                - fatMassKg
-                - date
-            properties:
-                id:
+                colorId:
                     type: string
-                fatMassKg:
-                    type: number
-                    format: float
-                date:
-                    type: string
-                    format: date-time
+                    nullable: true
         Tracks:
             type: array
             items:
@@ -676,20 +665,13 @@ components:
                 application/json:
                     schema:
                         $ref: '#/components/schemas/TrackUpdate'
-        TrackedLBMRequestBody:
-            description: Tracked LBM measurement request body
+        TrackedDataRequestBody:
+            description: Tracked data request body
             required: true
             content:
                 application/json:
                     schema:
-                        $ref: '#/components/schemas/TrackedLBM'
-        TrackedFatMassRequestBody:
-            description: Tracked fat mass measurement request body
-            required: true
-            content:
-                application/json:
-                    schema:
-                        $ref: '#/components/schemas/TrackedFatMass'
+                        $ref: '#/components/schemas/TrackedData'
     responses:
         APIErrorResponse:
             description: An error response

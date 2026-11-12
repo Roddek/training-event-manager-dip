@@ -20,10 +20,38 @@ export const addDashboardChart = (trackId) =>
     request('/dashboard/charts', { method: 'POST', body: JSON.stringify({ trackId }) });
 export const removeDashboardChart = (trackId) =>
     request(`/dashboard/charts/${encodeURIComponent(trackId)}`, { method: 'DELETE' });
+export const updateDashboardOrder = (trackIds) =>
+    request('/dashboard/charts', {
+        method: 'PATCH',
+        body: JSON.stringify({ trackIds }),
+    });
+export const addTrackedLBM = (trackId, lbm) =>
+    request(`/track/${encodeURIComponent(trackId)}/data`, {
+        method: 'POST',
+        body: JSON.stringify({ type: 'lbm', value: lbm, date: new Date().toISOString() }),
+    });
+export const deleteTrackedLBM = (trackId, measurementId) =>
+    request(`/track/${encodeURIComponent(trackId)}/data/${encodeURIComponent(measurementId)}`, {
+        method: 'DELETE',
+    });
+export const addTrackedFatMass = (trackId, fatMassKg) =>
+    request(`/track/${encodeURIComponent(trackId)}/data`, {
+        method: 'POST',
+        body: JSON.stringify({ type: 'fatMass', value: fatMassKg, date: new Date().toISOString() }),
+    });
+export const deleteTrackedFatMass = (trackId, measurementId) =>
+    request(`/track/${encodeURIComponent(trackId)}/data/${encodeURIComponent(measurementId)}`, {
+        method: 'DELETE',
+    });
+export const getBackendHealth = async () => {
+    const response = await fetch(`${apiUrl}/health`);
+    if (!response.ok) throw new Error('Backend is unavailable');
+    return true;
+};
 
 export function subscribeToDashboard(onUpdate, onError) {
     const socket = io(socketUrl, { reconnection: true });
     socket.on('dashboard:updated', onUpdate);
     socket.on('connect_error', onError);
-    return () => socket.close();
+    return { socket, unsubscribe: () => socket.close() };
 }

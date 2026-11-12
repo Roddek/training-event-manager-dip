@@ -3,7 +3,7 @@ const { Schema, model } = require('mongoose');
 const TrackSchema = new Schema({
     chartType: {
         type: String,
-        enum: ['bar', 'pie', 'muscle', 'fat'],
+        enum: ['bar', 'pie', 'muscle', 'fat', 'measurement'],
         required: true,
     },
     initialLBM: {

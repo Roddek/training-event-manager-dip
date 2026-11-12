@@ -1,8 +1,7 @@
 function DeleteTrack({ models }) {
     return async function deleteTrack({ params: { trackId }, req }) {
         await models.Track.findByIdAndDelete(trackId);
-        await models.TrackedLBM.deleteMany({ trackId });
-        await models.TrackedFatMass.deleteMany({ trackId });
+        await models.TrackedData.deleteMany({ trackId });
         const dashboard = models.RemoteDashboard
             ? await models.RemoteDashboard.findOne({ key: 'default' })
             : null;

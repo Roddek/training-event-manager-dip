@@ -1,20 +1,17 @@
 const DASHBOARD_KEY = 'default';
 
-function serializeTrack(track, measurements, order) {
+function serializeTrack(track, trackedDatas, order) {
     return {
         id: track._id.toString(),
         chartType: track.chartType,
         initialLBM: track.initialLBM,
-        startDate: track.startDate ? track.startDate.toISOString() : null,
+        startDate: (track.startDate || track._id.getTimestamp()).toISOString(),
         order,
-        trackedLBMs: measurements.lbm.map((item) => ({
+        trackedDatas: trackedDatas.map((item) => ({
             id: item._id.toString(),
-            lbm: item.lbm,
-            date: item.date.toISOString(),
-        })),
-        trackedFatMasses: measurements.fat.map((item) => ({
-            id: item._id.toString(),
-            fatMassKg: item.fatMassKg,
+            value: item.value,
+            type: item.type,
+            colorId: item.colorId?.toString() || null,
             date: item.date.toISOString(),
         })),
     };
@@ -40,11 +37,10 @@ async function getDashboard({ models }) {
     for (const entry of entries) {
         const track = trackById.get(entry.trackId.toString());
         if (!track) continue;
-        const [lbm, fat] = await Promise.all([
-            models.TrackedLBM.find({ trackId: track._id }).sort({ date: 1 }).lean(),
-            models.TrackedFatMass.find({ trackId: track._id }).sort({ date: 1 }).lean(),
-        ]);
-        charts.push(serializeTrack(track, { lbm, fat }, entry.order));
+        const trackedDatas = await models.TrackedData.find({ trackId: track._id })
+            .sort({ date: 1 })
+            .lean();
+        charts.push(serializeTrack(track, trackedDatas, entry.order));
     }
 
     const [events, user] = await Promise.all([

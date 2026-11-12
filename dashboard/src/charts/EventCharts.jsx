@@ -13,5 +13,5 @@ export function EventDonutChart({ events }) {
         cursor += event.value;
         return `${event.color} ${start}deg ${(cursor / total) * 360}deg`;
     }).join(', ');
-    return <div className="donut-wrap"><div className="donut" style={{ background: `conic-gradient(${gradient})` }}><strong>{total}</strong><span>events</span></div><div className="legend">{events.map((event) => <span key={event.name}><i style={{ background: event.color }} />{event.name}: {event.value} ({Math.round((event.value / total) * 100)}%)</span>)}</div></div>;
+    return <div className="donut-wrap"><div className="donut-box"><div className="donut" style={{ background: `conic-gradient(${gradient})` }}><strong>{total}</strong><span>events</span></div></div><div className="legend">{events.map((event) => <span key={event.name}><i style={{ background: event.color }} />{event.name}: {event.value} ({Math.round((event.value / total) * 100)}%)</span>)}</div></div>;
 }

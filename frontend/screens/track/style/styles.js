@@ -96,6 +96,7 @@ export const styles = StyleSheet.create({
     },
     chartTitle: {
         color: Colors.title,
+        flex: 1,
         fontFamily: Fonts.sans,
         fontSize: 18,
         fontWeight: '800',
@@ -109,10 +110,17 @@ export const styles = StyleSheet.create({
         position: 'relative',
         zIndex: 20,
     },
+    chartActions: {
+        alignItems: 'center',
+        flexDirection: 'row',
+        gap: 8,
+        marginLeft: 8,
+    },
     infoButton: {
         alignItems: 'center',
         height: 28,
         justifyContent: 'center',
+        marginRight: 0,
         width: 28,
     },
     infoTooltip: {
@@ -125,7 +133,7 @@ export const styles = StyleSheet.create({
         paddingHorizontal: 10,
         paddingVertical: 8,
         position: 'absolute',
-        right: 0,
+        right: 32,
         shadowColor: Colors.cardShadow,
         shadowOffset: { width: 0, height: 3 },
         shadowOpacity: 0.18,
