@@ -7,9 +7,10 @@ const NOW = new Date('2026-01-01T00:00:00.000Z');
 
 function getProfile(overrides = {}) {
     return {
-        heightCm: 180,
+        height: 180,
         weightKg: 80,
-        ageYears: 30,
+        weight: 80,
+        age: 30,
         isMale: true,
         activityLevel: 2,
         ...overrides,
