@@ -87,4 +87,38 @@ describe('GetDashboard', () => {
             { upsert: true, returnDocument: 'after' },
         );
     });
+
+    test('exposes an endpoint factory that delegates to getDashboard', async () => {
+        const models = {
+            RemoteDashboard: {
+                findOneAndUpdate: jest.fn().mockResolvedValue({ charts: [] }),
+            },
+            Track: {
+                find: jest.fn().mockReturnValue({
+                    lean: jest.fn().mockResolvedValue([]),
+                }),
+            },
+            TrackedData: {
+                find: jest.fn(),
+            },
+            Event: {
+                find: jest.fn().mockReturnValue({
+                    populate: jest.fn().mockReturnValue({
+                        lean: jest.fn().mockResolvedValue([]),
+                    }),
+                }),
+            },
+            User: {
+                findOne: jest.fn().mockReturnValue({
+                    lean: jest.fn().mockResolvedValue(null),
+                }),
+            },
+        };
+        const endpoint = require('./GetDashboard')({ models });
+        await expect(endpoint()).resolves.toEqual({
+            charts: [],
+            events: [],
+            user: null,
+        });
+    });
 });

@@ -1,3 +1,7 @@
+jest.mock('../dashboard/GetDashboard', () => ({
+    getDashboard: jest.fn().mockResolvedValue({ charts: [] }),
+}));
+
 const AddTrackedData = require('./AddTrackedData');
 
 describe('AddTrackedData', () => {
@@ -68,5 +72,20 @@ describe('AddTrackedData', () => {
             message: 'Track was not found',
             statusCode: 400,
         });
+    });
+
+    test('uses the default color and emits dashboard updates when requested', async () => {
+        const models = createModels();
+        const io = { emit: jest.fn() };
+        const req = { app: { get: jest.fn().mockReturnValue(io) } };
+
+        await AddTrackedData({ models })({
+            params: { trackId: 'track-1' },
+            data: { type: 'weight', value: 80 },
+            req,
+        });
+
+        expect(models.TrackColor).toHaveBeenCalledWith({ color: '#2563eb' });
+        expect(io.emit).toHaveBeenCalledWith('dashboard:updated', expect.anything());
     });
 });
