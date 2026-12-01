@@ -58,18 +58,19 @@ export function FieldWithLabel({
     placeholderTextColor = Colors.placeholder,
     inputProps,
     containerStyle,
+    inputStyle,
 }) {
     return (
         <View style={[fieldStyles.field, containerStyle]}>
             {label ? <Text style={fieldStyles.label}>{label}</Text> : null}
             <View style={fieldStyles.inputRow}>
                 <TextInput
-                    style={fieldStyles.input}
                     placeholderTextColor={placeholderTextColor}
                     onChangeText={onChangeText}
                     value={value}
                     placeholder={placeholder}
                     keyboardType={keyboardType}
+                    style={[fieldStyles.input, inputStyle]}
                     {...inputProps}
                 />
                 {unitLabel ? (

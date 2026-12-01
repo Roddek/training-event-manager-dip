@@ -1,0 +1,119 @@
+import React from 'react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import HomeScreen from '@/screens/home/HomeScreen';
+import { ModalContextProvider } from '@/hooks/useModal';
+
+const mockEventApiCall = jest.fn();
+const mockPostEvent = jest.fn();
+
+jest.mock('@/hooks/useApi', () => {
+    const actual = jest.requireActual('@/hooks/useApi');
+    return {
+        ...actual,
+        useApi: (method, uri) => {
+            if (uri === '/event') return [[], false, false, mockEventApiCall];
+            if (uri === '/tag') return [[{ name: 'Training', color: '#123456' }], false, false];
+            return [false, false, false, jest.fn()];
+        },
+        doApiCall: (...args) => {
+            mockPostEvent(...args);
+        },
+    };
+});
+
+jest.mock('react-native-calendars', () => {
+    const React = require('react');
+    const { Text, View } = require('react-native');
+
+    return {
+        Calendar: ({ dayComponent }) => (
+                <View>
+                    {React.cloneElement(
+                        dayComponent({
+                            date: { dateString: '2025-03-15', day: 15 },
+                            state: 'current',
+                        }),
+                        { accessibilityRole: 'button', accessibilityLabel: 'March 15' },
+                    )}
+                <Text>Calendar</Text>
+            </View>
+        ),
+    };
+});
+
+function renderHome() {
+    return render(
+        <ModalContextProvider>
+            <HomeScreen />
+        </ModalContextProvider>,
+    );
+}
+
+function openEventPopup() {
+    fireEvent(screen.getByRole('button', { name: 'March 15' }), 'onLongPress');
+}
+
+describe('Home event creation popup integration', () => {
+    beforeEach(() => {
+        mockEventApiCall.mockReset();
+        mockPostEvent.mockReset();
+    });
+
+    it('opens from a calendar date, exposes fields, and cancels without creating an event', () => {
+        renderHome();
+        openEventPopup();
+
+        expect(screen.getByText('Add Event')).toBeOnTheScreen();
+        expect(screen.getByPlaceholderText('Event Name')).toBeOnTheScreen();
+        expect(screen.getByPlaceholderText('Select tag')).toBeOnTheScreen();
+        expect(screen.getByPlaceholderText('Color')).toBeOnTheScreen();
+
+        fireEvent.press(screen.getByRole('button', { name: 'Close modal' }));
+        expect(screen.queryByText('Add Event')).not.toBeOnTheScreen();
+        expect(mockPostEvent).not.toHaveBeenCalled();
+    });
+
+    it('maintains event name, tag, color, and calendar-selected date in the API payload', async () => {
+        renderHome();
+        openEventPopup();
+
+        fireEvent.changeText(screen.getByPlaceholderText('Event Name'), 'Morning run');
+        fireEvent(screen.getByPlaceholderText('Select tag'), 'onFocus');
+        fireEvent.press(screen.getByText('Training'));
+        fireEvent.changeText(screen.getByPlaceholderText('Color'), '#abcdef');
+        fireEvent.press(screen.getByText('Save'));
+
+        await waitFor(() => expect(mockPostEvent).toHaveBeenCalled());
+        expect(mockPostEvent.mock.calls[0][0]).toBe('POST');
+        expect(mockPostEvent.mock.calls[0][1]).toBe('/event');
+        expect(mockPostEvent.mock.calls[0][4]).toEqual({
+            name: 'Morning run',
+            date: '2025-03-15',
+            tag: { name: 'Training', color: '#abcdef' },
+        });
+    });
+
+    it('reloads events and closes after a successful creation response', async () => {
+        renderHome();
+        openEventPopup();
+        fireEvent.changeText(screen.getByPlaceholderText('Event Name'), 'Swim');
+        fireEvent.press(screen.getByText('Save'));
+
+        const [, , onSuccess] = mockPostEvent.mock.calls[0];
+        onSuccess({ id: 'event-1' });
+        await waitFor(() => expect(mockEventApiCall).toHaveBeenCalled());
+        expect(screen.queryByText('Add Event')).not.toBeOnTheScreen();
+    });
+
+    it('keeps the popup open and receives the API failure callback', async () => {
+        renderHome();
+        openEventPopup();
+        fireEvent.changeText(screen.getByPlaceholderText('Event Name'), 'Failed event');
+        fireEvent.press(screen.getByText('Save'));
+
+        const [, , , onFailure] = mockPostEvent.mock.calls[0];
+        expect(onFailure).toEqual(expect.any(Function));
+        await waitFor(() => expect(screen.getByText('Add Event')).toBeOnTheScreen());
+        expect(screen.getByDisplayValue('Failed event')).toBeOnTheScreen();
+    });
+});
