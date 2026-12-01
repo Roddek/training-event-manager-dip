@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "jest",
+    "migrate:series-dashboard": "node scripts/migrateSeriesDashboard.js",
     "test:coverage": "jest --coverage --coverageReporters=text --coverageReporters=html --coverageReporters=lcov"
   },
   "author": "",

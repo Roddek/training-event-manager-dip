@@ -12,9 +12,9 @@ const TRACKED_DATA_TYPES = [
 ];
 
 const TrackedDataSchema = new Schema({
-    trackId: {
+    seriesId: {
         type: Schema.Types.ObjectId,
-        ref: 'Track',
+        ref: 'TrackDataSeries',
         required: true,
         index: true,
     },
@@ -23,19 +23,9 @@ const TrackedDataSchema = new Schema({
         required: true,
         min: 0,
     },
-    type: {
-        type: String,
-        enum: TRACKED_DATA_TYPES,
-        required: true,
-    },
     date: {
         type: Date,
         required: true,
-    },
-    colorId: {
-        type: Schema.Types.ObjectId,
-        ref: 'TrackColor',
-        default: null,
     },
 });
 

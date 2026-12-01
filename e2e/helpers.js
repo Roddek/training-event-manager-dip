@@ -5,8 +5,8 @@ const Tag = require('../backend/models/Tag');
 const Event = require('../backend/models/Event');
 const Track = require('../backend/models/Track');
 const TrackedData = require('../backend/models/TrackedData');
-const TrackColor = require('../backend/models/TrackColor');
-const RemoteDashboard = require('../backend/models/RemoteDashboard');
+const TrackDataSeries = require('../backend/models/TrackDataSeries');
+const RemoteDashboardChart = require('../backend/models/RemoteDashboardChart');
 
 const backendURL = `http://127.0.0.1:${process.env.PORT || 3100}`;
 
@@ -24,8 +24,8 @@ async function clearDatabase() {
         Event.deleteMany({}),
         Track.deleteMany({}),
         TrackedData.deleteMany({}),
-        TrackColor.deleteMany({}),
-        RemoteDashboard.deleteMany({}),
+        TrackDataSeries.deleteMany({}),
+        RemoteDashboardChart.deleteMany({}),
     ]);
 }
 
@@ -65,28 +65,33 @@ async function seedDashboard(chartTypes = ['bar', 'pie'], availableChartTypes = 
         tracks[chartType] = track;
     }
     if (tracks.muscle) {
-        await TrackedData.create({
+        const series = await TrackDataSeries.create({
             trackId: tracks.muscle._id,
             type: 'lbm',
+            color: '#2563eb',
+        });
+        await TrackedData.create({
+            seriesId: series._id,
             value: 62,
             date: new Date('2026-01-15T00:00:00.000Z'),
         });
     }
     if (tracks.fat) {
-        await TrackedData.create({
+        const series = await TrackDataSeries.create({
             trackId: tracks.fat._id,
             type: 'fatMass',
+            color: '#dc2626',
+        });
+        await TrackedData.create({
+            seriesId: series._id,
             value: 15,
             date: new Date('2026-01-15T00:00:00.000Z'),
         });
     }
-    await RemoteDashboard.create({
-        key: 'default',
-        charts: chartTypes.map((chartType, order) => ({
+    await RemoteDashboardChart.create(chartTypes.map((chartType, order) => ({
             trackId: tracks[chartType]._id,
             order,
-        })),
-    });
+        })));
     return tracks;
 }
 

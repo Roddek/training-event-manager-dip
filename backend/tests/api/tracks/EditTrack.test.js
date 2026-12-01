@@ -76,17 +76,13 @@ describe('EditTrack', () => {
         expect(dateOnly.startDate).toEqual(new Date('2026-02-01'));
     });
 
-    test('adds measurement data with a supplied or generated color', async () => {
+    test('adds measurement data to its typed series', async () => {
         const save = jest.fn().mockResolvedValue();
         const trackedData = jest.fn().mockImplementation((values) => ({ ...values, save }));
-        const color = jest.fn().mockImplementation((values) => ({
-            ...values,
-            _id: 'color-1',
-            save: jest.fn().mockResolvedValue({ _id: 'color-1' }),
-        }));
+        const findOneAndUpdate = jest.fn().mockResolvedValue({ _id: 'series-1' });
         const models = {
             ...trackModel({ chartType: 'measurement' }),
-            TrackColor: color,
+            TrackDataSeries: { findOneAndUpdate },
             TrackedData: trackedData,
         };
 
@@ -94,29 +90,27 @@ describe('EditTrack', () => {
             params: { trackId: 'track-1' },
             data: { measurementType: 'weight', value: 80, date: '2026-01-02' },
         })).resolves.toEqual({ status: 'success' });
-        expect(color).toHaveBeenCalledWith({ color: '#2563eb' });
+        expect(findOneAndUpdate).toHaveBeenCalledWith(
+            { trackId: 'track-1', type: 'weight' },
+            { $setOnInsert: { trackId: 'track-1', type: 'weight', color: '#2563eb' } },
+            { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
+        );
 
         await EditTrack({ models })({
             params: { trackId: 'track-1' },
-            data: { measurementType: 'weight', value: 81, colorId: 'color-2' },
+            data: { measurementType: 'weight', value: 81 },
         });
         expect(trackedData).toHaveBeenLastCalledWith(expect.objectContaining({
-            colorId: 'color-2',
+            seriesId: 'series-1',
         }));
         expect(save).toHaveBeenCalled();
     });
 
-    test('validates measurement input and updates linked measurement colors', async () => {
-        const updateMany = jest.fn().mockResolvedValue({ modifiedCount: 1, matchedCount: 1 });
-        const linked = [{ colorId: { toString: () => 'color-1' } }];
+    test('validates measurement input and updates the series color', async () => {
+        const findOneAndUpdate = jest.fn().mockResolvedValue({ _id: 'series-1' });
         const models = {
             ...trackModel({ chartType: 'measurement' }),
-            TrackedData: {
-                find: jest.fn().mockReturnValue({
-                    sort: jest.fn().mockResolvedValue(linked),
-                }),
-            },
-            TrackColor: { updateMany },
+            TrackDataSeries: { findOneAndUpdate },
         };
 
         await expect(EditTrack({ models })({
@@ -137,16 +131,12 @@ describe('EditTrack', () => {
         })).rejects.toMatchObject({ message: 'Chart color must be a non-empty string' });
         await expect(EditTrack({ models })({
             params: { trackId: 'track-1' },
-            data: { measurementType: 'weight', color: '#fff', colorId: 'other' },
-        })).rejects.toMatchObject({ message: 'Measurement color was not found' });
-
-        await expect(EditTrack({ models })({
-            params: { trackId: 'track-1' },
-            data: { measurementType: 'weight', color: '#fff', colorId: 'color-1' },
-        })).resolves.toEqual({ status: 'success', colorId: 'color-1' });
-        expect(updateMany).toHaveBeenCalledWith(
-            { _id: { $in: linked.map((item) => item.colorId) } },
-            { $set: { color: '#fff' } },
+            data: { measurementType: 'weight', color: '#fff' },
+        })).resolves.toEqual({ status: 'success' });
+        expect(findOneAndUpdate).toHaveBeenCalledWith(
+            { trackId: 'track-1', type: 'weight' },
+            { $set: { trackId: 'track-1', type: 'weight', color: '#fff' } },
+            { upsert: true, returnDocument: 'after' },
         );
     });
 });

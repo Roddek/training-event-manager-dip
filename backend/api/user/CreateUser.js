@@ -1,3 +1,5 @@
+const publishDashboardUpdate = require('../dashboard/utils/publishDashboardUpdate');
+
 function CreateUser({ models }) {
     return async function createUser({
         data: {
@@ -14,6 +16,7 @@ function CreateUser({ models }) {
             targetWeight,
             targetBodyFatPct,
         },
+        req,
     }) {
         const user = new models.User({
             age,
@@ -31,6 +34,7 @@ function CreateUser({ models }) {
         });
 
         await user.save();
+        await publishDashboardUpdate(req, models);
 
         return {
             status: 'success',

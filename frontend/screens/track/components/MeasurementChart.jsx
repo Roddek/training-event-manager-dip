@@ -173,8 +173,11 @@ export function MeasurementChart({
         [track.trackedDatas],
     );
     const persistedTypes = useMemo(
-        () => [...new Set(trackedData.map((item) => item.type))],
-        [trackedData],
+        () => [...new Set([
+            ...trackedData.map((item) => item.type),
+            ...(track.trackDataSeries || []).map((item) => item.type),
+        ])],
+        [trackedData, track.trackDataSeries],
     );
     const types = [...new Set([...selectedTypes, ...persistedTypes])];
     const reorderTypes = (fromIndex, toIndex) => {
@@ -183,14 +186,11 @@ export function MeasurementChart({
         reorderedTypes.splice(toIndex, 0, movedType);
         onReorderTypes?.(reorderedTypes);
     };
-    const colorsById = useMemo(
-        () => new Map((track.trackColors || []).map((item) => [item.id, item.color])),
-        [track.trackColors],
+    const colorsByType = useMemo(
+        () => new Map((track.trackDataSeries || []).map((item) => [item.type, item.color])),
+        [track.trackDataSeries],
     );
-    const colorForType = (type) => {
-        const latest = [...trackedData].reverse().find((item) => item.type === type);
-        return colorsById.get(latest?.colorId) || Colors.currentDay;
-    };
+    const colorForType = (type) => colorsByType.get(type) || Colors.currentDay;
     const dates = useMemo(
         () => [...new Set(trackedData.map((item) => item.date.slice(0, 10)))].sort(),
         [trackedData],
@@ -223,7 +223,6 @@ export function MeasurementChart({
             {
                 type,
                 value,
-                colorId: trackedData.find((item) => item.type === type)?.colorId || null,
             },
             () => setValues((previous) => ({ ...previous, [type]: '' })),
         );
@@ -437,7 +436,6 @@ export function MeasurementChart({
                     onUpdateColor(
                         colorModalType,
                         nextColor,
-                        trackedData.find((item) => item.type === colorModalType)?.colorId,
                     );
                     setColorModalType(null);
                 }}

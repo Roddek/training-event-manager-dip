@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
-import { AXIOS_METHODS, doApiCall, useApi } from '@/hooks/useApi';
+import { AXIOS_METHODS, BASE_URL, doApiCall, useApi } from '@/hooks/useApi';
+import { subscribeToDashboard } from '@/services/dashboardSocket';
 import { SwipeToDismiss } from '@/shared/components/ui/SwipeToDismiss';
 import { FieldWithLabel } from '@/shared/components/ui/FieldWithLabel';
 import { AppButton } from '@/shared/components/ui/AppButton';
@@ -17,13 +18,13 @@ import { getDateKey } from './utils/trackUtils';
 import { styles } from './style/styles.js';
 
 export default function TrackScreen() {
-    const [eventsRaw] = useApi(AXIOS_METHODS.GET, '/event');
+    const [eventsRaw, , , refreshEvents] = useApi(AXIOS_METHODS.GET, '/event');
     const [tracksRaw, tracksLoading, , refreshTracks] = useApi(AXIOS_METHODS.GET, '/track');
     const [dashboardRaw, , , refreshDashboard] = useApi(
         AXIOS_METHODS.GET,
         '/dashboard',
     );
-    const [userRaw, , userRequestError] = useApi(AXIOS_METHODS.GET, '/user');
+    const [userRaw, , userRequestError, refreshUser] = useApi(AXIOS_METHODS.GET, '/user');
     const [tracks, setTracks] = useState([]);
     const [userProfile, setUserProfile] = useState(null);
     const [muscleError, setMuscleError] = useState(null);
@@ -38,6 +39,16 @@ export default function TrackScreen() {
         () => new Set((dashboardRaw?.charts || []).map((chart) => chart.id)),
         [dashboardRaw],
     );
+
+    useEffect(() => {
+        const refreshChartData = () => {
+            refreshTracks();
+            refreshDashboard();
+            refreshEvents();
+            refreshUser();
+        };
+        return subscribeToDashboard(refreshChartData, refreshChartData, BASE_URL);
+    }, [refreshDashboard, refreshEvents, refreshTracks, refreshUser]);
 
     useEffect(() => {
         if (userRaw && typeof userRaw === 'object') {
@@ -362,20 +373,19 @@ export default function TrackScreen() {
             {
                 measurementType: measurement.type,
                 value: measurement.value,
-                colorId: measurement.colorId || undefined,
                 date: new Date().toISOString(),
             },
         );
     };
 
-    const updateMeasurementColor = (track, measurementType, color, colorId) => {
+    const updateMeasurementColor = (track, measurementType, color) => {
         doApiCall(
             AXIOS_METHODS.PATCH,
             `/track/${track.id}`,
             () => refreshTracks(),
             (errorMessage) =>
                 Alert.alert('Unable to save chart color', errorMessage || 'Please try again.'),
-            { measurementType, color, colorId },
+            { measurementType, color },
         );
     };
 
@@ -533,8 +543,8 @@ export default function TrackScreen() {
                                         onSaveMeasurement={(measurement, onSaved) =>
                                             saveMeasurement(track, measurement, onSaved)
                                         }
-                                        onUpdateColor={(type, color, colorId) =>
-                                            updateMeasurementColor(track, type, color, colorId)
+                                        onUpdateColor={(type, color) =>
+                                            updateMeasurementColor(track, type, color)
                                         }
                                     />
                                 )}

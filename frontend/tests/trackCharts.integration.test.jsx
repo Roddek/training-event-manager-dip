@@ -132,6 +132,7 @@ describe('Track screen chart integrations', () => {
 
     it('renders measurement bars, empty state, and measurement selection', () => {
         const track = {
+            trackDataSeries: [{ id: 'series-1', type: 'weight', color: '#123456' }],
             trackedDatas: [
                 { id: 'measurement-1', type: 'weight', value: 80, date: '2025-01-02T00:00:00.000Z' },
                 { id: 'measurement-2', type: 'weight', value: 79.5, date: '2025-01-03T00:00:00.000Z' },
@@ -143,6 +144,7 @@ describe('Track screen chart integrations', () => {
         expect(screen.getByText('Weight')).toBeOnTheScreen();
         const bars = screen.UNSAFE_getAllByType(Rect);
         expect(bars).toHaveLength(2);
+        expect(bars[0].props.fill).toBe('#123456');
         expect(bars[0].props.height).toBeGreaterThan(0);
         fireEvent.press(bars[0]);
         expect(screen.getByText('2025. 01. 02. - 80kg')).toBeOnTheScreen();

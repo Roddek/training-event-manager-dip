@@ -1,5 +1,9 @@
+const { TRACKED_DATA_TYPES } = require('../../models/TrackedData');
+const getOrCreateTrackDataSeries = require('../dashboard/utils/getOrCreateTrackDataSeries');
+const publishDashboardUpdate = require('../dashboard/utils/publishDashboardUpdate');
+
 function EditTrack({ models }) {
-    return async function editTrack({ params: { trackId }, data }) {
+    return async function editTrack({ params: { trackId }, data, req }) {
         const { ValidationError } = require('../../common/errors');
         const track = await models.Track.findById(trackId);
 
@@ -8,36 +12,26 @@ function EditTrack({ models }) {
         }
 
         if (track.chartType === 'measurement') {
-            const { measurementType, value, date, color, colorId } = data;
+            const { measurementType, value, date, color } = data;
             const parsedDate = date ? new Date(date) : new Date();
             if (color !== undefined) {
-                if (typeof color !== 'string' || !color.trim()) {
+                if (
+                    !TRACKED_DATA_TYPES.includes(measurementType) ||
+                    typeof color !== 'string' ||
+                    !color.trim()
+                ) {
                     throw new ValidationError('Chart color must be a non-empty string');
                 }
-                const trackedDatas = await models.TrackedData.find({
-                    trackId,
-                    type: measurementType,
-                    colorId: { $ne: null },
-                }).sort({ date: -1 });
-                const linkedColorIds = trackedDatas.map((measurement) => measurement.colorId);
-                if (colorId && !linkedColorIds.some((linkedColorId) => linkedColorId.toString() === colorId)) {
-                    throw new ValidationError('Measurement color was not found');
-                }
-                const savedColorId = linkedColorIds[0];
-                if (!savedColorId) {
-                    throw new ValidationError('Measurement color was not found');
-                }
-                const updateResult = await models.TrackColor.updateMany(
-                    { _id: { $in: linkedColorIds } },
-                    { $set: { color } },
+                await models.TrackDataSeries.findOneAndUpdate(
+                    { trackId, type: measurementType },
+                    { $set: { trackId, type: measurementType, color } },
+                    { upsert: true, returnDocument: 'after' },
                 );
-                if (!updateResult.modifiedCount && !updateResult.matchedCount) {
-                    throw new ValidationError('Measurement color was not found');
-                }
-                return { status: 'success', colorId: savedColorId.toString() };
+                await publishDashboardUpdate(req, models);
+                return { status: 'success' };
             }
             if (
-                typeof measurementType !== 'string' ||
+                !TRACKED_DATA_TYPES.includes(measurementType) ||
                 !Number.isFinite(value) ||
                 value < 0 ||
                 Number.isNaN(parsedDate.getTime())
@@ -45,18 +39,13 @@ function EditTrack({ models }) {
                 throw new ValidationError('Measurement type, value and date must be valid');
             }
 
-            let savedColorId = colorId || null;
-            if (!savedColorId) {
-                const savedColor = await new models.TrackColor({ color: '#2563eb' }).save();
-                savedColorId = savedColor._id;
-            }
+            const series = await getOrCreateTrackDataSeries(models, trackId, measurementType);
             await new models.TrackedData({
-                trackId,
+                seriesId: series._id,
                 value,
-                type: measurementType,
                 date: parsedDate,
-                colorId: savedColorId,
             }).save();
+            await publishDashboardUpdate(req, models);
             return { status: 'success' };
         }
 
@@ -97,6 +86,7 @@ function EditTrack({ models }) {
         }
         await track.save();
 
+        await publishDashboardUpdate(req, models);
         return { status: 'success' };
     };
 }

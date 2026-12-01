@@ -1,33 +1,18 @@
-const DASHBOARD_KEY = 'default';
+const getTrackData = require('../tracks/getTrackData');
 
-function serializeTrack(track, trackedDatas, order) {
+function serializeTrack(track, trackData, order) {
     return {
         id: track._id.toString(),
         chartType: track.chartType,
         initialLBM: track.initialLBM,
         startDate: (track.startDate || track._id.getTimestamp()).toISOString(),
         order,
-        trackedDatas: trackedDatas.map((item) => ({
-            id: item._id.toString(),
-            value: item.value,
-            type: item.type,
-            colorId: item.colorId?.toString() || null,
-            date: item.date.toISOString(),
-        })),
+        ...trackData,
     };
 }
 
-async function ensureDashboard(models) {
-    return models.RemoteDashboard.findOneAndUpdate(
-        { key: DASHBOARD_KEY },
-        { $setOnInsert: { key: DASHBOARD_KEY, charts: [] } },
-        { upsert: true, returnDocument: 'after' },
-    );
-}
-
 async function getDashboard({ models }) {
-    const dashboard = await ensureDashboard(models);
-    const entries = [...dashboard.charts].sort((a, b) => a.order - b.order);
+    const entries = await models.RemoteDashboardChart.find().sort({ order: 1 }).lean();
     const tracks = await models.Track.find({
         _id: { $in: entries.map((entry) => entry.trackId) },
     }).lean();
@@ -37,10 +22,7 @@ async function getDashboard({ models }) {
     for (const entry of entries) {
         const track = trackById.get(entry.trackId.toString());
         if (!track) continue;
-        const trackedDatas = await models.TrackedData.find({ trackId: track._id })
-            .sort({ date: 1 })
-            .lean();
-        charts.push(serializeTrack(track, trackedDatas, entry.order));
+        charts.push(serializeTrack(track, await getTrackData(models, track._id), entry.order));
     }
 
     const [events, user] = await Promise.all([
@@ -68,5 +50,4 @@ function getDashboardEndpoint({ models }) {
 
 module.exports = getDashboardEndpoint;
 module.exports.getDashboard = getDashboard;
-module.exports.ensureDashboard = ensureDashboard;
-module.exports.DASHBOARD_KEY = DASHBOARD_KEY;
+module.exports.serializeTrack = serializeTrack;

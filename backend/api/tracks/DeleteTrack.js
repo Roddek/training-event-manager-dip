@@ -1,20 +1,18 @@
+const publishDashboardUpdate = require('../dashboard/utils/publishDashboardUpdate');
+const reindexDashboardCharts = require('../dashboard/utils/reindexDashboardCharts');
+
 function DeleteTrack({ models }) {
     return async function deleteTrack({ params: { trackId }, req }) {
         await models.Track.findByIdAndDelete(trackId);
-        await models.TrackedData.deleteMany({ trackId });
-        const dashboard = models.RemoteDashboard
-            ? await models.RemoteDashboard.findOne({ key: 'default' })
-            : null;
-        if (dashboard) {
-            dashboard.charts = dashboard.charts
-                .filter((entry) => entry.trackId.toString() !== trackId)
-                .map((entry, order) => ({ trackId: entry.trackId, order }));
-            await dashboard.save();
-            if (req?.app?.get('io')) {
-                const { getDashboard } = require('../dashboard/GetDashboard');
-                req.app.get('io').emit('dashboard:updated', await getDashboard({ models }));
-            }
-        }
+        const series = await models.TrackDataSeries.find({ trackId }).select('_id').lean();
+        await models.TrackedData.deleteMany({
+            seriesId: { $in: series.map((item) => item._id) },
+        });
+        await models.TrackDataSeries.deleteMany({ trackId });
+        await models.RemoteDashboardChart.deleteOne({ trackId });
+        const charts = await models.RemoteDashboardChart.find().sort({ order: 1 }).lean();
+        await reindexDashboardCharts(models, charts);
+        await publishDashboardUpdate(req, models);
 
         return {
             status: 'success',

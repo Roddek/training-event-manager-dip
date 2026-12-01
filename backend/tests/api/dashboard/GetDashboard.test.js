@@ -1,31 +1,40 @@
-const { ensureDashboard, getDashboard } = require('../../../api/dashboard/GetDashboard');
+const { getDashboard } = require('../../../api/dashboard/GetDashboard');
 
 describe('GetDashboard', () => {
-    test('ensures the default dashboard and serializes charts, events, and user', async () => {
+    test('serializes dashboard charts, series, events, and user', async () => {
         const trackId = { toString: () => 'track-1', getTimestamp: () => new Date('2026-01-01') };
-        const dashboard = {
-            charts: [{ trackId, order: 1 }],
-        };
-        const track = {
-            _id: trackId,
-            chartType: 'weight',
-            initialLBM: 60,
-            startDate: new Date('2026-01-01'),
-        };
+        const seriesId = { toString: () => 'series-1' };
         const measurement = {
             _id: { toString: () => 'data-1' },
+            seriesId,
             value: 80,
-            type: 'weight',
-            colorId: null,
             date: new Date('2026-01-02'),
         };
         const models = {
-            RemoteDashboard: {
-                findOneAndUpdate: jest.fn().mockResolvedValue(dashboard),
+            RemoteDashboardChart: {
+                find: jest.fn().mockReturnValue({
+                    sort: jest.fn().mockReturnValue({
+                        lean: jest.fn().mockResolvedValue([{ trackId, order: 1 }]),
+                    }),
+                }),
             },
             Track: {
                 find: jest.fn().mockReturnValue({
-                    lean: jest.fn().mockResolvedValue([track]),
+                    lean: jest.fn().mockResolvedValue([{
+                        _id: trackId,
+                        chartType: 'measurement',
+                        initialLBM: 60,
+                        startDate: new Date('2026-01-01'),
+                    }]),
+                }),
+            },
+            TrackDataSeries: {
+                find: jest.fn().mockReturnValue({
+                    sort: jest.fn().mockReturnValue({
+                        lean: jest.fn().mockResolvedValue([
+                            { _id: seriesId, type: 'weight', color: '#2563eb' },
+                        ]),
+                    }),
                 }),
             },
             TrackedData: {
@@ -56,20 +65,18 @@ describe('GetDashboard', () => {
             },
         };
 
-        const result = await getDashboard({ models });
-
-        expect(result).toEqual({
+        await expect(getDashboard({ models })).resolves.toEqual({
             charts: [{
                 id: 'track-1',
-                chartType: 'weight',
+                chartType: 'measurement',
                 initialLBM: 60,
                 startDate: '2026-01-01T00:00:00.000Z',
                 order: 1,
+                trackDataSeries: [{ id: 'series-1', type: 'weight', color: '#2563eb' }],
                 trackedDatas: [{
                     id: 'data-1',
                     value: 80,
                     type: 'weight',
-                    colorId: null,
                     date: '2026-01-02T00:00:00.000Z',
                 }],
             }],
@@ -81,26 +88,16 @@ describe('GetDashboard', () => {
             }],
             user: { weight: 80 },
         });
-        expect(models.RemoteDashboard.findOneAndUpdate).toHaveBeenCalledWith(
-            { key: 'default' },
-            { $setOnInsert: { key: 'default', charts: [] } },
-            { upsert: true, returnDocument: 'after' },
-        );
     });
 
-    test('exposes an endpoint factory that delegates to getDashboard', async () => {
+    test('returns empty data when no charts, events, or user exist', async () => {
         const models = {
-            RemoteDashboard: {
-                findOneAndUpdate: jest.fn().mockResolvedValue({ charts: [] }),
-            },
-            Track: {
+            RemoteDashboardChart: {
                 find: jest.fn().mockReturnValue({
-                    lean: jest.fn().mockResolvedValue([]),
+                    sort: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue([]) }),
                 }),
             },
-            TrackedData: {
-                find: jest.fn(),
-            },
+            Track: { find: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue([]) }) },
             Event: {
                 find: jest.fn().mockReturnValue({
                     populate: jest.fn().mockReturnValue({
@@ -109,13 +106,10 @@ describe('GetDashboard', () => {
                 }),
             },
             User: {
-                findOne: jest.fn().mockReturnValue({
-                    lean: jest.fn().mockResolvedValue(null),
-                }),
+                findOne: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue(null) }),
             },
         };
-        const endpoint = require('../../../api/dashboard/GetDashboard')({ models });
-        await expect(endpoint()).resolves.toEqual({
+        await expect(getDashboard({ models })).resolves.toEqual({
             charts: [],
             events: [],
             user: null,

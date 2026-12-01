@@ -1,3 +1,5 @@
+const publishDashboardUpdate = require('../dashboard/utils/publishDashboardUpdate');
+
 function EditUser({ models }) {
     return async function editUser({
         data: {
@@ -14,6 +16,7 @@ function EditUser({ models }) {
             targetWeight,
             targetBodyFatPct,
         },
+        req,
     }) {
         const user = await models.User.findOne().sort({ _id: 1 });
 
@@ -34,6 +37,7 @@ function EditUser({ models }) {
         if (targetWeight !== undefined) user.targetWeight = targetWeight;
         if (targetBodyFatPct !== undefined) user.targetBodyFatPct = targetBodyFatPct;
         await user.save();
+        await publishDashboardUpdate(req, models);
 
         return {
             status: 'success',

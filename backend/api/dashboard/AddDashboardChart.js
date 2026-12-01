@@ -1,15 +1,21 @@
 const { NotFoundError } = require('../../common/errors');
-const { getDashboard, ensureDashboard } = require('./GetDashboard');
+const { getDashboard } = require('./GetDashboard');
+const publishDashboardUpdate = require('./utils/publishDashboardUpdate');
+const reindexDashboardCharts = require('./utils/reindexDashboardCharts');
 
 module.exports = ({ models }) => async ({ data: { trackId }, req }) => {
     const track = await models.Track.findById(trackId);
     if (!track) throw new NotFoundError('Chart not found');
-    const dashboard = await ensureDashboard(models);
-    if (!dashboard.charts.some((entry) => entry.trackId.toString() === trackId)) {
-        dashboard.charts.push({ trackId, order: dashboard.charts.length });
-        await dashboard.save();
+
+    const existing = await models.RemoteDashboardChart.findOne({ trackId });
+    if (!existing) {
+        const charts = await models.RemoteDashboardChart.find().sort({ order: 1 }).lean();
+        await reindexDashboardCharts(models, charts);
+        await models.RemoteDashboardChart.create({ trackId, order: charts.length });
     }
+
     const result = await getDashboard({ models });
-    req.app.get('io')?.emit('dashboard:updated', result);
+    await publishDashboardUpdate(req, models, result);
+    
     return result;
 };

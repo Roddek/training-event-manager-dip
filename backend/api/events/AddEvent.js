@@ -1,5 +1,7 @@
+const publishDashboardUpdate = require('../dashboard/utils/publishDashboardUpdate');
+
 function AddEvent({ models }) {
-    return async function addEvent({ data: { name, date, tag: { name: tagName, color} } }) {
+    return async function addEvent({ data: { name, date, tag: { name: tagName, color } }, req }) {
         const tagByName = await models.Tag.findOne({ name: tagName });
         let tag = tagByName;
 
@@ -20,6 +22,7 @@ function AddEvent({ models }) {
         });
 
         await event.save();
+        await publishDashboardUpdate(req, models);
 
         return {
             status: 'success',

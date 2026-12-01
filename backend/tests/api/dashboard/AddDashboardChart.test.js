@@ -1,9 +1,8 @@
 jest.mock('../../../api/dashboard/GetDashboard', () => ({
-    ensureDashboard: jest.fn(),
-    getDashboard: jest.fn(),
+    getDashboard: jest.fn().mockResolvedValue({ charts: [] }),
 }));
 
-const { ensureDashboard, getDashboard } = require('../../../api/dashboard/GetDashboard');
+const { getDashboard } = require('../../../api/dashboard/GetDashboard');
 const AddDashboardChart = require('../../../api/dashboard/AddDashboardChart');
 
 function request() {
@@ -11,36 +10,44 @@ function request() {
     return { app: { get: jest.fn().mockReturnValue(io) }, io };
 }
 
-describe('AddDashboardChart', () => {
-    beforeEach(() => {
-        ensureDashboard.mockReset();
-        getDashboard.mockResolvedValue({ charts: [] });
-    });
+function chartModel(existing = null, charts = []) {
+    return {
+        findOne: jest.fn().mockResolvedValue(existing),
+        find: jest.fn().mockReturnValue({
+            sort: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue(charts) }),
+        }),
+        create: jest.fn().mockResolvedValue(),
+    };
+}
 
-    test('adds a track, saves, and emits the dashboard', async () => {
-        const dashboard = { charts: [], save: jest.fn().mockResolvedValue() };
-        const models = { Track: { findById: jest.fn().mockResolvedValue({ _id: 'track-1' }) } };
+describe('AddDashboardChart', () => {
+    beforeEach(() => getDashboard.mockClear());
+
+    test('creates a chart entry, returns and emits the dashboard', async () => {
+        const RemoteDashboardChart = chartModel();
+        const models = {
+            Track: { findById: jest.fn().mockResolvedValue({ _id: 'track-1' }) },
+            RemoteDashboardChart,
+        };
         const req = request();
-        ensureDashboard.mockResolvedValue(dashboard);
 
         await expect(AddDashboardChart({ models })({
             data: { trackId: 'track-1' },
             req,
         })).resolves.toEqual({ charts: [] });
-        expect(dashboard.charts).toEqual([{ trackId: 'track-1', order: 0 }]);
-        expect(dashboard.save).toHaveBeenCalled();
+        expect(RemoteDashboardChart.create).toHaveBeenCalledWith({ trackId: 'track-1', order: 0 });
+        expect(getDashboard).toHaveBeenCalledWith({ models });
         expect(req.io.emit).toHaveBeenCalledWith('dashboard:updated', { charts: [] });
     });
 
     test('does not duplicate an existing track', async () => {
-        const entry = { trackId: { toString: () => 'track-1' }, order: 0 };
-        const dashboard = { charts: [entry], save: jest.fn() };
-        ensureDashboard.mockResolvedValue(dashboard);
-        const models = { Track: { findById: jest.fn().mockResolvedValue({ _id: 'track-1' }) } };
-
+        const RemoteDashboardChart = chartModel({ trackId: 'track-1', order: 0 });
+        const models = {
+            Track: { findById: jest.fn().mockResolvedValue({ _id: 'track-1' }) },
+            RemoteDashboardChart,
+        };
         await AddDashboardChart({ models })({ data: { trackId: 'track-1' }, req: request() });
-        expect(dashboard.charts).toEqual([entry]);
-        expect(dashboard.save).not.toHaveBeenCalled();
+        expect(RemoteDashboardChart.create).not.toHaveBeenCalled();
     });
 
     test('rejects a missing chart', async () => {

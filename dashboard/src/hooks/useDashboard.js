@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getBackendHealth, getDashboard, subscribeToDashboard } from '../services/dashboardService';
 
 export function useDashboard() {
+    const connectedOnce = useRef(false);
     const [state, setState] = useState({
         data: null,
         loading: true,
@@ -46,9 +47,11 @@ export function useDashboard() {
                 })),
             () => setState((current) => ({ ...current, appOnline: false })),
         );
-        subscription.socket.on('connect', () =>
-            setState((current) => ({ ...current, appOnline: true })),
-        );
+        subscription.socket.on('connect', () => {
+            setState((current) => ({ ...current, appOnline: true }));
+            if (connectedOnce.current) refresh();
+            connectedOnce.current = true;
+        });
         return subscription.unsubscribe;
     }, [refresh]);
 

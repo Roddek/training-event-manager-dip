@@ -1,30 +1,38 @@
 jest.mock('../../../api/dashboard/GetDashboard', () => ({
-    ensureDashboard: jest.fn(),
-    getDashboard: jest.fn(),
+    getDashboard: jest.fn().mockResolvedValue({ charts: [] }),
 }));
 
-const { ensureDashboard, getDashboard } = require('../../../api/dashboard/GetDashboard');
+const { getDashboard } = require('../../../api/dashboard/GetDashboard');
 const RemoveDashboardChart = require('../../../api/dashboard/RemoveDashboardChart');
 
-test('RemoveDashboardChart removes and reindexes charts', async () => {
-    const dashboard = {
-        charts: [
-            { trackId: { toString: () => 'remove' }, order: 0 },
-            { trackId: { toString: () => 'keep' }, order: 1 },
-        ],
-        save: jest.fn().mockResolvedValue(),
-    };
-    ensureDashboard.mockResolvedValue(dashboard);
-    getDashboard.mockResolvedValue({ charts: [] });
+test('removes a chart entry, compacts order, and emits the dashboard', async () => {
+    const bulkWrite = jest.fn().mockResolvedValue();
     const io = { emit: jest.fn() };
-    const req = { app: { get: jest.fn().mockReturnValue(io) } };
+    const models = {
+        RemoteDashboardChart: {
+            deleteOne: jest.fn().mockResolvedValue(),
+            find: jest.fn().mockReturnValue({
+                sort: jest.fn().mockReturnValue({
+                    lean: jest.fn().mockResolvedValue([
+                        { _id: 'entry-2', trackId: 'keep', order: 1 },
+                    ]),
+                }),
+            }),
+            bulkWrite,
+        },
+    };
 
-    await expect(RemoveDashboardChart({ models: {} })({
+    await expect(RemoveDashboardChart({ models })({
         params: { trackId: 'remove' },
-        req,
+        req: { app: { get: jest.fn().mockReturnValue(io) } },
     })).resolves.toEqual({ charts: [] });
-    expect(dashboard.charts[0].trackId.toString()).toBe('keep');
-    expect(dashboard.charts[0].order).toBe(0);
-    expect(dashboard.save).toHaveBeenCalled();
+    expect(models.RemoteDashboardChart.deleteOne).toHaveBeenCalledWith({ trackId: 'remove' });
+    expect(bulkWrite).toHaveBeenCalledWith([{
+        updateOne: {
+            filter: { _id: 'entry-2' },
+            update: { $set: { order: 0 } },
+        },
+    }]);
+    expect(getDashboard).toHaveBeenCalledWith({ models });
     expect(io.emit).toHaveBeenCalledWith('dashboard:updated', { charts: [] });
 });

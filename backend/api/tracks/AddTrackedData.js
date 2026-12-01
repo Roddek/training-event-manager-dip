@@ -1,7 +1,10 @@
+const getOrCreateTrackDataSeries = require('../dashboard/utils/getOrCreateTrackDataSeries');
+const publishDashboardUpdate = require('../dashboard/utils/publishDashboardUpdate');
+
 function AddTrackedData({ models }) {
     return async function addTrackedData({
         params: { trackId },
-        data: { type, value, date, colorId, color },
+        data: { type, value, date },
         req,
     }) {
         const { ValidationError } = require('../../common/errors');
@@ -19,23 +22,14 @@ function AddTrackedData({ models }) {
             throw new ValidationError('Tracked data type, value and date must be valid');
         }
 
-        let savedColorId = colorId || null;
-        if (!savedColorId) {
-            const savedColor = await new models.TrackColor({
-                color: typeof color === 'string' && color ? color : '#2563eb',
-            }).save();
-            savedColorId = savedColor._id;
-        }
+        const series = await getOrCreateTrackDataSeries(models, trackId, type);
         const measurement = await new models.TrackedData({
-            trackId,
-            type,
+            seriesId: series._id,
             value,
             date: parsedDate,
-            colorId: savedColorId,
         }).save();
         const result = { status: 'success', id: measurement._id.toString() };
-        const { getDashboard } = require('../dashboard/GetDashboard');
-        req?.app.get('io')?.emit('dashboard:updated', await getDashboard({ models }));
+        await publishDashboardUpdate(req, models);
         return result;
     };
 }

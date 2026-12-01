@@ -547,14 +547,25 @@ components:
                     type: string
                     format: date-time
                     nullable: true
-                trackColors:
+                trackDataSeries:
                     type: array
                     items:
                         type: object
-                        required: [id, color]
+                        required: [id, type, color]
                         properties:
                             id:
                                 type: string
+                            type:
+                                type: string
+                                enum:
+                                    - bodyFatPct
+                                    - musclePct
+                                    - BMI
+                                    - RM
+                                    - weight
+                                    - visceral
+                                    - lbm
+                                    - fatMass
                             color:
                                 type: string
                 trackedDatas:
@@ -578,9 +589,6 @@ components:
                 date:
                     type: string
                     format: date-time
-                colorId:
-                    type: string
-                    nullable: true
                 color:
                     type: string
         TrackedData:
@@ -608,9 +616,6 @@ components:
                 date:
                     type: string
                     format: date-time
-                colorId:
-                    type: string
-                    nullable: true
         Tracks:
             type: array
             items:

@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useDashboard } from './hooks/useDashboard.js';
 import { removeDashboardChart, updateDashboardOrder } from './services/dashboardService.js';
 import { EventBarChart, EventDonutChart } from './charts/EventCharts.jsx';
+import { MeasurementChart } from './charts/MeasurementChart.jsx';
 import { FatChart, MuscleChart } from './charts/PredictionCharts.jsx';
 
 const colors = ['#2563eb', '#16a34a', '#dc2626', '#9333ea', '#ea580c', '#0891b2'];
@@ -26,7 +27,7 @@ function Card({ chart, events, user, onUpdated, onDragStart, onDragMove, onDragE
     const cardRef = useRef(null);
     const [maxWidth, setMaxWidth] = useState(null);
     const eventData = groupedEvents(events);
-    const title = { bar: 'Completed events', pie: 'Event distribution', muscle: 'Muscle gain', fat: 'Fat loss' }[chart.chartType];
+    const title = { bar: 'Completed events', pie: 'Event distribution', muscle: 'Muscle gain', fat: 'Fat loss', measurement: 'Measurements' }[chart.chartType];
     const month = latestEventMonth(events);
     const updateMaxWidth = () => {
         const left = cardRef.current?.getBoundingClientRect().left;
@@ -65,6 +66,7 @@ function Card({ chart, events, user, onUpdated, onDragStart, onDragMove, onDragE
         {chart.chartType === 'pie' && (eventData.length ? <EventDonutChart events={eventData} /> : <Empty />)}
         {chart.chartType === 'muscle' && <MuscleChart track={chart} user={user} onUpdated={onUpdated} />}
         {chart.chartType === 'fat' && <FatChart track={chart} user={user} onUpdated={onUpdated} />}
+        {chart.chartType === 'measurement' && <MeasurementChart chart={chart} />}
     </article>;
 }
 
@@ -90,7 +92,7 @@ export default function App() {
         setDraggingId(chartId);
         const rect = event.currentTarget.closest('.card').getBoundingClientRect();
         const chart = charts.find((item) => item.id === chartId);
-        setDragPreview({ chartId, title: { bar: 'Completed events', pie: 'Event distribution', muscle: 'Muscle gain', fat: 'Fat loss' }[chart?.chartType], x: rect.left, y: rect.top, width: rect.width, height: rect.height });
+        setDragPreview({ chartId, title: { bar: 'Completed events', pie: 'Event distribution', muscle: 'Muscle gain', fat: 'Fat loss', measurement: 'Measurements' }[chart?.chartType], x: rect.left, y: rect.top, width: rect.width, height: rect.height });
         pointerPosition.current = { x: event.clientX, y: event.clientY };
         setOrderedCharts((current) => current || charts);
     };
