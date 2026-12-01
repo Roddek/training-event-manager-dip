@@ -13,7 +13,11 @@ describe('mobile dashboard socket synchronization', () => {
         io.mockReturnValue(socket);
         const refresh = jest.fn();
 
-        const unsubscribe = subscribeToDashboard(refresh, refresh, 'http://localhost:3000');
+        const unsubscribe = subscribeToDashboard(
+            refresh,
+            refresh,
+            'http://localhost:3000/1.0',
+        );
 
         listeners.get('dashboard:updated')();
         listeners.get('connect')();

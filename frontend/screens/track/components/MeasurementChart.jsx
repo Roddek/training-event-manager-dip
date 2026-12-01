@@ -160,6 +160,8 @@ export function MeasurementChart({
     onReorderTypes,
     onSaveMeasurement,
     onUpdateColor,
+    onChartTouchStart,
+    onChartTouchEnd,
 }) {
     const [showTrend, setShowTrend] = useState(true);
     const [values, setValues] = useState({});
@@ -300,7 +302,14 @@ export function MeasurementChart({
                     <Ionicons name="add" size={22} color={Colors.buttonPrimary} />
                 </Pressable>
                 {dates.length ? (
-                    <ScrollView horizontal showsHorizontalScrollIndicator={dates.length > 4} style={styles.chart}>
+                    <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={dates.length > 4}
+                        style={styles.chart}
+                        onTouchStart={onChartTouchStart}
+                        onTouchEnd={onChartTouchEnd}
+                        onTouchCancel={onChartTouchEnd}
+                    >
                         <Svg width={chartWidth} height={height} viewBox={`0 0 ${chartWidth} ${height}`}>
                         {yAxisTicks.map((tick) => {
                             const y = plotHeight - tick * (plotHeight - 12);
@@ -367,8 +376,8 @@ export function MeasurementChart({
                                 ? (lastPoint.y - previousPoint.y) / xDelta
                                 : 0;
                             const predictionPoint = {
-                                x: dates.length,
-                                y: lastPoint.y + slope * (dates.length - lastPoint.x),
+                                x: dates.length + 0.5,
+                                y: lastPoint.y + slope * (dates.length + 0.5 - lastPoint.x),
                             };
                             const startPoint = points.length > 3
                                 ? {

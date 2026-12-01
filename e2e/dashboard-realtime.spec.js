@@ -64,8 +64,34 @@ test('refreshes a measurement chart after a mobile measurement is saved', async 
     expect(dashboard.charts[0].trackedDatas).toContainEqual(
         expect.objectContaining({ type: 'weight', value: 81.5 }),
     );
-    await expect(page.locator('.measurement-series-label')).toContainText('weight');
+    await expect(page.locator('.measurement-series-label')).toContainText('Weight');
     await expect(page.locator('.measurement-bar')).toHaveCount(1);
+});
+
+test('renders measurement series with shared axes and matching trend lines', async ({ page }) => {
+    const tracks = await seedDashboard(['measurement']);
+    const measurements = [
+        ['bodyFatPct', 24, '2026-01-10T00:00:00.000Z'],
+        ['bodyFatPct', 23, '2026-01-12T00:00:00.000Z'],
+        ['musclePct', 38, '2026-01-10T00:00:00.000Z'],
+        ['musclePct', 39, '2026-01-12T00:00:00.000Z'],
+    ];
+    await Promise.all(measurements.map(([measurementType, value, date]) =>
+        apiRequest(`/track/${tracks.measurement._id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ measurementType, value, date }),
+        }),
+    ));
+
+    await page.goto('/');
+    await expect(page.locator('.measurement-chart-svg')).toHaveCount(1);
+    await expect(page.locator('.measurement-series-label')).toHaveCount(2);
+    await expect(page.locator('.measurement-bar')).toHaveCount(4);
+    await expect(page.locator('.measurement-grid-line')).toHaveCount(5);
+    await expect(page.locator('.measurement-trend-line')).toHaveCount(4);
+    const chartWidth = Number((await page.locator('.measurement-chart-svg').getAttribute('viewBox')).split(' ')[2]);
+    const trendEnd = Number(await page.locator('.measurement-trend-line').last().getAttribute('x2'));
+    expect(trendEnd).toBeCloseTo(chartWidth - 8, 5);
 });
 
 test('publishes dashboard measurement edits so connected mobile clients can refresh', async ({ page }) => {

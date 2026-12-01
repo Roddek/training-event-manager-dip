@@ -31,6 +31,7 @@ export default function TrackScreen() {
     const [muscleMonths, setMuscleMonths] = useState(12);
     const [fatError, setFatError] = useState(null);
     const [isLineChartTouching, setIsLineChartTouching] = useState(false);
+    const [isMeasurementChartTouching, setIsMeasurementChartTouching] = useState(false);
     const [initialBodyWeight, setInitialBodyWeight] = useState('');
     const [currentBodyWeightInputs, setCurrentBodyWeightInputs] = useState({});
     const [measurementModalTrackId, setMeasurementModalTrackId] = useState(null);
@@ -448,7 +449,7 @@ export default function TrackScreen() {
                         <View key={track.id} style={styles.chartSpacing}>
                             <SwipeToDismiss
                                 borderRadius={20}
-                                disabled={isLineChartTouching}
+                                disabled={isLineChartTouching || isMeasurementChartTouching}
                                 onDismiss={() => deleteTrack(track.id)}
                             >
                                 {track.chartType === 'muscle' &&
@@ -519,6 +520,12 @@ export default function TrackScreen() {
                                         isOnDashboard={dashboardChartIds.has(track.id)}
                                         onToggleDashboard={() => toggleDashboardChart(track.id)}
                                         measurementTrack={track}
+                                        onMeasurementChartTouchStart={() =>
+                                            setIsMeasurementChartTouching(true)
+                                        }
+                                        onMeasurementChartTouchEnd={() =>
+                                            setIsMeasurementChartTouching(false)
+                                        }
                                         measurementModalVisible={measurementModalTrackId === track.id}
                                         selectedMeasurementTypes={
                                             measurementTypesByTrack[track.id] || []

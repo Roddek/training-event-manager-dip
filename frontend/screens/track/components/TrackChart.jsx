@@ -37,6 +37,8 @@ export function TrackChart({
     isOnDashboard,
     onToggleDashboard,
     measurementTrack,
+    onMeasurementChartTouchStart,
+    onMeasurementChartTouchEnd,
     measurementModalVisible,
     selectedMeasurementTypes,
     onOpenMeasurementModal,
@@ -298,6 +300,8 @@ export function TrackChart({
             {chart === CHARTS.MEASUREMENT ? (
                 <MeasurementChart
                     track={measurementTrack}
+                    onChartTouchStart={onMeasurementChartTouchStart}
+                    onChartTouchEnd={onMeasurementChartTouchEnd}
                     openModal={measurementModalVisible}
                     selectedTypes={selectedMeasurementTypes}
                     onOpenModal={onOpenMeasurementModal}
