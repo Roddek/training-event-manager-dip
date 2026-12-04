@@ -38,9 +38,9 @@ async function seedDashboard(chartTypes = ['bar', 'pie'], availableChartTypes = 
     await clearDatabase();
     const tag = await Tag.create({ name: 'Training', color: '#2563eb' });
     await Event.create([
-        { name: 'Run', date: '2026-01-05', isDone: true, tag: tag._id },
-        { name: 'Run', date: '2026-01-10', isDone: true, tag: tag._id },
-        { name: 'Swim', date: '2026-01-12', isDone: true, tag: tag._id },
+        { name: 'Run', date: '2026-01-05', tag: tag._id },
+        { name: 'Run', date: '2026-01-10', tag: tag._id },
+        { name: 'Swim', date: '2026-01-12', tag: tag._id },
     ]);
     await User.create({
         age: 30,

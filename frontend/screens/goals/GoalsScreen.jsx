@@ -69,7 +69,6 @@ export default function GoalsScreen() {
             _localId: goal.type,
             name: goal.name,
             type: goal.type,
-            params: {},
             currentValue: '',
             targetValue: '',
             targetValue2: '',
@@ -95,7 +94,6 @@ export default function GoalsScreen() {
                     return {
                         ...goal,
                         _localId: existing?._localId ?? goal?.id ?? makeLocalId(),
-                        params: goal?.params ?? existing?.params ?? {},
                     };
                 });
             });
@@ -117,7 +115,6 @@ export default function GoalsScreen() {
                         id: savedGoal?.id,
                         name: goalType.name,
                         type: goalType.type,
-                        params: savedGoal?.params ?? existing?.params ?? {},
                         currentValue: savedGoal?.currentValue ?? existing?.currentValue ?? '',
                     };
                 }),
@@ -199,7 +196,6 @@ export default function GoalsScreen() {
             targetValue: targetValueNum,
             targetValue2: targetValue2Num,
             targetDate: goal?.targetDate ?? '',
-            params: goal?.params ?? {},
         };
 
         const isUpdate = Boolean(goal?.id);
@@ -212,7 +208,8 @@ export default function GoalsScreen() {
                 index === goalIndex
                     ? {
                           ...item,
-                          eta: { message: 'Calculating...' },
+                          message: 'Calculating...',
+                          isRealistic: null,
                       }
                     : item,
             ),
@@ -252,9 +249,6 @@ export default function GoalsScreen() {
                 _localId: makeLocalId(),
                 name: selectedGoal.name,
                 type: selectedGoal.type,
-                params: selectedGoal.exerciseType
-                    ? { exerciseType: selectedGoal.exerciseType }
-                    : {},
                 currentValue: Number.isFinite(weight) && weight > 0 ? String(weight) : '',
                 targetValue: '',
                 targetDate: '',
@@ -385,9 +379,9 @@ export default function GoalsScreen() {
                                         style={[
                                             style.statusBadge,
                                             {
-                                                backgroundColor: goal?.eta?.isRealistic === true
+                                                backgroundColor: goal?.isRealistic === true
                                                     ? '#dcfce7'
-                                                    : goal?.eta?.isRealistic === false
+                                                    : goal?.isRealistic === false
                                                       ? '#fee2e2'
                                                       : '#f1f5f9',
                                             },
@@ -397,17 +391,17 @@ export default function GoalsScreen() {
                                             style={[
                                                 style.statusText,
                                                 {
-                                                    color: goal?.eta?.isRealistic === true
+                                                    color: goal?.isRealistic === true
                                                         ? '#166534'
-                                                        : goal?.eta?.isRealistic === false
+                                                        : goal?.isRealistic === false
                                                           ? '#991b1b'
                                                           : Colors.subtitle,
                                                 },
                                             ]}
                                         >
-                                            {goal?.eta?.isRealistic === true
+                                            {goal?.isRealistic === true
                                                 ? 'Realistic'
-                                                : goal?.eta?.isRealistic === false
+                                                : goal?.isRealistic === false
                                                   ? 'Not realistic'
                                                   : 'Pending'}
                                         </Text>
@@ -426,7 +420,7 @@ export default function GoalsScreen() {
                                             containerStyle={style.goalField}
                                             inputStyle={style.goalInput}
                                             value={goal?.targetValue?.toString?.() ?? ''}
-                                            keyboardType="numeric"
+                                            keyboardType="decimal-pad"
                                             onChangeText={(text) =>
                                                 setGoalsList((prev) =>
                                                     prev.map((item, itemIndex) =>
@@ -444,7 +438,7 @@ export default function GoalsScreen() {
                                             containerStyle={style.goalField}
                                             inputStyle={style.goalInput}
                                             value={goal?.targetValue2?.toString?.() ?? ''}
-                                            keyboardType="numeric"
+                                            keyboardType="decimal-pad"
                                             onChangeText={(text) =>
                                                 setGoalsList((prev) =>
                                                     prev.map((item, itemIndex) =>
@@ -493,7 +487,7 @@ export default function GoalsScreen() {
                                 />
                                 <View style={style.timeline}>
                                         {(() => {
-                                            const etaDate = getEtaDate(goal?.eta?.message);
+                                            const etaDate = getEtaDate(goal?.message);
                                             const etaTime = etaDate ? new Date(etaDate).getTime() : NaN;
                                             const deadlineTime = new Date(goal.targetDate).getTime();
                                             const today = new Date();
@@ -564,7 +558,7 @@ export default function GoalsScreen() {
                                         })()}
                                 </View>
                                 <Text style={style.etaText}>
-                                    {goal?.eta?.message || 'Save your goal to calculate its ETA.'}
+                                    {goal?.message || 'Save your goal to calculate its ETA.'}
                                 </Text>
                             </View>
                         {/*

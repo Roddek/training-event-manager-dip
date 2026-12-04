@@ -9,7 +9,7 @@ const TagSchema = new Schema({
         type: String,
         required: true,
     },
-});
+}, { versionKey: false });
 
 const Tag = model('Tag', TagSchema);
 module.exports = Tag;

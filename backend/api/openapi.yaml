@@ -422,38 +422,38 @@ components:
                     type: integer
                 height:
                     type: number
-                    format: float
+                    format: double
                 weight:
                     type: number
-                    format: float
+                    format: double
                 experienceLevel:
                     type: integer
                 currentBodyFatPct:
                     type: number
-                    format: float
+                    format: double
                 activityLevel:
                     type: number
-                    format: float
+                    format: double
                     description: Activity multiplier used for TDEE (e.g. 1.2, 1.375, 1.55, 1.725, 1.9)
                 dailyCalorieIntake:
                     type: number
-                    format: float
+                    format: double
                     description: Average daily calorie intake used by the fat-loss prediction model
                 isMale:
                     type: boolean
                     description: Temporarily defaults to true when not provided
                 wrist:
                     type: number
-                    format: float
+                    format: double
                 ankle:
                     type: number
-                    format: float
+                    format: double
                 targetWeight:
                     type: number
-                    format: float
+                    format: double
                 targetBodyFatPct:
                     type: number
-                    format: float
+                    format: double
         Tag:
             type: object
             additionalProperties: false
@@ -477,8 +477,6 @@ components:
                     type: string
                 date:
                     type: string
-                isDone:
-                    type: boolean
                 tag:
                     type: object
                     properties:
@@ -504,21 +502,26 @@ components:
                     type: string
                 targetValue:
                     type: number
-                    format: float
+                    format: double
                 targetValue2:
                     type: number
-                    format: float
+                    format: double
                 targetDate:
                     type: string
                 currentValue:
                     type: number
-                    format: float
-                params:
-                    type: object
+                    format: double
+                message:
+                    type: string
                     nullable: true
-                    additionalProperties: true
-                eta:
-                    type: object
+                isRealistic:
+                    type: boolean
+                    nullable: true
+                etaAdditionalInfo:
+                    type: string
+                    nullable: true
+                etaExplanation:
+                    type: string
                     nullable: true
                 dateOfCalculation:
                     type: string
@@ -541,7 +544,7 @@ components:
                         - measurement
                 initialLBM:
                     type: number
-                    format: float
+                    format: double
                     nullable: true
                 startDate:
                     type: string
@@ -578,7 +581,7 @@ components:
             properties:
                 initialLBM:
                     type: number
-                    format: float
+                    format: double
                 startDate:
                     type: string
                     format: date-time
@@ -586,6 +589,7 @@ components:
                     type: string
                 value:
                     type: number
+                    format: double
                 date:
                     type: string
                     format: date-time
@@ -613,6 +617,7 @@ components:
                         - fatMass
                 value:
                     type: number
+                    format: double
                 date:
                     type: string
                     format: date-time

@@ -19,7 +19,7 @@ const TrackedDataSchema = new Schema({
         index: true,
     },
     value: {
-        type: Number,
+        type: Schema.Types.Double,
         required: true,
         min: 0,
     },
@@ -27,7 +27,7 @@ const TrackedDataSchema = new Schema({
         type: Date,
         required: true,
     },
-});
+}, { versionKey: false });
 
 const TrackedData = model('TrackedData', TrackedDataSchema);
 module.exports = TrackedData;

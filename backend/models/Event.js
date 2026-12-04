@@ -14,12 +14,7 @@ const EventSchema = new Schema({
         type: String,
         required: true,
     },
-    isDone: {
-        type: Boolean,
-        required: true,
-        default: false,
-    },
-});
+}, { versionKey: false });
 
 const Event = model('Event', EventSchema);
 module.exports = Event;

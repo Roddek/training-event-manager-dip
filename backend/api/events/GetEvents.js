@@ -13,7 +13,6 @@ function GetEvents({ models }) {
                 uniqueEvents.set(key, {
                     name: event.name,
                     date: event.date,
-                    isDone: event.isDone,
                     ...(event.tag
                         ? {
                             tag: {

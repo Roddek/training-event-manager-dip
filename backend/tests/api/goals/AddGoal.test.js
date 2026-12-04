@@ -15,24 +15,26 @@ describe('AddGoal', () => {
         };
     }
 
-    test('creates a supported one-rep-max goal with its display name', async () => {
+    test('creates a muscle-gain goal with its second target and separate calculation fields', async () => {
         const models = createModels();
         const result = await AddGoal({ models })({
             data: {
-                type: 'ONE_RM',
-                targetValue: 120,
+                type: 'MUSCLE_GAIN',
+                targetValue: 70,
+                targetValue2: 12,
                 targetDate: '2026-06-01',
                 currentValue: 100,
-                params: { exerciseType: 'BENCH_PRESS', targetValue2: 5 },
             },
         });
 
         expect(models.Goal).toHaveBeenCalledWith(expect.objectContaining({
-            name: '1RM - Bench press',
-            type: 'ONE_RM',
-            targetValue2: 5,
-            params: { exerciseType: 'BENCH_PRESS', targetValue2: 5 },
-            eta: null,
+            name: 'Muscle gain',
+            type: 'MUSCLE_GAIN',
+            targetValue2: 12,
+            message: null,
+            isRealistic: null,
+            etaAdditionalInfo: null,
+            etaExplanation: null,
             dateOfCalculation: null,
         }));
         expect(result).toEqual({ status: 'success', id: 'goal-1' });
@@ -42,14 +44,12 @@ describe('AddGoal', () => {
         const models = createModels();
         const addGoal = AddGoal({ models });
 
-        await expect(addGoal({ data: { type: 'UNKNOWN', params: {} } }))
+        await expect(addGoal({ data: { type: 'UNKNOWN' } }))
             .rejects.toMatchObject({ message: 'Unsupported goal type', statusCode: 400 });
-        await expect(addGoal({
-            data: { type: 'ONE_RM', params: { exerciseType: 'CURL' } },
-        })).rejects.toMatchObject({
-            message: 'Unsupported 1RM exercise type',
-            statusCode: 400,
-        });
+        await expect(addGoal({ data: { type: 'BMI' } }))
+            .rejects.toMatchObject({ message: 'Unsupported goal type', statusCode: 400 });
+        await expect(addGoal({ data: { type: 'ONE_RM' } }))
+            .rejects.toMatchObject({ message: 'Unsupported goal type', statusCode: 400 });
 
         expect(models.Goal).not.toHaveBeenCalled();
     });

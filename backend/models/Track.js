@@ -7,7 +7,7 @@ const TrackSchema = new Schema({
         required: true,
     },
     initialLBM: {
-        type: Number,
+        type: Schema.Types.Double,
         default: null,
         min: 0,
     },
@@ -15,7 +15,7 @@ const TrackSchema = new Schema({
         type: Date,
         default: null,
     },
-});
+}, { versionKey: false });
 
 const Track = model('Track', TrackSchema);
 module.exports = Track;

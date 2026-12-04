@@ -2,8 +2,12 @@ import { Colors } from '@/shared/constants/theme';
 
 export const GOAL_TYPES = [
     { name: 'Fat loss', type: 'WEIGHT_LOSS', color: Colors.unitBadgeBg },
+    // Retained as comments until these goal flows are implemented.
+    /*
     { name: 'BMI', type: 'BMI', color: Colors.unitBadgeBg },
+    */
     { name: 'Muscle gain', type: 'MUSCLE_GAIN', color: Colors.unitBadgeBg },
+    /*
     {
         name: '1RM - Bench press',
         type: 'ONE_RM',
@@ -34,4 +38,5 @@ export const GOAL_TYPES = [
         exerciseType: 'BARBELL_ROW',
         color: Colors.unitBadgeBg,
     },
+    */
 ];

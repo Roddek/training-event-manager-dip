@@ -35,7 +35,6 @@ async function getDashboard({ models }) {
         events: events.map((event) => ({
             name: event.name,
             date: event.date,
-            isDone: event.isDone,
             ...(event.tag
                 ? { tag: { id: event.tag._id.toString(), name: event.tag.name, color: event.tag.color } }
                 : {}),

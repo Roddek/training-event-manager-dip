@@ -2,8 +2,8 @@ const publishDashboardUpdate = require('../dashboard/utils/publishDashboardUpdat
 
 function EditEvent({ models }) {
     return async function editEvent({ params: { eventId }, data, req }) {
-        const { name, date, isDone, tag } = data;
-        const update = { name, date, isDone };
+        const { name, date, tag } = data;
+        const update = { name, date };
         if (tag) {
             let savedTag = await models.Tag.findOne({ name: tag.name });
             if (!savedTag) {

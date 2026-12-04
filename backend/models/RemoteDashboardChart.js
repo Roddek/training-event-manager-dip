@@ -13,6 +13,6 @@ const RemoteDashboardChartSchema = new Schema({
         min: 0,
         index: true,
     },
-});
+}, { versionKey: false });
 
 module.exports = model('RemoteDashboardChart', RemoteDashboardChartSchema);

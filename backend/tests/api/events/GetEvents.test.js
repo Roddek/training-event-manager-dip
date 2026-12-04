@@ -6,19 +6,16 @@ describe('GetEvents', () => {
             {
                 name: 'Push workout',
                 date: '2026-01-02',
-                isDone: true,
                 tag: { _id: 'tag-1', name: 'Training', color: '#2563eb' },
             },
             {
                 name: 'Push workout',
                 date: '2026-01-02',
-                isDone: true,
                 tag: { _id: 'tag-1', name: 'Training', color: '#2563eb' },
             },
             {
                 name: 'Walk',
                 date: '2026-01-03',
-                isDone: false,
                 tag: null,
             },
         ];
@@ -34,13 +31,11 @@ describe('GetEvents', () => {
             {
                 name: 'Push workout',
                 date: '2026-01-02',
-                isDone: true,
                 tag: { id: 'tag-1', name: 'Training', color: '#2563eb' },
             },
             {
                 name: 'Walk',
                 date: '2026-01-03',
-                isDone: false,
             },
         ]);
     });

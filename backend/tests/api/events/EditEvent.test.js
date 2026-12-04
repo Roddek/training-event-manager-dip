@@ -6,11 +6,10 @@ test('EditEvent updates the event fields from the API data body', async () => {
 
     await expect(EditEvent({ models })({
         params: { eventId: 'event-1' },
-        data: { name: 'Updated', date: '2026-02-01', isDone: true },
+        data: { name: 'Updated', date: '2026-02-01' },
     })).resolves.toEqual({ status: 'success' });
     expect(findByIdAndUpdate).toHaveBeenCalledWith('event-1', {
         name: 'Updated',
         date: '2026-02-01',
-        isDone: true,
     });
 });

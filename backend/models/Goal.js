@@ -11,11 +11,11 @@ const GoalSchema = new Schema({
         required: true,
     },
     targetValue: {
-        type: Number,
+        type: Schema.Types.Double,
         default: 0,
     },
     targetValue2: {
-        type: Number,
+        type: Schema.Types.Double,
         default: 0,
     },
     targetDate: {
@@ -23,23 +23,31 @@ const GoalSchema = new Schema({
         default: '',
     },
     currentValue: {
-        type: Number,
+        type: Schema.Types.Double,
         required: true,
         default: 0,
     },
-    params: {
-        type: Schema.Types.Mixed,
-        default: {},
+    message: {
+        type: String,
+        default: null,
     },
-    eta: {
-        type: Schema.Types.Mixed,
+    isRealistic: {
+        type: Boolean,
+        default: null,
+    },
+    etaAdditionalInfo: {
+        type: String,
+        default: null,
+    },
+    etaExplanation: {
+        type: String,
         default: null,
     },
     dateOfCalculation: {
         type: String,
         default: null,
     },
-});
+}, { versionKey: false });
 
 const Goal = model('Goal', GoalSchema);
 module.exports = Goal;

@@ -12,14 +12,14 @@ import { profileStyles } from './style/styles.js';
 
 export default function ProfileScreen() {
     const [age, setAge] = useState(0);
-    const [height, setHeight] = useState(0);
-    const [weight, setWeight] = useState(0);
+    const [height, setHeight] = useState('0');
+    const [weight, setWeight] = useState('0');
     const [experienceLevel, setExperienceLevel] = useState(0);
-    const [currentBodyFatPct, setCurrentBodyFatPct] = useState(0);
-    const [wrist, setWrist] = useState(0);
-    const [ankle, setAnkle] = useState(0);
+    const [currentBodyFatPct, setCurrentBodyFatPct] = useState('0');
+    const [wrist, setWrist] = useState('0');
+    const [ankle, setAnkle] = useState('0');
     const [activityLevel, setActivityLevel] = useState(0);
-    const [dailyCalorieIntake, setDailyCalorieIntake] = useState(0);
+    const [dailyCalorieIntake, setDailyCalorieIntake] = useState('0');
     const [savedProfile, setSavedProfile] = useState(null);
     const [isSaving, setIsSaving] = useState(false);
     const [webSnackbar, setWebSnackbar] = useState(null);
@@ -81,14 +81,14 @@ export default function ProfileScreen() {
         if (user) {
             const profile = {
                 age: user.age || 0,
-                height: user.height || 0,
-                weight: user.weight || 0,
+                height: String(user.height ?? 0),
+                weight: String(user.weight ?? 0),
                 experienceLevel: user.experienceLevel || 0,
-                currentBodyFatPct: user.currentBodyFatPct || 0,
-                wrist: user.wrist || 0,
-                ankle: user.ankle || 0,
+                currentBodyFatPct: String(user.currentBodyFatPct ?? 0),
+                wrist: String(user.wrist ?? 0),
+                ankle: String(user.ankle ?? 0),
                 activityLevel: user.activityLevel || 0,
-                dailyCalorieIntake: user.dailyCalorieIntake || 0,
+                dailyCalorieIntake: String(user.dailyCalorieIntake ?? 0),
             };
 
             setAge(profile.age);
@@ -158,14 +158,14 @@ export default function ProfileScreen() {
             },
             {
                 age: age,
-                height: height,
-                weight: weight,
+                height: Number(height) || 0,
+                weight: Number(weight) || 0,
                 experienceLevel: experienceLevel,
-                currentBodyFatPct: currentBodyFatPct,
-                wrist: wrist,
-                ankle: ankle,
+                currentBodyFatPct: Number(currentBodyFatPct) || 0,
+                wrist: Number(wrist) || 0,
+                ankle: Number(ankle) || 0,
                 activityLevel: activityLevel,
-                dailyCalorieIntake,
+                dailyCalorieIntake: Number(dailyCalorieIntake) || 0,
                 isMale: true,
             },
         );
@@ -229,26 +229,26 @@ export default function ProfileScreen() {
 
                     <FieldWithLabel
                         label="Height"
-                        value={height?.toString()}
-                        onChangeText={(newValue) => setHeight(parseInt(newValue, 10) || 0)}
+                        value={height}
+                        onChangeText={setHeight}
                         placeholder="Enter height"
-                        keyboardType="numeric"
+                        keyboardType="decimal-pad"
                     />
 
                     <FieldWithLabel
                         label="Weight"
-                        value={weight?.toString()}
-                        onChangeText={(newValue) => setWeight(parseInt(newValue, 10) || 0)}
+                        value={weight}
+                        onChangeText={setWeight}
                         placeholder="Enter weight"
-                        keyboardType="numeric"
+                        keyboardType="decimal-pad"
                     />
 
                     <FieldWithLabel
                         label="Current Body Fat"
-                        value={currentBodyFatPct?.toString()}
-                        onChangeText={(newValue) => setCurrentBodyFatPct(parseFloat(newValue) || 0)}
+                        value={currentBodyFatPct}
+                        onChangeText={setCurrentBodyFatPct}
                         placeholder="Percent"
-                        keyboardType="numeric"
+                        keyboardType="decimal-pad"
                     />
 
                     <Text style={profileStyles.subtitle}>Activity level</Text>
@@ -264,12 +264,10 @@ export default function ProfileScreen() {
                     />
                     <FieldWithLabel
                         label="Daily calorie intake"
-                        value={dailyCalorieIntake?.toString()}
-                        onChangeText={(newValue) =>
-                            setDailyCalorieIntake(parseFloat(newValue) || 0)
-                        }
+                        value={dailyCalorieIntake}
+                        onChangeText={setDailyCalorieIntake}
                         placeholder="Calories per day"
-                        keyboardType="numeric"
+                        keyboardType="decimal-pad"
                         unitLabel="kcal"
                     />
                     <Text style={profileStyles.subtitle}>Experience level</Text>
@@ -286,18 +284,18 @@ export default function ProfileScreen() {
 
                     <FieldWithLabel
                         label="Wrist"
-                        value={wrist?.toString()}
-                        onChangeText={(newValue) => setWrist(parseFloat(newValue) || 0)}
+                        value={wrist}
+                        onChangeText={setWrist}
                         placeholder="Enter wrist measurement"
-                        keyboardType="numeric"
+                        keyboardType="decimal-pad"
                     />
 
                     <FieldWithLabel
                         label="Ankle"
-                        value={ankle?.toString()}
-                        onChangeText={(newValue) => setAnkle(parseFloat(newValue) || 0)}
+                        value={ankle}
+                        onChangeText={setAnkle}
                         placeholder="Enter ankle measurement"
-                        keyboardType="numeric"
+                        keyboardType="decimal-pad"
                     />
 
                     <AppButton

@@ -1,7 +1,5 @@
 const { calculateMonthsToLoseWeight } = require('../../formulas/fatLossFormula');
-const { calculateBMI } = require('../../formulas/healthIndicators.js.js');
 const { calculateMonthsToGainMuscle } = require('../../formulas/muscleGainFormula');
-const { validate1RMGoal } = require('../../formulas/strengthFormula');
 const { GOAL_TYPES } = require('../../common/goalTypes');
 
 function GetGoals({ models }) {
@@ -17,68 +15,60 @@ function GetGoals({ models }) {
 
         const enrichedGoals = await Promise.all(
             goals.map(async (goal) => {
-                const needsRecalc = !goal.eta || goal.dateOfCalculation !== today;
+                const needsRecalc = !goal.message || goal.dateOfCalculation !== today;
                 if (!needsRecalc) {
                     return goal;
                 }
 
                 const type = goal.type ?? GOAL_TYPES.WEIGHT_LOSS;
-                const params = goal.params ?? {};
+                let result;
 
                 try {
                     if (type === GOAL_TYPES.WEIGHT_LOSS) {
                         const targetDate = new Date(goal.targetDate);
-                        const eta = calculateMonthsToLoseWeight(
+                        result = calculateMonthsToLoseWeight(
                             Number(goal.targetValue),
                             targetDate,
                             user
                         );
-
-                        goal.eta = eta;
-                    } else if (type === GOAL_TYPES.BMI) {
-                        const height = Number(params?.height ?? user.height);
-                        if (!Number.isFinite(height) || height <= 0) {
-                            goal.eta = {
-                                isRealistic: false,
-                                message: 'Missing height for BMI calculation',
-                            };
-                        } else {
-                            const bmi = calculateBMI(Number(goal.currentValue), height);
-                            goal.eta = {
-                                isRealistic: true,
-                                message: `BMI: ${bmi.score} (${bmi.category})`,
-                                details: bmi,
-                            };
-                        }
                     } else if (type === GOAL_TYPES.MUSCLE_GAIN) {
                         const targetDate = new Date(goal.targetDate);
 
-                        const eta = calculateMonthsToGainMuscle(
+                        result = calculateMonthsToGainMuscle(
                             targetDate,
                             Number(goal.targetValue),
                             user,
                             Number(goal.targetValue2)
                         );
-                        goal.eta = eta;
-                    } else if (type === GOAL_TYPES.ONE_RM) {
-                        const exerciseType = params?.exerciseType;
-                        const bodyWeight = Number(user.currentWeight ?? goal.currentValue);
-                        const target1RMKg = Number(goal.targetValue);
-                        const eta = validate1RMGoal(bodyWeight, target1RMKg, exerciseType);
-                        goal.eta = eta;
+                    // Disabled until BMI and 1RM goals are supported by the app.
+                    /*
+                    } else if (type === 'BMI') {
+                        const height = Number(user.height);
+                        result = calculateBMI(Number(goal.currentValue), height);
+                    } else if (type === 'ONE_RM') {
+                        result = validate1RMGoal(
+                            Number(user.currentWeight ?? goal.currentValue),
+                            Number(goal.targetValue),
+                            goal.exerciseType
+                        );
+                    */
                     } else {
-                        goal.eta = {
+                        result = {
                             isRealistic: false,
                             message: 'Unsupported goal type',
                         };
                     }
                 } catch (e) {
-                    goal.eta = {
+                    result = {
                         isRealistic: false,
                         message: 'Failed to calculate goal',
                     };
                 }
 
+                goal.message = result.message ?? null;
+                goal.isRealistic = result.isRealistic ?? null;
+                goal.etaAdditionalInfo = result.additionalInfo ?? null;
+                goal.etaExplanation = result.explanation ?? null;
                 goal.dateOfCalculation = today;
                 await goal.save();
                 return goal;
@@ -93,8 +83,10 @@ function GetGoals({ models }) {
             targetValue2: goal.targetValue2,
             targetDate: goal.targetDate,
             currentValue: goal.currentValue,
-            params: goal.params ?? {},
-            eta: goal.eta ?? null,
+            message: goal.message ?? null,
+            isRealistic: goal.isRealistic ?? null,
+            etaAdditionalInfo: goal.etaAdditionalInfo ?? null,
+            etaExplanation: goal.etaExplanation ?? null,
             dateOfCalculation: goal.dateOfCalculation ?? null,
         }));
     };

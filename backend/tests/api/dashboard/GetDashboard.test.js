@@ -51,7 +51,6 @@ describe('GetDashboard', () => {
                             {
                                 name: 'Run',
                                 date: '2026-01-02',
-                                isDone: true,
                                 tag: { _id: { toString: () => 'tag-1' }, name: 'Sport', color: '#123' },
                             },
                         ]),
@@ -83,7 +82,6 @@ describe('GetDashboard', () => {
             events: [{
                 name: 'Run',
                 date: '2026-01-02',
-                isDone: true,
                 tag: { id: 'tag-1', name: 'Sport', color: '#123' },
             }],
             user: { weight: 80 },

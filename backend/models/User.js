@@ -3,29 +3,23 @@ const { Schema, model, models } = require('mongoose');
 const UserSchema = new Schema({
     age: {
         type: Number,
-        allowNull: true,
     },
     height: {
-        type: Number,
-        allowNull: true,
+        type: Schema.Types.Double,
     },
     weight: {
-        type: Number,
-        allowNull: true,
+        type: Schema.Types.Double,
     },
     // Optional profile fields used by goal validation formulas
     // Weight-loss formula inputs
     currentBodyFatPct: {
-        type: Number,
-        allowNull: true,
+        type: Schema.Types.Double,
     },
     activityLevel: {
-        type: Number,
-        allowNull: true,
+        type: Schema.Types.Double,
     },
     dailyCalorieIntake: {
-        type: Number,
-        allowNull: true,
+        type: Schema.Types.Double,
     },
     isMale: {
         type: Boolean,
@@ -33,27 +27,22 @@ const UserSchema = new Schema({
     },
     // Muscle-gain (genetic potential) formula inputs
     wrist: {
-        type: Number,
-        allowNull: true,
+        type: Schema.Types.Double,
     },
     ankle: {
-        type: Number,
-        allowNull: true,
+        type: Schema.Types.Double,
     },
     // Optional targets (used by muscle-gain checks)
     targetWeight: {
-        type: Number,
-        allowNull: true,
+        type: Schema.Types.Double,
     },
     targetBodyFatPct: {
-        type: Number,
-        allowNull: true,
+        type: Schema.Types.Double,
     },
     experienceLevel: {
         type: Number,
-        allowNull: true,
     },
-});
+}, { versionKey: false });
 
 const Users = model('Users', UserSchema);
 

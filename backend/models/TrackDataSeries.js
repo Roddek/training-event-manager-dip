@@ -18,7 +18,7 @@ const TrackDataSeriesSchema = new Schema({
         required: true,
         default: '#2563eb',
     },
-});
+}, { versionKey: false });
 
 TrackDataSeriesSchema.index({ trackId: 1, type: 1 }, { unique: true });
 
