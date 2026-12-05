@@ -448,12 +448,6 @@ components:
                 ankle:
                     type: number
                     format: double
-                targetWeight:
-                    type: number
-                    format: double
-                targetBodyFatPct:
-                    type: number
-                    format: double
         Tag:
             type: object
             additionalProperties: false
@@ -497,8 +491,6 @@ components:
                 id:
                     type: string
                 type:
-                    type: string
-                name:
                     type: string
                 targetValue:
                     type: number

@@ -6,10 +6,6 @@ const GoalSchema = new Schema({
         required: true,
         default: 'WEIGHT_LOSS',
     },
-    name: {
-        type: String,
-        required: true,
-    },
     targetValue: {
         type: Schema.Types.Double,
         default: 0,

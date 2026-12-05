@@ -22,8 +22,6 @@ const DOUBLE_FIELDS = {
         'dailyCalorieIntake',
         'wrist',
         'ankle',
-        'targetWeight',
-        'targetBodyFatPct',
     ],
     trackeddatas: ['value'],
     tracks: ['initialLBM'],
@@ -32,6 +30,11 @@ const DOUBLE_FIELDS = {
 
 const ACCEPTED_DOUBLE_FIELD_TYPES = new Set(['double', 'int', 'long', 'decimal', 'null', 'missing']);
 const NUMERIC_TYPES_TO_CONVERT = ['int', 'long', 'decimal'];
+const OBSOLETE_USER_TARGET_FIELDS = ['targetWeight', 'targetBodyFatPct'];
+const GOAL_NAMES_BY_TYPE = {
+    WEIGHT_LOSS: 'Fat loss',
+    MUSCLE_GAIN: 'Muscle gain',
+};
 
 const ETA_FIELDS = {
     message: 'message',
@@ -95,6 +98,14 @@ function validateGoalParams(goal) {
     throw new Error('Found non-empty goal params; refusing to remove them');
 }
 
+function validateGoalName(goal) {
+    const type = goal.type ?? 'WEIGHT_LOSS';
+    const expectedName = GOAL_NAMES_BY_TYPE[type];
+    if (expectedName && goal.name != null && goal.name !== expectedName) {
+        throw new Error('Found a custom name for a supported goal type; refusing to remove it');
+    }
+}
+
 async function getFieldTypeCounts(collection, field) {
     return collection.aggregate([
         { $group: { _id: { $type: `$${field}` }, count: { $sum: 1 } } },
@@ -122,6 +133,10 @@ async function prepareMigration(db) {
         ? await db.collection('goals').find({ params: { $exists: true } }).toArray()
         : [];
     goalsWithParams.forEach(validateGoalParams);
+    const goalsWithNames = existingCollections.has('goals')
+        ? await db.collection('goals').find({ name: { $exists: true } }).toArray()
+        : [];
+    goalsWithNames.forEach(validateGoalName);
 
     const users = await db.collection('users')
         .find({ $or: [{ ankleCm: { $exists: true } }, { wristCm: { $exists: true } }] })
@@ -130,6 +145,11 @@ async function prepareMigration(db) {
 
     const eventCompletionFields = existingCollections.has('events')
         ? await db.collection('events').countDocuments({ isDone: { $exists: true } })
+        : 0;
+    const usersWithObsoleteTargets = existingCollections.has('users')
+        ? await db.collection('users').countDocuments({
+            $or: OBSOLETE_USER_TARGET_FIELDS.map((field) => ({ [field]: { $exists: true } })),
+        })
         : 0;
 
     const doubleFieldCounts = {};
@@ -159,10 +179,12 @@ async function prepareMigration(db) {
     return {
         etaUpdates,
         goalsWithParams,
+        goalsWithNames,
         users,
         versionedCounts,
         doubleFieldCounts,
         eventCompletionFields,
+        usersWithObsoleteTargets,
         existingCollections,
     };
 }
@@ -180,6 +202,13 @@ async function applyMigration(db, plan) {
         await goals.updateOne(
             { _id: goal._id, params: goal.params },
             { $unset: { params: '' } },
+        );
+    }
+
+    for (const goal of plan.goalsWithNames) {
+        await goals.updateOne(
+            { _id: goal._id, name: goal.name },
+            { $unset: { name: '' } },
         );
     }
 
@@ -218,6 +247,15 @@ async function applyMigration(db, plan) {
         );
     }
 
+    if (plan.existingCollections.has('users')) {
+        await db.collection('users').updateMany(
+            {
+                $or: OBSOLETE_USER_TARGET_FIELDS.map((field) => ({ [field]: { $exists: true } })),
+            },
+            { $unset: Object.fromEntries(OBSOLETE_USER_TARGET_FIELDS.map((field) => [field, ''])) },
+        );
+    }
+
     for (const collectionName of COLLECTIONS) {
         if (!plan.existingCollections.has(collectionName)) continue;
         await db.collection(collectionName).updateMany(
@@ -232,11 +270,19 @@ async function verifyMigration(db, existingCollections) {
     const remainingGoalParams = existingCollections.has('goals')
         ? await db.collection('goals').countDocuments({ params: { $exists: true } })
         : 0;
+    const remainingGoalNames = existingCollections.has('goals')
+        ? await db.collection('goals').countDocuments({ name: { $exists: true } })
+        : 0;
     const remainingAliases = await db.collection('users').countDocuments({
         $or: [{ ankleCm: { $exists: true } }, { wristCm: { $exists: true } }],
     });
     const remainingEventCompletionFields = existingCollections.has('events')
         ? await db.collection('events').countDocuments({ isDone: { $exists: true } })
+        : 0;
+    const remainingUserTargets = existingCollections.has('users')
+        ? await db.collection('users').countDocuments({
+            $or: OBSOLETE_USER_TARGET_FIELDS.map((field) => ({ [field]: { $exists: true } })),
+        })
         : 0;
     const remainingVersionKeys = {};
     for (const collectionName of COLLECTIONS) {
@@ -260,8 +306,10 @@ async function verifyMigration(db, existingCollections) {
     if (
         remainingEta ||
         remainingGoalParams ||
+        remainingGoalNames ||
         remainingAliases ||
         remainingEventCompletionFields ||
+        remainingUserTargets ||
         versionedCount ||
         remainingIntegerCount
     ) {
@@ -270,8 +318,10 @@ async function verifyMigration(db, existingCollections) {
     return {
         remainingEta,
         remainingGoalParams,
+        remainingGoalNames,
         remainingAliases,
         remainingEventCompletionFields,
+        remainingUserTargets,
         versionedCount,
         remainingIntegerCount,
     };
@@ -296,10 +346,12 @@ async function main() {
     console.log(JSON.stringify({
         goalsWithEtaToSplit: plan.etaUpdates.length,
         goalParamsToRemove: plan.goalsWithParams.length,
+        goalNamesToRemove: plan.goalsWithNames.length,
         usersWithVerifiedDuplicateAliases: plan.users.length,
         numericValuesToConvert: Object.values(plan.doubleFieldCounts)
             .reduce((sum, count) => sum + count, 0),
         eventCompletionFieldsToRemove: plan.eventCompletionFields,
+        usersWithObsoleteTargetsToClean: plan.usersWithObsoleteTargets,
         documentsWithVersionKey: versionedDocumentCount,
         mode: apply ? 'apply' : 'dry-run',
     }));
@@ -325,4 +377,9 @@ if (require.main === module) {
         });
 }
 
-module.exports = { mapEtaToFields, validateAliases, validateGoalParams };
+module.exports = {
+    mapEtaToFields,
+    validateAliases,
+    validateGoalParams,
+    validateGoalName,
+};

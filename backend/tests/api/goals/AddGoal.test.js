@@ -28,7 +28,6 @@ describe('AddGoal', () => {
         });
 
         expect(models.Goal).toHaveBeenCalledWith(expect.objectContaining({
-            name: 'Muscle gain',
             type: 'MUSCLE_GAIN',
             targetValue2: 12,
             message: null,
@@ -37,6 +36,7 @@ describe('AddGoal', () => {
             etaExplanation: null,
             dateOfCalculation: null,
         }));
+        expect(models.Goal.mock.calls[0][0]).not.toHaveProperty('name');
         expect(result).toEqual({ status: 'success', id: 'goal-1' });
     });
 

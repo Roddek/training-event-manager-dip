@@ -12,8 +12,6 @@ test('CreateUser persists the complete profile payload', async () => {
         isMale: true,
         wrist: 17,
         ankle: 24,
-        targetWeight: 75,
-        targetBodyFatPct: 12,
     };
     const save = jest.fn().mockResolvedValue();
     const User = jest.fn().mockImplementation((values) => ({ ...values, save }));

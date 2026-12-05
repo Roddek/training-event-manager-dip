@@ -13,8 +13,6 @@ function EditUser({ models }) {
             isMale,
             wrist,
             ankle,
-            targetWeight,
-            targetBodyFatPct,
         },
         req,
     }) {
@@ -34,8 +32,6 @@ function EditUser({ models }) {
         if (isMale !== undefined) user.isMale = isMale;
         if (wrist !== undefined) user.wrist = wrist;
         if (ankle !== undefined) user.ankle = ankle;
-        if (targetWeight !== undefined) user.targetWeight = targetWeight;
-        if (targetBodyFatPct !== undefined) user.targetBodyFatPct = targetBodyFatPct;
         await user.save();
         await publishDashboardUpdate(req, models);
 

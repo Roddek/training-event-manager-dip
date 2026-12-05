@@ -6,12 +6,12 @@ jest.mock('../../../formulas/muscleGainFormula', () => ({
 }));
 
 const GetGoals = require('../../../api/goals/GetGoals');
+const GoalModel = require('../../../models/Goal');
 
 function goal(type, overrides = {}) {
     return {
         _id: { toString: () => `${type}-1` },
         type,
-        name: type,
         targetValue: 80,
         targetValue2: 2,
         targetDate: '2026-06-01',
@@ -55,12 +55,36 @@ describe('GetGoals', () => {
         expect(cached.save).not.toHaveBeenCalled();
     });
 
+    test('returns Mongoose Double values as numbers for OpenAPI validation', async () => {
+        const today = new Date().toISOString().slice(0, 10);
+        const mongooseGoal = new GoalModel({
+            type: 'MUSCLE_GAIN',
+            targetValue: 80.5,
+            targetValue2: 15.2,
+            currentValue: 72.3,
+            targetDate: '2026-12-01',
+            message: 'cached',
+            dateOfCalculation: today,
+        });
+        const [result] = await GetGoals({ models: modelsFor([mongooseGoal]) })();
+
+        expect(result).toMatchObject({
+            targetValue: 80.5,
+            targetValue2: 15.2,
+            currentValue: 72.3,
+        });
+        expect(typeof result.targetValue).toBe('number');
+        expect(typeof result.targetValue2).toBe('number');
+        expect(typeof result.currentValue).toBe('number');
+    });
+
     test('calculates each enabled goal type into separate fields', async () => {
         const goals = [
             goal('WEIGHT_LOSS'),
             goal('MUSCLE_GAIN'),
         ];
         const result = await GetGoals({ models: modelsFor(goals) })();
+        expect(result[0]).not.toHaveProperty('name');
         expect(result.map((item) => item.message)).toEqual([
             'weight',
             'muscle',

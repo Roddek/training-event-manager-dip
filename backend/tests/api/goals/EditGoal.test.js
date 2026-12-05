@@ -17,7 +17,6 @@ describe('EditGoal', () => {
         })).resolves.toEqual({ status: 'success' });
         expect(findByIdAndUpdate).toHaveBeenCalledWith('goal-1', {
             type: 'MUSCLE_GAIN',
-            name: 'Muscle gain',
             targetValue: 85,
             targetValue2: 5,
             targetDate: '2026-06-01',

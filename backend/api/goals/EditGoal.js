@@ -2,11 +2,7 @@ function EditGoal({ models }) {
     return async function editGoal({ params: { goalId }, data }) {
         const { ValidationError } = require('../../common/errors');
         
-        const {
-            GOAL_TYPES,
-            getGoalDisplayName,
-            isSupportedGoalType,
-        } = require('../../common/goalTypes');
+        const { isSupportedGoalType } = require('../../common/goalTypes');
 
         if (typeof data?.type !== 'undefined') {
             if (!isSupportedGoalType(data.type)) {
@@ -14,13 +10,8 @@ function EditGoal({ models }) {
             }
         }
 
-        const name =
-            typeof data?.type !== 'undefined' ? getGoalDisplayName(data.type) : undefined;
-
         const update = {
-            ...(typeof data?.type !== 'undefined'
-                ? { type: data.type, name }
-                : {}),
+            ...(typeof data?.type !== 'undefined' ? { type: data.type } : {}),
             ...(typeof data?.targetValue !== 'undefined' ? { targetValue: data.targetValue } : {}),
             ...(typeof data?.targetValue2 !== 'undefined' ? { targetValue2: data.targetValue2 } : {}),
             ...(typeof data?.targetDate !== 'undefined' ? { targetDate: data.targetDate } : {}),

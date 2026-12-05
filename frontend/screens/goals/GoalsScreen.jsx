@@ -39,6 +39,9 @@ const FIXED_GOAL_TYPES = GOAL_TYPES.filter(
     (goal) => goal.type === 'WEIGHT_LOSS' || goal.type === 'MUSCLE_GAIN',
 );
 
+const getGoalDisplayName = (type) =>
+    FIXED_GOAL_TYPES.find((goalType) => goalType.type === type)?.name ?? 'Goal';
+
 const getEtaDate = (message) => {
     const match = typeof message === 'string'
         ? message.match(/\b\d{4}\.\s*\d{2}\.\s*\d{2}\./)
@@ -67,7 +70,6 @@ export default function GoalsScreen() {
     const [goalsList, setGoalsList] = useState(() =>
         FIXED_GOAL_TYPES.map((goal) => ({
             _localId: goal.type,
-            name: goal.name,
             type: goal.type,
             currentValue: '',
             targetValue: '',
@@ -113,7 +115,6 @@ export default function GoalsScreen() {
                         ...(savedGoal ?? {}),
                         _localId: existing?._localId ?? goalType.type,
                         id: savedGoal?.id,
-                        name: goalType.name,
                         type: goalType.type,
                         currentValue: savedGoal?.currentValue ?? existing?.currentValue ?? '',
                     };
@@ -141,7 +142,7 @@ export default function GoalsScreen() {
             return;
         }
 
-        if (!goal?.type || !goal?.name) {
+        if (!goal?.type) {
             Alert.alert('Missing goal type', 'Please select a goal type.');
             return;
         }
@@ -190,7 +191,6 @@ export default function GoalsScreen() {
         }
 
         const payload = {
-            name: goal?.name ?? '',
             type: goal?.type ?? '',
             currentValue: currentValueNum,
             targetValue: targetValueNum,
@@ -247,7 +247,6 @@ export default function GoalsScreen() {
             ...prev,
             {
                 _localId: makeLocalId(),
-                name: selectedGoal.name,
                 type: selectedGoal.type,
                 currentValue: Number.isFinite(weight) && weight > 0 ? String(weight) : '',
                 targetValue: '',
@@ -332,7 +331,9 @@ export default function GoalsScreen() {
                         {/*
                         <DropdownCard
                             headerRowComponent={
-                                <Text style={style.goalTitle}>{goal?.name || 'Goal'}</Text>
+                                <Text style={style.goalTitle}>
+                                    {getGoalDisplayName(goal?.type)}
+                                </Text>
                             }
                         >
                             <View style={style.goalContainer}>
@@ -368,7 +369,9 @@ export default function GoalsScreen() {
                                         />
                                     </View>
                                     <View style={style.goalHeaderText}>
-                                        <Text style={style.goalTitle}>{goal?.name || 'Goal'}</Text>
+                                        <Text style={style.goalTitle}>
+                                            {getGoalDisplayName(goal?.type)}
+                                        </Text>
                                         <Text style={style.calculatedText}>
                                             {goal?.dateOfCalculation
                                                 ? `Calculated on ${formatDateYMD(goal.dateOfCalculation)}`

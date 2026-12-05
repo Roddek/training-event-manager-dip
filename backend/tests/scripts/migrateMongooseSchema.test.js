@@ -2,6 +2,7 @@ const {
     mapEtaToFields,
     validateAliases,
     validateGoalParams,
+    validateGoalName,
 } = require('../../scripts/migrateMongooseSchema');
 
 describe('Mongoose schema migration helpers', () => {
@@ -37,5 +38,12 @@ describe('Mongoose schema migration helpers', () => {
         expect(() => validateGoalParams({ params: null })).not.toThrow();
         expect(() => validateGoalParams({ params: { exerciseType: 'SQUAT' } }))
             .toThrow('non-empty goal params');
+    });
+
+    test('only removes supported goal names when they match their type', () => {
+        expect(() => validateGoalName({ type: 'WEIGHT_LOSS', name: 'Fat loss' })).not.toThrow();
+        expect(() => validateGoalName({ type: 'MUSCLE_GAIN', name: 'Muscle gain' })).not.toThrow();
+        expect(() => validateGoalName({ type: 'WEIGHT_LOSS', name: 'Custom goal' }))
+            .toThrow('custom name for a supported goal type');
     });
 });

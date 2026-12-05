@@ -11,8 +11,6 @@ const profile = {
     isMale: true,
     wrist: 17,
     ankle: 24,
-    targetWeight: 75,
-    targetBodyFatPct: 12,
 };
 
 function modelsFor(user) {

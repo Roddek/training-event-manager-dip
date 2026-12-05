@@ -31,30 +31,7 @@ function isSupportedOneRmExercise(exerciseType) {
 }
 */
 
-function getGoalDisplayName(type) {
-    if (type === GOAL_TYPES.WEIGHT_LOSS) return 'Fat loss';
-    if (type === GOAL_TYPES.MUSCLE_GAIN) return 'Muscle gain';
-    /*
-    if (type === GOAL_TYPES.ONE_RM) {
-        const exercise = exerciseType;
-        if (!exercise) return '1RM';
-        const labels = {
-            BENCH_PRESS: 'Bench press',
-            SQUAT: 'Squat',
-            DEADLIFT: 'Deadlift',
-            OVERHEAD_PRESS: 'Overhead press',
-            BARBELL_ROW: 'Barbell row',
-        };
-
-        return `1RM - ${labels[exercise] ?? exercise}`;
-    }
-    */
-
-    return String(type ?? 'Goal');
-}
-
 module.exports = {
     GOAL_TYPES,
     isSupportedGoalType,
-    getGoalDisplayName,
 };

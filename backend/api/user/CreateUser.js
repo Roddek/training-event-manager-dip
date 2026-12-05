@@ -13,8 +13,6 @@ function CreateUser({ models }) {
             isMale,
             wrist,
             ankle,
-            targetWeight,
-            targetBodyFatPct,
         },
         req,
     }) {
@@ -29,8 +27,6 @@ function CreateUser({ models }) {
             isMale,
             wrist,
             ankle,
-            targetWeight,
-            targetBodyFatPct,
         });
 
         await user.save();

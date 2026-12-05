@@ -4,20 +4,13 @@ function AddGoal({ models }) {
     }) {
         const { ValidationError } = require('../../common/errors');
 
-        const {
-            GOAL_TYPES,
-            getGoalDisplayName,
-            isSupportedGoalType,
-        } = require('../../common/goalTypes');
+        const { isSupportedGoalType } = require('../../common/goalTypes');
 
         if (!isSupportedGoalType(type)) {
             throw new ValidationError('Unsupported goal type');
         }
 
-        const name = getGoalDisplayName(type);
-
         const goal = new models.Goal({
-            name,
             type,
             targetValue,
             targetValue2: targetValue2 ?? 0,

@@ -32,13 +32,6 @@ const UserSchema = new Schema({
     ankle: {
         type: Schema.Types.Double,
     },
-    // Optional targets (used by muscle-gain checks)
-    targetWeight: {
-        type: Schema.Types.Double,
-    },
-    targetBodyFatPct: {
-        type: Schema.Types.Double,
-    },
     experienceLevel: {
         type: Number,
     },

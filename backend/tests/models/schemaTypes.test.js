@@ -22,7 +22,7 @@ describe('Mongoose schema options and measurement types', () => {
     });
 
     test.each([
-        [User, ['height', 'weight', 'currentBodyFatPct', 'activityLevel', 'dailyCalorieIntake', 'wrist', 'ankle', 'targetWeight', 'targetBodyFatPct']],
+        [User, ['height', 'weight', 'currentBodyFatPct', 'activityLevel', 'dailyCalorieIntake', 'wrist', 'ankle']],
         [Goal, ['targetValue', 'targetValue2', 'currentValue']],
         [Track, ['initialLBM']],
         [TrackedData, ['value']],
@@ -39,5 +39,14 @@ describe('Mongoose schema options and measurement types', () => {
 
     test('does not define the removed goal params field', () => {
         expect(Goal.schema.path('params')).toBeUndefined();
+    });
+
+    test('does not store a display name on goals', () => {
+        expect(Goal.schema.path('name')).toBeUndefined();
+    });
+
+    test('does not define goal target fields on the user profile', () => {
+        expect(User.schema.path('targetWeight')).toBeUndefined();
+        expect(User.schema.path('targetBodyFatPct')).toBeUndefined();
     });
 });
