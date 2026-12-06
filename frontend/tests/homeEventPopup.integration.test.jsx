@@ -42,6 +42,30 @@ jest.mock('react-native-calendars', () => {
     };
 });
 
+jest.mock('react-native-gifted-charts', () => {
+    const React = require('react');
+    const { Pressable, Text, View } = require('react-native');
+
+    return {
+        BarChart: ({ data, showValuesAsTopLabel, width, xAxisLength }) => (
+            <View testID="event-bar-chart">
+                <Text testID="event-chart-options">
+                    {`${width}:${showValuesAsTopLabel}:${xAxisLength}`}
+                </Text>
+                {data.map((item) => (
+                    <Pressable
+                        key={item.label}
+                        testID={`event-bar-${item.label}`}
+                        onPress={item.onPress}
+                    >
+                        <Text>{item.label}</Text>
+                    </Pressable>
+                ))}
+            </View>
+        ),
+    };
+});
+
 function renderHome() {
     return render(
         <ModalContextProvider>
@@ -85,6 +109,29 @@ describe('Home event creation popup integration', () => {
         fireEvent.press(screen.getByRole('button', { name: 'Close modal' }));
         expect(screen.queryByText('Add Event')).not.toBeOnTheScreen();
         expect(mockPostEvent).not.toHaveBeenCalled();
+    });
+
+    it('insets the x-axis, hides bar-top values, and opens an event date list when a bar is pressed', () => {
+        const currentMonth = new Date().toISOString().slice(0, 7);
+        mockEvents = [
+            { name: 'Morning run', date: `${currentMonth}-15`, tag: { id: 'tag-1', color: '#123456' } },
+            { name: 'Morning run', date: `${currentMonth}-01`, tag: { id: 'tag-1', color: '#123456' } },
+        ];
+
+        renderHome();
+        fireEvent(screen.getByTestId('event-chart-card'), 'layout', {
+            nativeEvent: { layout: { width: 360, height: 200, x: 0, y: 0 } },
+        });
+
+        expect(screen.getByTestId('event-chart-options')).toHaveTextContent('344:false:309');
+        expect(screen.queryByText('Morning run - 2')).toBeNull();
+
+        fireEvent.press(screen.getByTestId('event-bar-Morning run'));
+
+        expect(screen.getByText('Morning run - 2')).toBeOnTheScreen();
+        expect(
+            screen.getByText(`${currentMonth.replace('-', '. ')}. 01.\n${currentMonth.replace('-', '. ')}. 15.`),
+        ).toBeOnTheScreen();
     });
 
     it('maintains event name, tag, color, and calendar-selected date in the API payload', async () => {

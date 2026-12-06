@@ -1,4 +1,7 @@
 import React, { useState } from 'react';
+import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
+import TextField from '@mui/material/TextField';
 import { SvgLineChart } from './SvgLineChart.jsx';
 import {
     addTrackedFatMass,
@@ -27,12 +30,62 @@ function BodyWeightControls({ value, onChange, onSave, onRevert, canRevert }) {
             <label>
                 Current body weight
                 <span className="input-with-unit">
-                    <input value={value} onChange={(event) => onChange(event.target.value)} inputMode="decimal" />
+                    <TextField
+                        value={value}
+                        onChange={(event) => onChange(event.target.value)}
+                        inputProps={{ inputMode: 'decimal', 'aria-label': 'Current body weight' }}
+                        size="small"
+                        sx={{
+                            flex: 1,
+                            minWidth: 0,
+                            '& .MuiOutlinedInput-root': {
+                                height: 40,
+                                borderRadius: '8px',
+                                backgroundColor: '#fff',
+                            },
+                            '& .MuiOutlinedInput-notchedOutline': {
+                                borderColor: '#cbd5e1',
+                            },
+                            '& .MuiOutlinedInput-input': {
+                                padding: '9px 12px',
+                            },
+                        }}
+                    />
                     <span>kg</span>
                 </span>
             </label>
-            <button onClick={onSave} aria-label="Save current body weight">✓</button>
-            <button onClick={onRevert} disabled={!canRevert} aria-label="Remove last body weight">↶</button>
+            <IconButton
+                onClick={onSave}
+                aria-label="Save current body weight"
+                sx={{
+                    width: 40,
+                    height: 40,
+                    padding: 0,
+                    borderRadius: '8px',
+                    backgroundColor: '#2563eb',
+                    color: '#fff',
+                    '&:hover': { backgroundColor: '#1d4ed8' },
+                }}
+            >
+                ✓
+            </IconButton>
+            <IconButton
+                onClick={onRevert}
+                disabled={!canRevert}
+                aria-label="Remove last body weight"
+                sx={{
+                    width: 40,
+                    height: 40,
+                    padding: 0,
+                    borderRadius: '8px',
+                    backgroundColor: '#2563eb',
+                    color: '#fff',
+                    '&:hover': { backgroundColor: '#1d4ed8' },
+                    '&.Mui-disabled': { opacity: 0.45, color: '#fff' },
+                }}
+            >
+                ↶
+            </IconButton>
         </div>
     );
 }
@@ -87,9 +140,28 @@ export function MuscleChart({ track, user, onUpdated }) {
             <BodyWeightControls value={input} onChange={setInput} onSave={save} onRevert={revert} canRevert={measurements.length > 0} />
             <div className="range-selector">
                 {[6, 12, 24, 36, 48].map((value) => (
-                    <button className={months === value ? 'active' : ''} onClick={() => setMonths(value)} key={value}>
+                    <Button
+                        className={months === value ? 'active' : ''}
+                        onClick={() => setMonths(value)}
+                        key={value}
+                        size="small"
+                        sx={{
+                            minWidth: 'auto',
+                            padding: '7px 10px',
+                            borderRadius: '8px',
+                            color: months === value ? '#fff' : '#475569',
+                            backgroundColor: months === value ? '#2563eb' : '#eef2ff',
+                            fontSize: 12,
+                            fontWeight: 700,
+                            lineHeight: 1.2,
+                            textTransform: 'none',
+                            '&:hover': {
+                                backgroundColor: months === value ? '#2563eb' : '#e0e7ff',
+                            },
+                        }}
+                    >
                         {value === 6 ? '6 months' : value === 12 ? '1 year' : `${value / 12} years`}
-                    </button>
+                    </Button>
                 ))}
             </div>
             <SvgLineChart

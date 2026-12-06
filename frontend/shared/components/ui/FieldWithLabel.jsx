@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { TextInput as PaperTextInput } from 'react-native-paper';
 import { Colors } from '@/shared/constants/theme';
 
 const fieldStyles = StyleSheet.create({
@@ -25,12 +26,10 @@ const fieldStyles = StyleSheet.create({
         flex: 1,
         minWidth: 0,
         height: 40,
-        borderWidth: 1,
-        borderColor: Colors.inputBorder,
-        borderRadius: 8,
-        paddingHorizontal: 12,
         backgroundColor: Colors.white,
-        color: Colors.title,
+    },
+    inputOutline: {
+        borderRadius: 8,
     },
     unitBadge: {
         minWidth: 56,
@@ -60,17 +59,41 @@ export function FieldWithLabel({
     containerStyle,
     inputStyle,
 }) {
+    const resolvedInputStyle = StyleSheet.flatten(inputStyle) || {};
+    const {
+        backgroundColor = Colors.white,
+        borderColor = Colors.inputBorder,
+        borderRadius = 8,
+        borderWidth,
+        color = Colors.title,
+        height = 40,
+        minWidth,
+        paddingHorizontal = 12,
+        ...contentStyle
+    } = resolvedInputStyle;
+
     return (
         <View style={[fieldStyles.field, containerStyle]}>
             {label ? <Text style={fieldStyles.label}>{label}</Text> : null}
             <View style={fieldStyles.inputRow}>
-                <TextInput
+                <PaperTextInput
+                    mode="outlined"
+                    dense
+                    textColor={color}
+                    outlineColor={borderColor}
+                    activeOutlineColor={borderColor}
+                    outlineStyle={[
+                        fieldStyles.inputOutline,
+                        { borderRadius },
+                        borderWidth ? { borderWidth } : null,
+                    ]}
+                    contentStyle={[{ paddingHorizontal }, contentStyle]}
+                    style={[fieldStyles.input, { backgroundColor, height, minWidth }]}
                     placeholderTextColor={placeholderTextColor}
                     onChangeText={onChangeText}
                     value={value}
                     placeholder={placeholder}
                     keyboardType={keyboardType}
-                    style={[fieldStyles.input, inputStyle]}
                     {...inputProps}
                 />
                 {unitLabel ? (

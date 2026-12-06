@@ -1,4 +1,6 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
 import { useDashboard } from './hooks/useDashboard.js';
 import { removeDashboardChart, updateDashboardOrder } from './services/dashboardService.js';
 import { EventBarChart, EventDonutChart } from './charts/EventCharts.jsx';
@@ -50,16 +52,23 @@ function Card({ chart, events, user, onUpdated, onDragStart, onDragMove, onDragE
             onPointerCancel={preview ? undefined : onDragEnd}
         >
             <h2>☷ {title}</h2>
-            <button
-                type="button"
+            <IconButton
                 tabIndex={preview ? -1 : 0}
                 className="remove-button"
                 onPointerDown={(event) => event.stopPropagation()}
                 onClick={preview ? undefined : () => removeDashboardChart(chart.id).then(onUpdated)}
                 aria-label={`Remove ${title} from dashboard`}
+                sx={{
+                    width: 28,
+                    height: 28,
+                    padding: 0,
+                    color: '#0f172a',
+                    fontSize: 26,
+                    lineHeight: 1,
+                }}
             >
                 ×
-            </button>
+            </IconButton>
         </div>
         {(chart.chartType === 'bar' || chart.chartType === 'pie') ? <p className="chart-subtitle">{month ? `${month} (last productive month)` : 'No event data yet'}</p> : null}
         {chart.chartType === 'bar' && (eventData.length ? <EventBarChart events={eventData} /> : <Empty />)}
@@ -201,5 +210,102 @@ export default function App() {
         });
     };
 
-    return <main><header><div><h1>Fitness dashboard</h1><p>Remote charts from your mobile application</p></div><div className="connection-status"><span><i className={appOnline ? 'online' : 'offline'} />app</span><span><i className={databaseOnline ? 'online' : 'offline'} />database</span></div></header>{loading && !data ? <div className="status">Loading dashboard...</div> : error && !data ? <div className="status error">{error}<button onClick={refresh}>Try again</button></div> : visibleCharts.length === 0 ? <div className="status">No charts have been selected on the mobile application.</div>                         : <section className="grid">{visibleCharts.map((chart) => <React.Fragment key={chart.id}><Card chart={chart} events={data.events} user={data.user} onUpdated={refresh} onDragStart={handleDragStart} onDragMove={handleDragMove} onDragEnd={handleDragEnd} isDragging={draggingId === chart.id} style={placedId === chart.id ? { animation: 'card-place .28s ease-out' } : undefined} />{draggingId === chart.id ? <div className="drag-placeholder" style={{ width: dragPreview?.width, height: dragPreview?.height }} /> : null}</React.Fragment>)}{dropIndicator ? <div className="drop-indicator" style={{ left: dropIndicator.left, top: dropIndicator.top, height: dropIndicator.height }} /> : null}{dragPreview ? <Card preview chart={visibleCharts.find((chart) => chart.id === dragPreview.chartId)} events={data.events} user={data.user} onUpdated={refresh} style={{ position: 'fixed', left: dragPreview.x, top: dragPreview.y, width: dragPreview.width, height: dragPreview.height, zIndex: 1000, pointerEvents: 'none' }} /> : null}</section>}</main>;
+    return (
+        <main>
+            <header>
+                <div>
+                    <h1>Fitness dashboard</h1>
+                    <p>Remote charts from your mobile application</p>
+                </div>
+                <div className="connection-status">
+                    <span><i className={appOnline ? 'online' : 'offline'} />app</span>
+                    <span><i className={databaseOnline ? 'online' : 'offline'} />database</span>
+                </div>
+            </header>
+            {loading && !data ? (
+                <div className="status">Loading dashboard...</div>
+            ) : error && !data ? (
+                <div className="status error">
+                    {error}
+                    <Button
+                        onClick={refresh}
+                        variant="contained"
+                        sx={{
+                            borderRadius: '10px',
+                            padding: '10px 16px',
+                            fontWeight: 700,
+                            textTransform: 'none',
+                        }}
+                    >
+                        Try again
+                    </Button>
+                </div>
+            ) : visibleCharts.length === 0 ? (
+                <div className="status">
+                    No charts have been selected on the mobile application.
+                </div>
+            ) : (
+                <section className="grid">
+                    {visibleCharts.map((chart) => (
+                        <React.Fragment key={chart.id}>
+                            <Card
+                                chart={chart}
+                                events={data.events}
+                                user={data.user}
+                                onUpdated={refresh}
+                                onDragStart={handleDragStart}
+                                onDragMove={handleDragMove}
+                                onDragEnd={handleDragEnd}
+                                isDragging={draggingId === chart.id}
+                                style={
+                                    placedId === chart.id
+                                        ? { animation: 'card-place .28s ease-out' }
+                                        : undefined
+                                }
+                            />
+                            {draggingId === chart.id ? (
+                                <div
+                                    className="drag-placeholder"
+                                    style={{
+                                        width: dragPreview?.width,
+                                        height: dragPreview?.height,
+                                    }}
+                                />
+                            ) : null}
+                        </React.Fragment>
+                    ))}
+                    {dropIndicator ? (
+                        <div
+                            className="drop-indicator"
+                            style={{
+                                left: dropIndicator.left,
+                                top: dropIndicator.top,
+                                height: dropIndicator.height,
+                            }}
+                        />
+                    ) : null}
+                    {dragPreview ? (
+                        <Card
+                            preview
+                            chart={visibleCharts.find(
+                                (chart) => chart.id === dragPreview.chartId,
+                            )}
+                            events={data.events}
+                            user={data.user}
+                            onUpdated={refresh}
+                            style={{
+                                position: 'fixed',
+                                left: dragPreview.x,
+                                top: dragPreview.y,
+                                width: dragPreview.width,
+                                height: dragPreview.height,
+                                zIndex: 1000,
+                                pointerEvents: 'none',
+                            }}
+                        />
+                    ) : null}
+                </section>
+            )}
+        </main>
+    );
 }

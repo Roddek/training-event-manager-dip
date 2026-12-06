@@ -5,6 +5,10 @@ import { Calendar } from 'react-native-calendars';
 import { Colors } from '@/shared/constants/theme';
 import { HEX_COLOR_REGEX } from '@/shared/constants/constants';
 import { EventBarChart } from '@/shared/components/charts/EventBarChart';
+import { BaseModal } from '@/shared/components/modals/BaseModal';
+import { formatDateYMD } from '@/shared/constants/date';
+
+const CHART_RIGHT_PADDING = 16;
 
 const calendarViewStyles = StyleSheet.create({
   calendarCard: {
@@ -69,6 +73,10 @@ const calendarViewStyles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  chartContent: {
+    width: '100%',
+    paddingRight: CHART_RIGHT_PADDING,
+  },
   emptyChartContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -78,6 +86,11 @@ const calendarViewStyles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: Colors.subtitle,
+  },
+  entryDates: {
+    color: Colors.title,
+    lineHeight: 24,
+    textAlign: 'center',
   },
 });
 
@@ -93,10 +106,11 @@ export function CalendarView({
 }) {
     const { height: screenHeight } = useWindowDimensions();
     const [chartWidth, setChartWidth] = useState(0);
+    const [selectedEventEntries, setSelectedEventEntries] = useState(null);
     const chartHeight = screenHeight * 0.18;
     const calendarHeight = screenHeight * 0.6;
 
-    const buildEventFrequencyChartData = (events, presentedMonthInCalendar) => {
+    const buildEventFrequencyChartData = (events, presentedMonthInCalendar, onSelectEvent) => {
       if (!Array.isArray(events) || events.length === 0) {
         return [];
       }
@@ -117,25 +131,30 @@ export function CalendarView({
             const tagColor =
               typeof event.tag?.color === 'string' ? event.tag.color.trim() : '';
             acc[eventName] = {
-              value: 0,
+              dates: [],
               color: HEX_COLOR_REGEX.test(tagColor ?? '') ? tagColor : Colors.currentDay,
             };
           }
-          acc[eventName].value += 1;
+          acc[eventName].dates.push(event.date);
           return acc;
         }, {});
 
-      return Object.entries(counts).map(([eventName, count]) => ({
-        value: count.value,
-        label: eventName,
-        frontColor: count.color,
-      }));
+      return Object.entries(counts).map(([eventName, count]) => {
+        const dates = count.dates.sort();
+        return {
+          value: dates.length,
+          label: eventName,
+          frontColor: count.color,
+          onPress: () => onSelectEvent({ name: eventName, dates }),
+        };
+      });
     };
 
     const chartData = useMemo(
-      () => buildEventFrequencyChartData(events, presentedMonth),
+      () => buildEventFrequencyChartData(events, presentedMonth, setSelectedEventEntries),
       [events, presentedMonth]
     );
+    const closeEventEntries = () => setSelectedEventEntries(null);
 
   return (
     <>
@@ -202,21 +221,40 @@ export function CalendarView({
       <Animated.View
         style={calendarViewStyles.chartCard}
         layout={LinearTransition}
+        testID="event-chart-card"
         onLayout={({ nativeEvent }) => setChartWidth(nativeEvent.layout.width)}
       >
         {chartData.length === 0 ? (
           <View style={calendarViewStyles.emptyChartContainer}>
             <Text style={calendarViewStyles.emptyChartText}>No events for this month</Text>
           </View>
-        ) : chartWidth > 0 ? (
-          <EventBarChart
-            data={chartData}
-            width={chartWidth}
-            height={chartHeight}
-            parentWidth={chartWidth}
-          />
+        ) : chartWidth > CHART_RIGHT_PADDING ? (
+          <View style={calendarViewStyles.chartContent}>
+            <EventBarChart
+              data={chartData}
+              width={chartWidth - CHART_RIGHT_PADDING}
+              height={chartHeight}
+              parentWidth={chartWidth - CHART_RIGHT_PADDING}
+            />
+          </View>
         ) : null}
       </Animated.View>
+
+      <BaseModal
+        visible={Boolean(selectedEventEntries)}
+        title={
+          selectedEventEntries
+            ? `${selectedEventEntries.name} - ${selectedEventEntries.dates.length}`
+            : ''
+        }
+        closeLabel="Close"
+        onClose={closeEventEntries}
+        onConfirm={closeEventEntries}
+      >
+        <Text style={calendarViewStyles.entryDates}>
+          {selectedEventEntries?.dates.map(formatDateYMD).join('\n')}
+        </Text>
+      </BaseModal>
     </>
   );
 }

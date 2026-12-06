@@ -2,6 +2,8 @@ import React, { useMemo } from 'react';
 import { BarChart } from 'react-native-gifted-charts';
 import { Colors, Fonts } from '@/shared/constants/theme';
 
+const Y_AXIS_LABEL_WIDTH = 35;
+
 export function EventBarChart({ data, width, height, parentWidth = width }) {
     const { barWidth, spacing, yAxisMax } = useMemo(() => {
         const plotWidth = Math.max(width - 35, 0);
@@ -22,7 +24,8 @@ export function EventBarChart({ data, width, height, parentWidth = width }) {
             parentWidth={parentWidth}
             noOfSections={yAxisMax}
             maxValue={yAxisMax}
-            yAxisLabelWidth={35}
+            yAxisLabelWidth={Y_AXIS_LABEL_WIDTH}
+            xAxisLength={Math.max(width - Y_AXIS_LABEL_WIDTH, 0)}
             barWidth={barWidth}
             spacing={spacing}
             initialSpacing={5}
