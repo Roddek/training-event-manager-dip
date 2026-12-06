@@ -152,4 +152,19 @@ describe('Track screen chart integrations', () => {
         rerender(<TrackChart {...baseProps} chart={CHARTS.MEASUREMENT} measurementTrack={{ trackedDatas: [] }} />);
         expect(screen.getByText('No saved measurements yet.')).toBeOnTheScreen();
     });
+
+    it('starts the measurement y-axis at a rounded value below the data range', () => {
+        renderChart(CHARTS.MEASUREMENT, {
+            measurementTrack: {
+                trackedDatas: [
+                    { id: 'measurement-1', type: 'weight', value: 45, date: '2025-01-02T00:00:00.000Z' },
+                    { id: 'measurement-2', type: 'weight', value: 70, date: '2025-01-03T00:00:00.000Z' },
+                ],
+            },
+        });
+
+        const bars = screen.UNSAFE_getAllByType(Rect);
+        expect(bars[0].props.height).toBeCloseTo((5 / 30) * 175);
+        expect(bars[1].props.height).toBeCloseTo(175);
+    });
 });

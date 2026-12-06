@@ -60,6 +60,7 @@ async function seedDashboard(chartTypes = ['bar', 'pie'], availableChartTypes = 
         const track = await Track.create({
             chartType,
             initialLBM: chartType === 'muscle' ? 60 : null,
+            initialBodyFatPct: ['muscle', 'fat'].includes(chartType) ? 25 : null,
             startDate: new Date('2026-01-01T00:00:00.000Z'),
         });
         tracks[chartType] = track;

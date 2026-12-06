@@ -53,7 +53,23 @@ function EditTrack({ models }) {
             throw new ValidationError('Only muscle tracks can be updated');
         }
 
-        const { initialLBM, startDate } = data;
+        const { initialLBM, initialBodyFatPct, startDate } = data;
+        if (
+            initialBodyFatPct !== undefined &&
+            (!Number.isFinite(initialBodyFatPct) ||
+                initialBodyFatPct < 0 ||
+                initialBodyFatPct >= 100)
+        ) {
+            throw new ValidationError('Initial body-fat percentage must be a valid percentage below 100');
+        }
+        if (
+            initialBodyFatPct !== undefined &&
+            track.initialBodyFatPct !== null &&
+            track.initialBodyFatPct !== undefined &&
+            initialBodyFatPct !== track.initialBodyFatPct
+        ) {
+            throw new ValidationError('Initial body-fat percentage can only be set once');
+        }
         if (
             initialLBM !== undefined &&
             (track.initialLBM !== null && track.initialLBM !== undefined
@@ -83,6 +99,12 @@ function EditTrack({ models }) {
                 throw new ValidationError('Start date must be a valid date');
             }
             track.startDate = parsedStartDate;
+        }
+        if (
+            initialBodyFatPct !== undefined &&
+            (track.initialBodyFatPct === null || track.initialBodyFatPct === undefined)
+        ) {
+            track.initialBodyFatPct = initialBodyFatPct;
         }
         await track.save();
 

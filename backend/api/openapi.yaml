@@ -538,6 +538,10 @@ components:
                     type: number
                     format: double
                     nullable: true
+                initialBodyFatPct:
+                    type: number
+                    format: double
+                    nullable: true
                 startDate:
                     type: string
                     format: date-time
@@ -572,6 +576,9 @@ components:
             additionalProperties: false
             properties:
                 initialLBM:
+                    type: number
+                    format: double
+                initialBodyFatPct:
                     type: number
                     format: double
                 startDate:

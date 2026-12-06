@@ -76,6 +76,28 @@ describe('EditTrack', () => {
         expect(dateOnly.startDate).toEqual(new Date('2026-02-01'));
     });
 
+    test('stores initial body-fat percentage once with muscle setup', async () => {
+        const track = {
+            chartType: 'muscle',
+            initialLBM: null,
+            initialBodyFatPct: null,
+            startDate: null,
+            save: jest.fn().mockResolvedValue(),
+        };
+        await EditTrack({ models: trackModel(track) })({
+            params: { trackId: 'track-1' },
+            data: { initialLBM: 62, initialBodyFatPct: 24.5 },
+        });
+        expect(track.initialBodyFatPct).toBe(24.5);
+
+        await expect(EditTrack({ models: trackModel(track) })({
+            params: { trackId: 'track-1' },
+            data: { initialBodyFatPct: 25 },
+        })).rejects.toMatchObject({
+            message: 'Initial body-fat percentage can only be set once',
+        });
+    });
+
     test('adds measurement data to its typed series', async () => {
         const save = jest.fn().mockResolvedValue();
         const trackedData = jest.fn().mockImplementation((values) => ({ ...values, save }));

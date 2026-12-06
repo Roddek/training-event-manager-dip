@@ -11,6 +11,12 @@ const TrackSchema = new Schema({
         default: null,
         min: 0,
     },
+    initialBodyFatPct: {
+        type: Schema.Types.Double,
+        default: null,
+        min: 0,
+        max: 100,
+    },
     startDate: {
         type: Date,
         default: null,

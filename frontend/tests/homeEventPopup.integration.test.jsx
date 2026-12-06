@@ -5,13 +5,14 @@ import { ModalContextProvider } from '@/hooks/useModal';
 
 const mockEventApiCall = jest.fn();
 const mockPostEvent = jest.fn();
+let mockEvents = [];
 
 jest.mock('@/hooks/useApi', () => {
     const actual = jest.requireActual('@/hooks/useApi');
     return {
         ...actual,
         useApi: (method, uri) => {
-            if (uri === '/event') return [[], false, false, mockEventApiCall];
+            if (uri === '/event') return [mockEvents, false, false, mockEventApiCall];
             if (uri === '/tag') return [[{ name: 'Training', color: '#123456' }], false, false];
             return [false, false, false, jest.fn()];
         },
@@ -57,6 +58,19 @@ describe('Home event creation popup integration', () => {
     beforeEach(() => {
         mockEventApiCall.mockReset();
         mockPostEvent.mockReset();
+        mockEvents = [];
+    });
+
+    it('truncates long event names to one line in calendar day cells', () => {
+        const eventName = 'An event name that is much too long for the calendar day cell';
+        mockEvents = [{ name: eventName, date: '2025-03-15', tag: { color: '#123456' } }];
+
+        renderHome();
+
+        expect(screen.getByText(eventName).props).toMatchObject({
+            numberOfLines: 1,
+            ellipsizeMode: 'tail',
+        });
     });
 
     it('opens from a calendar date, exposes fields, and cancels without creating an event', () => {

@@ -41,9 +41,12 @@ export function MuscleChart({ track, user, onUpdated }) {
     const [input, setInput] = useState('');
     const [months, setMonths] = useState(12);
     if (!user || !Number.isFinite(track.initialLBM)) return <Empty text="Complete your profile and initialize this chart to see muscle-growth prediction." />;
-    const required = [user.height, user.wrist, user.ankle, user.currentBodyFatPct, user.experienceLevel];
+    const bodyFatPct = Number.isFinite(track.initialBodyFatPct)
+        ? track.initialBodyFatPct
+        : user.currentBodyFatPct;
+    const required = [user.height, user.wrist, user.ankle, bodyFatPct, user.experienceLevel];
     if (!required.every(Number.isFinite)) return <Empty text="Complete your profile to see muscle-growth prediction." />;
-    const maxLBM = calculateMaxPossibleMuscleMass(user.height, user.wrist, user.ankle, user.currentBodyFatPct);
+    const maxLBM = calculateMaxPossibleMuscleMass(user.height, user.wrist, user.ankle, bodyFatPct);
     let result;
     try {
         result = generateGompertzData({
@@ -102,13 +105,16 @@ export function MuscleChart({ track, user, onUpdated }) {
 
 export function FatChart({ track, user, onUpdated }) {
     const [input, setInput] = useState('');
-    const required = [user?.weight, user?.currentBodyFatPct, user?.height, user?.age, user?.activityLevel, user?.dailyCalorieIntake];
+    const bodyFatPct = Number.isFinite(track.initialBodyFatPct)
+        ? track.initialBodyFatPct
+        : user?.currentBodyFatPct;
+    const required = [user?.weight, bodyFatPct, user?.height, user?.age, user?.activityLevel, user?.dailyCalorieIntake];
     if (!required.every(Number.isFinite)) return <Empty text="Complete your profile to see fat-loss prediction." />;
     let result;
     try {
         result = generateThomasMartinHeymsfieldData({
             initialWeightKg: user.weight,
-            currentBodyFatPct: user.currentBodyFatPct,
+            currentBodyFatPct: bodyFatPct,
             heightCm: user.height,
             ageYears: user.age,
             isMale: true,
@@ -140,7 +146,7 @@ export function FatChart({ track, user, onUpdated }) {
     };
     return (
         <>
-            <p className="initial-value">Initial fat mass <b>{(user.weight * user.currentBodyFatPct / 100).toFixed(1)} kg</b></p>
+            <p className="initial-value">Initial fat mass <b>{(user.weight * bodyFatPct / 100).toFixed(1)} kg</b></p>
             <BodyWeightControls value={input} onChange={setInput} onSave={save} onRevert={revert} canRevert={measurements.length > 0} />
             <SvgLineChart
                 points={points}

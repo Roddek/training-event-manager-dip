@@ -47,6 +47,25 @@ function getTrendPoints(points) {
     ];
 }
 
+function getNiceAxisBounds(values) {
+    const dataMinimum = Math.min(...values);
+    const dataMaximum = Math.max(...values);
+    const dataRange = dataMaximum - dataMinimum;
+    const targetStep = (dataRange || Math.max(Math.abs(dataMaximum) * 0.1, 0.1)) / 3;
+    const stepMagnitude = 10 ** Math.floor(Math.log10(targetStep));
+    const normalizedStep = targetStep / stepMagnitude;
+    const stepFactor = normalizedStep <= 1 ? 1 : normalizedStep <= 2 ? 2 : normalizedStep <= 5 ? 5 : 10;
+    const step = stepFactor * stepMagnitude;
+    const minimum = Math.floor(dataMinimum / step + 1e-10) * step;
+    const maximum = Math.ceil(dataMaximum / step - 1e-10) * step;
+
+    return {
+        minimum,
+        maximum: maximum > minimum ? maximum : minimum + step,
+        step,
+    };
+}
+
 function ModalFrame({ children, onClose }) {
     return (
         <Modal visible transparent animationType="fade" onRequestClose={onClose}>
@@ -197,7 +216,14 @@ export function MeasurementChart({
         () => [...new Set(trackedData.map((item) => item.date.slice(0, 10)))].sort(),
         [trackedData],
     );
-    const maxValue = Math.max(...trackedData.map((item) => item.value), 1);
+    const axisBounds = trackedData.length
+        ? getNiceAxisBounds(trackedData.map((item) => item.value))
+        : { minimum: 0, maximum: 1, step: 0.25 };
+    const axisRange = axisBounds.maximum - axisBounds.minimum;
+    const yAxisTicks = Array.from(
+        { length: Math.round(axisRange / axisBounds.step) + 1 },
+        (_, index) => Number((axisBounds.minimum + index * axisBounds.step).toPrecision(12)),
+    );
     const width = 340;
     const height = 235;
     const left = 34;
@@ -213,8 +239,8 @@ export function MeasurementChart({
         ),
     );
     const barWidth = Math.max(10, Math.min(28, plotWidth / Math.max(dates.length * Math.max(types.length, 1) * 1.5, 1)));
-    const yAxisTicks = [0, 0.25, 0.5, 0.75, 1];
     const formatValue = (value) => Number.isInteger(value) ? String(value) : value.toFixed(1);
+    const formatAxisValue = (value) => Number(value.toPrecision(6)).toString();
 
     const setTypeValue = (type, value) => setValues((previous) => ({ ...previous, [type]: value }));
     const saveValue = (type) => {
@@ -312,12 +338,13 @@ export function MeasurementChart({
                     >
                         <Svg width={chartWidth} height={height} viewBox={`0 0 ${chartWidth} ${height}`}>
                         {yAxisTicks.map((tick) => {
-                            const y = plotHeight - tick * (plotHeight - 12);
+                            const y = plotHeight
+                                - ((tick - axisBounds.minimum) / axisRange) * (plotHeight - 12);
                             return (
                                 <React.Fragment key={`y-axis-${tick}`}>
                                     <Line x1={left} y1={y} x2={chartWidth - 8} y2={y} stroke={Colors.inputBorder} strokeDasharray="2 3" />
                                     <SvgText x={left - 5} y={y + 3} fill={Colors.subtitle} fontSize="9" textAnchor="end">
-                                        {formatValue(maxValue * tick)}
+                                        {formatAxisValue(tick)}
                                     </SvgText>
                                 </React.Fragment>
                             );
@@ -327,7 +354,8 @@ export function MeasurementChart({
                             const typeIndex = types.indexOf(measurement.type);
                             const x = left + (dateIndex + 0.5) * slotWidth
                                 + (indexInDate - (group.length - 1) / 2) * (barWidth + 3);
-                            const barHeight = measurement.value / maxValue * (plotHeight - 12);
+                            const barHeight = (measurement.value - axisBounds.minimum)
+                                / axisRange * (plotHeight - 12);
                             return (
                                 <Rect
                                     key={measurement.id}
@@ -394,9 +422,9 @@ export function MeasurementChart({
                                     <Line
                                         key={`trend-${type}-${index}`}
                                         x1={left + (previous.x + 0.5) * slotWidth}
-                                        y1={plotHeight - (previous.y / maxValue) * (plotHeight - 12)}
+                                        y1={plotHeight - ((previous.y - axisBounds.minimum) / axisRange) * (plotHeight - 12)}
                                         x2={left + (point.x + 0.5) * slotWidth}
-                                        y2={plotHeight - (point.y / maxValue) * (plotHeight - 12)}
+                                        y2={plotHeight - ((point.y - axisBounds.minimum) / axisRange) * (plotHeight - 12)}
                                         stroke={colorForType(type)}
                                         strokeDasharray="5 4"
                                         strokeWidth="2"

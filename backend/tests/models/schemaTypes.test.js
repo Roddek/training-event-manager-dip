@@ -24,7 +24,7 @@ describe('Mongoose schema options and measurement types', () => {
     test.each([
         [User, ['height', 'weight', 'currentBodyFatPct', 'activityLevel', 'dailyCalorieIntake', 'wrist', 'ankle']],
         [Goal, ['targetValue', 'targetValue2', 'currentValue']],
-        [Track, ['initialLBM']],
+        [Track, ['initialLBM', 'initialBodyFatPct']],
         [TrackedData, ['value']],
     ])('%s stores decimal-capable values as BSON doubles', (model, fields) => {
         fields.forEach((field) => {

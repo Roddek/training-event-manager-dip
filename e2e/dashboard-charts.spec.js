@@ -12,7 +12,7 @@ test('renders prediction charts, units, controls, and measurement tooltips', asy
     await expect(muscle).toContainText('Initial LBM 60.0 kg');
     await expect(muscle).toContainText('Start:');
     await expect(muscle).toContainText('Last:');
-    await expect(fat).toContainText('Initial fat mass 16.0 kg');
+    await expect(fat).toContainText('Initial fat mass 20.0 kg');
     await expect(fat).toContainText('Start:');
     await expect(fat).toContainText('Last:');
     await expect(muscle.locator('.range-selector button', { hasText: '6 months' })).toBeVisible();

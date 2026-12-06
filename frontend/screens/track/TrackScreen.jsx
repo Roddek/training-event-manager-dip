@@ -14,7 +14,7 @@ import {
 import { generateThomasMartinHeymsfieldData } from '@/shared/utils/thomasMartinHeymsfield';
 import { TrackChart } from './components/TrackChart';
 import { CHART_OPTIONS } from './constants/trackConstants';
-import { getDateKey } from './utils/trackUtils';
+import { buildMuscleTrackUpdate, getDateKey } from './utils/trackUtils';
 import { styles } from './style/styles.js';
 
 export default function TrackScreen() {
@@ -119,9 +119,12 @@ export default function TrackScreen() {
         try {
             const { weight, currentBodyFatPct, height, wrist, ankle, experienceLevel } =
                 userProfile;
+            const bodyFatPct = Number.isFinite(track.initialBodyFatPct)
+                ? track.initialBodyFatPct
+                : currentBodyFatPct;
             const requiredValues = [
                 weight,
-                currentBodyFatPct,
+                bodyFatPct,
                 height,
                 wrist,
                 ankle,
@@ -136,7 +139,7 @@ export default function TrackScreen() {
                 };
             }
 
-            if (weight <= 0 || currentBodyFatPct < 0 || currentBodyFatPct >= 100) {
+            if (weight <= 0 || bodyFatPct < 0 || bodyFatPct >= 100) {
                 return {
                     data: [],
                     error: 'Your weight or body-fat percentage is invalid.',
@@ -148,7 +151,7 @@ export default function TrackScreen() {
             if (!Number.isFinite(initialLBM)) {
                 return { data: [], error: null, parameters: null };
             }
-            const maxLBM = calculateMaxPossibleMuscleMass(height, wrist, ankle, currentBodyFatPct);
+            const maxLBM = calculateMaxPossibleMuscleMass(height, wrist, ankle, bodyFatPct);
 
             if (initialLBM >= maxLBM) {
                 return {
@@ -186,15 +189,18 @@ export default function TrackScreen() {
         try {
             const {
                 weight,
-                currentBodyFatPct,
+                currentBodyFatPct: profileBodyFatPct,
                 height,
                 age,
                 activityLevel,
                 dailyCalorieIntake,
             } = userProfile;
+            const bodyFatPct = Number.isFinite(track.initialBodyFatPct)
+                ? track.initialBodyFatPct
+                : profileBodyFatPct;
             const requiredValues = [
                 weight,
-                currentBodyFatPct,
+                bodyFatPct,
                 height,
                 age,
                 activityLevel,
@@ -211,8 +217,8 @@ export default function TrackScreen() {
 
             if (
                 weight <= 0 ||
-                currentBodyFatPct <= 0 ||
-                currentBodyFatPct >= 100 ||
+                bodyFatPct <= 0 ||
+                bodyFatPct >= 100 ||
                 height <= 0 ||
                 age <= 0 ||
                 activityLevel <= 0 ||
@@ -227,7 +233,7 @@ export default function TrackScreen() {
 
             const result = generateThomasMartinHeymsfieldData({
                     initialWeightKg: weight,
-                    currentBodyFatPct,
+                    currentBodyFatPct: bodyFatPct,
                     heightCm: height,
                     ageYears: age,
                     isMale: true,
@@ -258,23 +264,29 @@ export default function TrackScreen() {
         }
     };
 
-    const createMuscleTrack = (trackId) => {
+    const createMuscleTrack = (track) => {
         const weight = Number(initialBodyWeight);
-        const bodyFat = userProfile?.currentBodyFatPct;
-        if (!Number.isFinite(weight) || weight <= 0 || !Number.isFinite(bodyFat)) {
-            Alert.alert('Unable to create chart', 'Enter a valid initial body weight.');
+        const bodyFat = Number.isFinite(track.initialBodyFatPct)
+            ? track.initialBodyFatPct
+            : userProfile?.currentBodyFatPct;
+        if (
+            !Number.isFinite(weight) ||
+            weight <= 0 ||
+            !Number.isFinite(bodyFat) ||
+            bodyFat < 0 ||
+            bodyFat >= 100
+        ) {
+            Alert.alert('Unable to create chart', 'Enter a valid initial body weight and body-fat percentage.');
             return;
         }
 
         doApiCall(
             AXIOS_METHODS.PATCH,
-            `/track/${trackId}`,
+            `/track/${track.id}`,
             () => refreshTracks(),
             (errorMessage) =>
                 Alert.alert('Unable to create chart', errorMessage || 'Please try again.'),
-            {
-                initialLBM: calculateCurrentLeanBodyMass(weight, bodyFat),
-            },
+            buildMuscleTrackUpdate(calculateCurrentLeanBodyMass(weight, bodyFat)),
         );
     };
 
@@ -344,7 +356,13 @@ export default function TrackScreen() {
             },
             (errorMessage) =>
                 Alert.alert('Unable to add chart', errorMessage || 'Please try again.'),
-            { chartType },
+            {
+                chartType,
+                ...(['muscle', 'fat'].includes(chartType) &&
+                Number.isFinite(userProfile?.currentBodyFatPct)
+                    ? { initialBodyFatPct: userProfile.currentBodyFatPct }
+                    : {}),
+            },
         );
     };
 
@@ -454,7 +472,7 @@ export default function TrackScreen() {
                             >
                                 {track.chartType === 'muscle' &&
                                 !Number.isFinite(track.initialLBM) ? (
-                                    <View style={styles.muscleSetup}>
+                                    <View style={[styles.chartCard, styles.muscleSetup]}>
                                         <Text style={styles.setupText}>
                                             Set the body weight you want to use as the starting
                                             point.
@@ -468,7 +486,7 @@ export default function TrackScreen() {
                                         />
                                         <AppButton
                                             label="Create chart"
-                                            onPress={() => createMuscleTrack(track.id)}
+                                            onPress={() => createMuscleTrack(track)}
                                         />
                                     </View>
                                 ) : (

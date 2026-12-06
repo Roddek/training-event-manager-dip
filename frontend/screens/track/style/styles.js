@@ -49,7 +49,7 @@ export const styles = StyleSheet.create({
         marginBottom: 12,
     },
     muscleSetup: {
-        padding: 4,
+        padding: 16,
     },
     setupText: {
         color: Colors.subtitle,

@@ -24,6 +24,7 @@ describe('GetTracks', () => {
                             _id: trackId,
                             chartType: 'measurement',
                             initialLBM: null,
+                            initialBodyFatPct: null,
                             startDate: null,
                         }]),
                     }),
@@ -51,6 +52,7 @@ describe('GetTracks', () => {
             id: 'track-1',
             chartType: 'measurement',
             initialLBM: null,
+            initialBodyFatPct: null,
             startDate: '2026-01-01T00:00:00.000Z',
             trackDataSeries: [{ id: 'series-1', type: 'weight', color: '#2563eb' }],
             trackedDatas: [

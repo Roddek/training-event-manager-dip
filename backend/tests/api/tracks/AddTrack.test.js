@@ -29,4 +29,27 @@ describe('AddTrack', () => {
             statusCode: 400,
         });
     });
+
+    test('stores the initial body-fat percentage and validates it', async () => {
+        const save = jest.fn().mockResolvedValue();
+        const Track = jest.fn().mockImplementation((values) => ({
+            ...values,
+            _id: { toString: () => 'track-1' },
+            save,
+        }));
+
+        await AddTrack({ models: { Track } })({
+            data: { chartType: 'fat', initialBodyFatPct: 24.5 },
+        });
+        expect(Track).toHaveBeenCalledWith(expect.objectContaining({
+            chartType: 'fat',
+            initialBodyFatPct: 24.5,
+        }));
+
+        await expect(AddTrack({ models: { Track } })({
+            data: { chartType: 'muscle', initialBodyFatPct: 100 },
+        })).rejects.toMatchObject({
+            message: 'Initial body-fat percentage must be a valid percentage below 100',
+        });
+    });
 });

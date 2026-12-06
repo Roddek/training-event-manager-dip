@@ -188,6 +188,8 @@ export function CalendarView({
                     isDisabled && calendarViewStyles.dayDisabled,
                     isCurrentDate && calendarViewStyles.currentDayText,
                   ]}
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
                 >
                   {label}
                 </Text>
