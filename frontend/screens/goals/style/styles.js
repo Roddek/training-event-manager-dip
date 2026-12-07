@@ -99,30 +99,31 @@ export const style = {
         paddingHorizontal: 14,
     },
     calendarButton: {
-        flexBasis: 52,
+        flexBasis: 110,
         flexGrow: 0,
         flexShrink: 0,
-        width: 52,
+        width: 104,
         minHeight: 56,
         borderRadius: 14,
         backgroundColor: Colors.unitBadgeBg,
         flexDirection: 'row',
+        gap: 4,
         alignItems: 'center',
         justifyContent: 'center',
         marginBottom: 14,
+        paddingHorizontal: 6,
         overflow: 'hidden',
     },
     calendarButtonPressed: {
         opacity: 0.85,
     },
-    /*
     targetDateText: {
         color: Colors.title,
-        fontSize: 13,
+        fontSize: 12,
         fontWeight: '600',
         flexShrink: 1,
+        textAlign: 'center',
     },
-    */
     saveButton: {
         height: 48,
         borderRadius: 12,

@@ -459,16 +459,17 @@ export default function GoalsScreen() {
                                         >
                                             <IconSymbol
                                                 name="calendar"
-                                                size={20}
+                                                size={18}
                                                 color={Colors.title}
                                             />
-                                            {/*
-                                            <Text style={style.targetDateText}>
+                                            <Text
+                                                style={style.targetDateText}
+                                                numberOfLines={1}
+                                            >
                                                 {goal?.targetDate
                                                     ? formatDateYMD(goal.targetDate)
-                                                    : 'Target date'}
+                                                    : 'Date'}
                                             </Text>
-                                            */}
                                         </Pressable>
                                     )}
                                 </View>
