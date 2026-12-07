@@ -5,19 +5,16 @@ export const style = {
         flex: 1,
         backgroundColor: Colors.background,
     },
-    scrollView: {
-        flex: 1,
-    },
     contentContainer: {
         padding: 20,
-        paddingTop: 40,
+        paddingTop: 20,
         // paddingBottom: 112,
-        paddingBottom: 32,
+        paddingBottom: 16,
     },
     metricsRow: {
         flexDirection: 'row',
         gap: 10,
-        marginBottom: 16,
+        marginBottom: 10,
     },
     metricCard: {
         backgroundColor: Colors.white,
@@ -25,7 +22,7 @@ export const style = {
         flex: 1,
         minWidth: 0,
         paddingHorizontal: 14,
-        paddingVertical: 13,
+        paddingVertical: 8,
     },
     metricLabel: {
         color: Colors.subtitle,
@@ -40,12 +37,13 @@ export const style = {
     goalCard: {
         backgroundColor: Colors.white,
         borderRadius: 24,
-        padding: 20,
+        paddingHorizontal: 20,
+        paddingVertical: 14,
     },
     goalHeader: {
         alignItems: 'center',
         flexDirection: 'row',
-        marginBottom: 22,
+        marginBottom: 12,
     },
     goalIcon: {
         alignItems: 'center',
@@ -84,7 +82,7 @@ export const style = {
         alignItems: 'flex-end',
         flexDirection: 'row',
         gap: 8,
-        marginBottom: 14,
+        marginBottom: 8,
     },
     goalField: {
         flex: 1,
@@ -126,61 +124,12 @@ export const style = {
     },
     */
     saveButton: {
-        height: 54,
-        borderRadius: 14,
-        marginBottom: 24,
+        height: 48,
+        borderRadius: 12,
+        marginBottom: 12,
     },
     goalCardSpacing: {
-        marginBottom: 16,
-    },
-    timeline: {
-        marginBottom: 24,
-    },
-    timelineTrack: {
-        backgroundColor: '#e2e8f0',
-        borderRadius: 4,
-        height: 8,
-        overflow: 'visible',
-        position: 'relative',
-    },
-    timelineProgress: {
-        backgroundColor: Colors.buttonPrimary,
-        borderRadius: 4,
-        height: 8,
-    },
-    timelineMarker: {
-        backgroundColor: Colors.white,
-        borderColor: Colors.buttonPrimary,
-        borderRadius: 8,
-        borderWidth: 3,
-        height: 16,
-        marginLeft: -8,
-        marginTop: -4,
-        position: 'absolute',
-        top: 0,
-        width: 16,
-    },
-    /*
-    timelineMarkerPending: {
-        borderColor: '#94a3b8',
-    },
-    */
-    timelineLabels: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        marginTop: 9,
-    },
-    timelineLabel: {
-        color: Colors.subtitle,
-        fontSize: 12,
-    },
-    timelineEta: {
-        color: Colors.buttonPrimary,
-        fontSize: 12,
-        fontWeight: '800',
-    },
-    timelineEtaPending: {
-        color: Colors.subtitle,
+        marginBottom: 10,
     },
     etaText: {
         color: Colors.subtitle,

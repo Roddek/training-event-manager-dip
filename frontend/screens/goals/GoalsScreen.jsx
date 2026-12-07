@@ -1,4 +1,4 @@
-import { Alert, ScrollView, View, Pressable, Text } from 'react-native';
+import { Alert, View, Pressable, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/shared/constants/theme';
 import { formatDateYMD } from '@/shared/constants/date';
@@ -41,14 +41,6 @@ const FIXED_GOAL_TYPES = GOAL_TYPES.filter(
 
 const getGoalDisplayName = (type) =>
     FIXED_GOAL_TYPES.find((goalType) => goalType.type === type)?.name ?? 'Goal';
-
-const getEtaDate = (message) => {
-    const match = typeof message === 'string'
-        ? message.match(/\b\d{4}\.\s*\d{2}\.\s*\d{2}\./)
-        : null;
-
-    return match?.[0]?.replace(/\.\s*/g, '-').replace(/-$/, '') ?? null;
-};
 
 const formatMetric = (value) => {
     if (value === null || value === undefined || value === '') {
@@ -292,10 +284,7 @@ export default function GoalsScreen() {
         //     />
         //   }>
         <View style={style.container}>
-            <ScrollView
-                style={style.scrollView}
-                contentContainerStyle={style.contentContainer}
-            >
+            <View style={style.contentContainer}>
                 <View style={style.metricsRow}>
                     {[
                         { label: 'Weight', value: formatMetric(profile?.weight), unit: 'kg' },
@@ -374,7 +363,7 @@ export default function GoalsScreen() {
                                         </Text>
                                         <Text style={style.calculatedText}>
                                             {goal?.dateOfCalculation
-                                                ? `Calculated on ${formatDateYMD(goal.dateOfCalculation)}`
+                                                ? `Calculated on\n${formatDateYMD(goal.dateOfCalculation)}`
                                                 : 'Not calculated yet'}
                                         </Text>
                                     </View>
@@ -488,78 +477,6 @@ export default function GoalsScreen() {
                                     style={style.saveButton}
                                     onPress={() => handleSaveGoal(index)}
                                 />
-                                <View style={style.timeline}>
-                                        {(() => {
-                                            const etaDate = getEtaDate(goal?.message);
-                                            const etaTime = etaDate ? new Date(etaDate).getTime() : NaN;
-                                            const deadlineTime = new Date(goal.targetDate).getTime();
-                                            const today = new Date();
-                                            today.setUTCHours(0, 0, 0, 0);
-                                            const todayTime = today.getTime();
-                                            const hasEta =
-                                                Boolean(etaDate) &&
-                                                Number.isFinite(etaTime) &&
-                                                Number.isFinite(deadlineTime);
-                                            const progress = hasEta
-                                                ? deadlineTime > todayTime
-                                                    ? Math.min(
-                                                          1,
-                                                          Math.max(
-                                                              0,
-                                                              (etaTime - todayTime) /
-                                                                  (deadlineTime - todayTime),
-                                                          ),
-                                                      )
-                                                    : 1
-                                                : 0;
-
-                                            return (
-                                                <>
-                                                    <View style={style.timelineTrack}>
-                                                        {hasEta ? (
-                                                            <View
-                                                                style={[
-                                                                    style.timelineProgress,
-                                                                    { width: `${progress * 100}%` },
-                                                                ]}
-                                                            />
-                                                        ) : null}
-                                                        {/*
-                                                        <View
-                                                            style={[
-                                                                style.timelineMarker,
-                                                                !hasEta && style.timelineMarkerPending,
-                                                                { left: `${progress * 100}%` },
-                                                            ]}
-                                                        />
-                                                        */}
-                                                        {hasEta ? (
-                                                            <View
-                                                                style={[
-                                                                    style.timelineMarker,
-                                                                    { left: `${progress * 100}%` },
-                                                                ]}
-                                                            />
-                                                        ) : null}
-                                                    </View>
-                                                    <View style={style.timelineLabels}>
-                                                        <Text style={style.timelineLabel}>Today</Text>
-                                                        <Text
-                                                            style={[
-                                                                style.timelineEta,
-                                                                !hasEta && style.timelineEtaPending,
-                                                            ]}
-                                                        >
-                                                            {etaDate
-                                                                ? `ETA ${formatDateYMD(etaDate)}`
-                                                                : 'ETA pending'}
-                                                        </Text>
-                                                        <Text style={style.timelineLabel}>Deadline</Text>
-                                                    </View>
-                                                </>
-                                            );
-                                        })()}
-                                </View>
                                 <Text style={style.etaText}>
                                     {goal?.message || 'Save your goal to calculate its ETA.'}
                                 </Text>
@@ -573,7 +490,7 @@ export default function GoalsScreen() {
                         */}
                     </View>
                 ))}
-            </ScrollView>
+            </View>
 
             {/*
             <OptionFab
