@@ -115,10 +115,7 @@ export function ListView({
                 return acc;
             }
 
-            if (!acc[dateKey]) {
-                acc[dateKey] = [];
-            }
-            acc[dateKey].push(event);
+            acc[dateKey] = event;
             return acc;
         }, {});
     }, [events]);
@@ -158,9 +155,9 @@ export function ListView({
             for (let idx = 0; idx < 7; idx += 1) {
                 const dayDate = addDays(weekStartDate, idx);
                 const dateKey = formatDate(dayDate);
-                const dayEvents = eventsByDate[dateKey] ?? [];
+                const dayEvent = eventsByDate[dateKey];
 
-                if (dayEvents.length === 0) {
+                if (!dayEvent) {
                     continue;
                 }
 
@@ -169,7 +166,7 @@ export function ListView({
                     dateKey,
                     weekdayLabel: getDayLabelByDate(dayDate),
                     isCurrentDay: dateKey === currentDate,
-                    dayEvents,
+                    dayEvent,
                 });
             }
 
@@ -268,14 +265,14 @@ export function ListView({
                         );
                     }
 
-                    const primaryEventLabel = item.dayEvents?.[0]?.name ?? '—';
+                    const primaryEventLabel = item.dayEvent?.name ?? '—';
 
                     return (
                         <EventDayRow
                             dateKey={item.dateKey}
                             weekdayLabel={item.weekdayLabel}
                             isCurrentDay={item.isCurrentDay}
-                            dayEvents={item.dayEvents}
+                            dayEvent={item.dayEvent}
                             normalizeHexColor={normalizeHexColor}
                             onPress={() => openInfoModal?.(primaryEventLabel, item.dateKey)}
                             onLongPress={() => openAddEventModal?.(primaryEventLabel, item.dateKey)}

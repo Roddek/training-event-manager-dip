@@ -37,7 +37,13 @@ async function getDashboard({ models }) {
             name: event.name,
             date: event.date,
             ...(event.tag
-                ? { tag: { id: event.tag._id.toString(), name: event.tag.name, color: event.tag.color } }
+                ? {
+                    tag: {
+                        id: event.tag._id.toString(),
+                        name: event.tag.name,
+                        color: event.tag.color,
+                    },
+                }
                 : {}),
         })),
         user: user || null,

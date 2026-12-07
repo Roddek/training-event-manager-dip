@@ -8,9 +8,7 @@ const EditTag = require('../api/tags/EditTag');
 const DeleteTag = require('../api/tags/DeleteTag');
 
 const GetEvents = require('../api/events/GetEvents');
-const DeleteEvent = require('../api/events/DeleteEvent');
 const AddEvent = require('../api/events/AddEvent');
-const EditEvent = require('../api/events/EditEvent');
 
 const AddGoal = require('../api/goals/AddGoal');
 const GetGoals = require('../api/goals/GetGoals');
@@ -36,9 +34,7 @@ function configureOperations({ models, services }) {
     const editTag = EditTag({ models, services });
     const deleteTag = DeleteTag({ models, services });
     const getEvents = GetEvents({ models, services });
-    const deleteEvent = DeleteEvent({ models, services });
     const addEvent = AddEvent({ models, services });
-    const editEvent = EditEvent({ models, services });
     const addGoal = AddGoal({ models, services });
     const getGoals = GetGoals({ models, services });
     const editGoal = EditGoal({ models, services });
@@ -63,9 +59,7 @@ function configureOperations({ models, services }) {
         editTag,
         deleteTag,
         getEvents,
-        deleteEvent,
         addEvent,
-        editEvent,
         addGoal,
         getGoals,
         editGoal,

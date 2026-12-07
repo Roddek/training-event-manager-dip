@@ -54,6 +54,11 @@ describe('GetDashboard', () => {
                                 date: '2026-01-02',
                                 tag: { _id: { toString: () => 'tag-1' }, name: 'Sport', color: '#123' },
                             },
+                            {
+                                name: 'Walk',
+                                date: '2026-01-02',
+                                tag: null,
+                            },
                         ]),
                     }),
                 }),
@@ -85,6 +90,9 @@ describe('GetDashboard', () => {
                 name: 'Run',
                 date: '2026-01-02',
                 tag: { id: 'tag-1', name: 'Sport', color: '#123' },
+            }, {
+                name: 'Walk',
+                date: '2026-01-02',
             }],
             user: { weight: 80 },
         });

@@ -15,13 +15,11 @@ function AddEvent({ models }) {
             await tag.save();
         }
 
-        const event = new models.Event({
-            name,
-            date,
-            tag: tag._id,
-        });
-
-        await event.save();
+        await models.Event.findOneAndUpdate(
+            { date },
+            { $set: { name, tag: tag._id } },
+            { upsert: true },
+        );
         await publishDashboardUpdate(req, models);
 
         return {

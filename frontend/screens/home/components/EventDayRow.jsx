@@ -38,9 +38,6 @@ const rowStyles = StyleSheet.create({
         fontSize: 12,
         color: Colors.subtitle,
     },
-    eventsColumn: {
-        gap: 8,
-    },
     eventRow: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -69,14 +66,16 @@ export function EventDayRow({
     dateKey,
     weekdayLabel,
     isCurrentDay,
-    dayEvents,
+    dayEvent,
     normalizeHexColor,
     onPress,
     onLongPress,
     delayLongPress = 350,
 }) {
-    const safeEvents = Array.isArray(dayEvents) ? dayEvents : [];
     const formattedDate = formatDateYMD(dateKey) || dateKey;
+    const eventName = dayEvent?.name ?? '';
+    const tagName = dayEvent?.tag?.name ?? '';
+    const tagColor = normalizeHexColor?.(dayEvent?.tag?.color) ?? Colors.white;
 
     return (
         <Pressable
@@ -95,25 +94,15 @@ export function EventDayRow({
                 </Text>
             </View>
 
-            {safeEvents.length === 0 ? (
+            {!dayEvent ? (
                 <Text style={rowStyles.noEventsText}>—</Text>
             ) : (
-                <View style={rowStyles.eventsColumn}>
-                    {safeEvents.map((event, idx) => {
-                        const eventName = event?.name ?? '';
-                        const tagName = event?.tag?.name ?? '';
-                        const tagColor = normalizeHexColor?.(event?.tag?.color) ?? Colors.white;
-
-                        return (
-                            <View key={`${dateKey}-${idx}`} style={rowStyles.eventRow}>
-                                <View style={[rowStyles.tagDot, { backgroundColor: tagColor }]} />
-                                <View>
-                                    <Text style={rowStyles.eventNameText}>{eventName}</Text>
-                                    <Text style={rowStyles.tagNameText}>{tagName}</Text>
-                                </View>
-                            </View>
-                        );
-                    })}
+                <View style={rowStyles.eventRow}>
+                    <View style={[rowStyles.tagDot, { backgroundColor: tagColor }]} />
+                    <View>
+                        <Text style={rowStyles.eventNameText}>{eventName}</Text>
+                        <Text style={rowStyles.tagNameText}>{tagName}</Text>
+                    </View>
                 </View>
             )}
         </Pressable>

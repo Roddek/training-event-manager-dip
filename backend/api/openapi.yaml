@@ -189,33 +189,6 @@ paths:
                     $ref: '#/components/responses/RequestStatusResponse'
                 default:
                     $ref: '#/components/responses/APIErrorResponse'
-    /event/{eventId}:
-        patch:
-            tags:
-                - Events
-            summary: Update an event
-            operationId: editEvent
-            parameters:
-                - $ref: '#/components/parameters/EventIdParam'
-            requestBody:
-                $ref: '#/components/requestBodies/EventRequestBody'
-            responses:
-                200:
-                    $ref: '#/components/responses/RequestStatusResponse'
-                default:
-                    $ref: '#/components/responses/APIErrorResponse'
-        delete:
-            tags:
-                - Events
-            summary: Delete an event
-            operationId: deleteEvent
-            parameters:
-                - $ref: '#/components/parameters/EventIdParam'
-            responses:
-                200:
-                    $ref: '#/components/responses/RequestStatusResponse'
-                default:
-                    $ref: '#/components/responses/APIErrorResponse'
     /goal:
         get:
             tags:
