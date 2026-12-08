@@ -22,8 +22,8 @@ describe('GetDashboard', () => {
                 find: jest.fn().mockReturnValue({
                     lean: jest.fn().mockResolvedValue([{
                         _id: trackId,
-                        chartType: 'measurement',
-                        initialLBM: 60,
+                        chartType: 'fat',
+                        initialWeight: 74.5,
                         initialBodyFatPct: 24.5,
                         startDate: new Date('2026-01-01'),
                     }]),
@@ -73,8 +73,8 @@ describe('GetDashboard', () => {
         await expect(getDashboard({ models })).resolves.toEqual({
             charts: [{
                 id: 'track-1',
-                chartType: 'measurement',
-                initialLBM: 60,
+                chartType: 'fat',
+                initialWeight: 74.5,
                 initialBodyFatPct: 24.5,
                 startDate: '2026-01-01T00:00:00.000Z',
                 order: 1,

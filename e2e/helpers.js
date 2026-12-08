@@ -34,7 +34,11 @@ async function clearEvents() {
     await Event.deleteMany({});
 }
 
-async function seedDashboard(chartTypes = ['bar', 'pie'], availableChartTypes = chartTypes) {
+async function seedDashboard(
+    chartTypes = ['bar', 'pie'],
+    availableChartTypes = chartTypes,
+    { uninitializedMuscle = false } = {},
+) {
     await clearDatabase();
     const tag = await Tag.create({ name: 'Training', color: '#2563eb' });
     await Event.create([
@@ -59,13 +63,15 @@ async function seedDashboard(chartTypes = ['bar', 'pie'], availableChartTypes = 
     for (const chartType of availableChartTypes) {
         const track = await Track.create({
             chartType,
-            initialLBM: chartType === 'muscle' ? 60 : null,
+            initialWeight: chartType === 'muscle' && !uninitializedMuscle
+                ? 80
+                : chartType === 'fat' ? 80 : null,
             initialBodyFatPct: ['muscle', 'fat'].includes(chartType) ? 25 : null,
             startDate: new Date('2026-01-01T00:00:00.000Z'),
         });
         tracks[chartType] = track;
     }
-    if (tracks.muscle) {
+    if (tracks.muscle && !uninitializedMuscle) {
         const series = await TrackDataSeries.create({
             trackId: tracks.muscle._id,
             type: 'lbm',

@@ -35,7 +35,14 @@ export function SvgLineChart({
     const formatDate = (date) => dateLabelFormat === 'dayMonth'
         ? formatDayMonth(date)
         : new Date(date).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-    const dateTickIndexes = new Set([0, Math.floor((points.length - 1) / 2), Math.max(points.length - 1, 0)]);
+    const dateTickIndexes = new Set(
+        points.reduce((indexes, point, index) => {
+            if (Number.isFinite(point.day) && point.day % 14 === 0) {
+                indexes.push(index);
+            }
+            return indexes;
+        }, []),
+    );
     const formatPoint = (point) => ({
         x: point.date
             ? formatDate(point.date)
@@ -59,6 +66,7 @@ export function SvgLineChart({
         <div className="line-chart">
             <svg
                 viewBox={`0 0 ${width} ${height}`}
+                preserveAspectRatio="none"
                 role="img"
                 onMouseMove={handleMove}
                 onMouseLeave={() => setHovered(null)}
@@ -98,11 +106,19 @@ export function SvgLineChart({
                 })}
                 {points.map((point, index) =>
                     (dateLabelFormat === 'dayMonth' ? dateTickIndexes.has(index) : point.label)
-                        ? <text key={index} x={x(index)} y={height - 8} textAnchor="middle" className="axis-label">{point.date ? formatDate(point.date) : point.label}</text>
+                        ? <text
+                            key={index}
+                            x={x(index) + (index === 0 ? 4 : 0)}
+                            y={height - 8}
+                            textAnchor={index === 0 ? 'start' : 'middle'}
+                            className="axis-label x-axis-label"
+                        >
+                            {point.date ? formatDate(point.date) : point.label}
+                        </text>
                         : null,
                 )}
             </svg>
-            {hovered ? <div className="line-tooltip" style={{ left: `${(hovered.pointX / width) * 100}%`, top: `${(hovered.pointY / height) * 100}%`, borderColor: color }}><strong>{hovered.x}</strong><span>{hovered.y}</span></div> : null}
+            {hovered ? <div className="line-tooltip" style={{ left: `clamp(56px, ${(hovered.pointX / width) * 100}%, calc(100% - 56px))`, top: `max(55px, ${(hovered.pointY / height) * 100}%)`, borderColor: color }}><strong>{hovered.x}</strong><span>{hovered.y}</span></div> : null}
             {selected !== null ? (() => {
                 const measurement = measurements[selected];
                 const position = points.reduce(

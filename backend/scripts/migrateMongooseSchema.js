@@ -24,7 +24,7 @@ const DOUBLE_FIELDS = {
         'ankle',
     ],
     trackeddatas: ['value'],
-    tracks: ['initialLBM'],
+    tracks: ['initialWeight', 'initialBodyFatPct'],
     goals: ['targetValue', 'targetValue2', 'currentValue'],
 };
 
@@ -106,6 +106,71 @@ function validateGoalName(goal) {
     }
 }
 
+function getLegacyTrackInitialWeight(track) {
+    const legacyValues = [];
+    if (track.initialLBM != null) {
+        if (track.chartType !== 'muscle') {
+            throw new Error('Found initial LBM on a non-muscle track; refusing to migrate it');
+        }
+        const bodyFatPct = track.initialBodyFatPct == null
+            ? NaN
+            : Number(track.initialBodyFatPct);
+        const initialLBM = Number(track.initialLBM);
+        if (
+            !Number.isFinite(bodyFatPct) ||
+            bodyFatPct < 0 ||
+            bodyFatPct >= 100 ||
+            !Number.isFinite(initialLBM) ||
+            initialLBM <= 0
+        ) {
+            throw new Error('Cannot derive initial weight from a legacy muscle track');
+        }
+        legacyValues.push(initialLBM / (1 - bodyFatPct / 100));
+    }
+    if (track.initialWeightKg != null) {
+        if (track.chartType !== 'fat') {
+            throw new Error('Found initial weight on a non-fat track; refusing to migrate it');
+        }
+        const initialWeightKg = Number(track.initialWeightKg);
+        if (!Number.isFinite(initialWeightKg) || initialWeightKg <= 0) {
+            throw new Error('Found an invalid legacy fat-track weight; refusing to migrate it');
+        }
+        legacyValues.push(initialWeightKg);
+    }
+    if (track.initialMassKg != null) {
+        const initialMassKg = Number(track.initialMassKg);
+        if (!Number.isFinite(initialMassKg) || initialMassKg <= 0) {
+            throw new Error('Found an invalid legacy track mass; refusing to migrate it');
+        }
+        if (track.chartType === 'muscle') {
+            const bodyFatPct = track.initialBodyFatPct == null
+                ? NaN
+                : Number(track.initialBodyFatPct);
+            if (!Number.isFinite(bodyFatPct) || bodyFatPct < 0 || bodyFatPct >= 100) {
+                throw new Error('Cannot derive initial weight from a legacy muscle track');
+            }
+            legacyValues.push(initialMassKg / (1 - bodyFatPct / 100));
+        } else if (track.chartType === 'fat') {
+            legacyValues.push(initialMassKg);
+        } else {
+            throw new Error('Found an initial mass on a non-body-composition track; refusing to migrate it');
+        }
+    }
+
+    if (legacyValues.some((value) => value !== legacyValues[0])) {
+        throw new Error('Found conflicting legacy track baselines; refusing to overwrite them');
+    }
+    const legacyValue = legacyValues[0] ?? null;
+    if (
+        track.initialWeight != null &&
+        legacyValue != null &&
+        Number(track.initialWeight) !== legacyValue
+    ) {
+        throw new Error('Found conflicting initial track weights; refusing to overwrite them');
+    }
+    return track.initialWeight == null ? legacyValue : Number(track.initialWeight);
+}
+
 async function getFieldTypeCounts(collection, field) {
     return collection.aggregate([
         { $group: { _id: { $type: `$${field}` }, count: { $sum: 1 } } },
@@ -151,6 +216,21 @@ async function prepareMigration(db) {
             $or: OBSOLETE_USER_TARGET_FIELDS.map((field) => ({ [field]: { $exists: true } })),
         })
         : 0;
+    const tracksWithLegacyBaselines = existingCollections.has('tracks')
+        ? await db.collection('tracks')
+            .find({
+                $or: [
+                    { initialLBM: { $exists: true } },
+                    { initialWeightKg: { $exists: true } },
+                    { initialMassKg: { $exists: true } },
+                ],
+            })
+            .toArray()
+        : [];
+    const trackBaselineUpdates = tracksWithLegacyBaselines.map((track) => ({
+        id: track._id,
+        initialWeight: getLegacyTrackInitialWeight(track),
+    }));
 
     const doubleFieldCounts = {};
     for (const [collectionName, fields] of Object.entries(DOUBLE_FIELDS)) {
@@ -185,6 +265,7 @@ async function prepareMigration(db) {
         doubleFieldCounts,
         eventCompletionFields,
         usersWithObsoleteTargets,
+        trackBaselineUpdates,
         existingCollections,
     };
 }
@@ -210,6 +291,21 @@ async function applyMigration(db, plan) {
             { _id: goal._id, name: goal.name },
             { $unset: { name: '' } },
         );
+    }
+
+    const tracks = db.collection('tracks');
+    for (const { id, initialWeight } of plan.trackBaselineUpdates) {
+        const update = {
+            $unset: {
+                initialLBM: '',
+                initialWeightKg: '',
+                initialMassKg: '',
+            },
+        };
+        if (initialWeight != null) {
+            update.$set = { initialWeight };
+        }
+        await tracks.updateOne({ _id: id }, update);
     }
 
     for (const [collectionName, fields] of Object.entries(DOUBLE_FIELDS)) {
@@ -284,6 +380,15 @@ async function verifyMigration(db, existingCollections) {
             $or: OBSOLETE_USER_TARGET_FIELDS.map((field) => ({ [field]: { $exists: true } })),
         })
         : 0;
+    const remainingTrackBaselines = existingCollections.has('tracks')
+        ? await db.collection('tracks').countDocuments({
+            $or: [
+                { initialLBM: { $exists: true } },
+                { initialWeightKg: { $exists: true } },
+                { initialMassKg: { $exists: true } },
+            ],
+        })
+        : 0;
     const remainingVersionKeys = {};
     for (const collectionName of COLLECTIONS) {
         remainingVersionKeys[collectionName] = existingCollections.has(collectionName)
@@ -310,6 +415,7 @@ async function verifyMigration(db, existingCollections) {
         remainingAliases ||
         remainingEventCompletionFields ||
         remainingUserTargets ||
+        remainingTrackBaselines ||
         versionedCount ||
         remainingIntegerCount
     ) {
@@ -322,6 +428,7 @@ async function verifyMigration(db, existingCollections) {
         remainingAliases,
         remainingEventCompletionFields,
         remainingUserTargets,
+        remainingTrackBaselines,
         versionedCount,
         remainingIntegerCount,
     };
@@ -352,6 +459,7 @@ async function main() {
             .reduce((sum, count) => sum + count, 0),
         eventCompletionFieldsToRemove: plan.eventCompletionFields,
         usersWithObsoleteTargetsToClean: plan.usersWithObsoleteTargets,
+        trackBaselinesToMerge: plan.trackBaselineUpdates.length,
         documentsWithVersionKey: versionedDocumentCount,
         mode: apply ? 'apply' : 'dry-run',
     }));
@@ -382,4 +490,5 @@ module.exports = {
     validateAliases,
     validateGoalParams,
     validateGoalName,
+    getLegacyTrackInitialWeight,
 };

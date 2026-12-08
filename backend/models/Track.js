@@ -6,7 +6,7 @@ const TrackSchema = new Schema({
         enum: ['bar', 'pie', 'muscle', 'fat', 'measurement'],
         required: true,
     },
-    initialLBM: {
+    initialWeight: {
         type: Schema.Types.Double,
         default: null,
         min: 0,

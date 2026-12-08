@@ -26,6 +26,6 @@ export function normalizeChartColor(value) {
     return HEX_COLOR_REGEX.test(color) ? color : Colors.currentDay;
 }
 
-export function buildMuscleTrackUpdate(initialLBM) {
-    return { initialLBM };
+export function buildBodyCompositionTrackUpdate(initialWeight, initialBodyFatPct) {
+    return { initialWeight, initialBodyFatPct };
 }

@@ -22,8 +22,8 @@ describe('GetTracks', () => {
                     sort: jest.fn().mockReturnValue({
                         lean: jest.fn().mockResolvedValue([{
                             _id: trackId,
-                            chartType: 'measurement',
-                            initialLBM: null,
+                            chartType: 'fat',
+                            initialWeight: 74.5,
                             initialBodyFatPct: null,
                             startDate: null,
                         }]),
@@ -50,8 +50,8 @@ describe('GetTracks', () => {
 
         await expect(GetTracks({ models })()).resolves.toEqual([{
             id: 'track-1',
-            chartType: 'measurement',
-            initialLBM: null,
+            chartType: 'fat',
+            initialWeight: 74.5,
             initialBodyFatPct: null,
             startDate: '2026-01-01T00:00:00.000Z',
             trackDataSeries: [{ id: 'series-1', type: 'weight', color: '#2563eb' }],

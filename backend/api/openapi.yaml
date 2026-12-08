@@ -266,7 +266,7 @@ paths:
         patch:
             tags:
                 - Tracks
-            summary: Update a muscle track
+            summary: Update a body-composition track
             operationId: editTrack
             parameters:
                 - $ref: '#/components/parameters/TrackIdParam'
@@ -507,7 +507,7 @@ components:
                         - muscle
                         - fat
                         - measurement
-                initialLBM:
+                initialWeight:
                     type: number
                     format: double
                     nullable: true
@@ -548,7 +548,7 @@ components:
             type: object
             additionalProperties: false
             properties:
-                initialLBM:
+                initialWeight:
                     type: number
                     format: double
                 initialBodyFatPct:
@@ -641,7 +641,7 @@ components:
                     schema:
                         $ref: '#/components/schemas/Track'
         TrackUpdateRequestBody:
-            description: Muscle track update request body
+            description: Body-composition track update request body
             required: true
             content:
                 application/json:

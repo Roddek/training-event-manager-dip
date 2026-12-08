@@ -49,11 +49,57 @@ function EditTrack({ models }) {
             return { status: 'success' };
         }
 
+        if (track.chartType === 'fat' && data.initialWeight !== undefined) {
+            const { initialWeight, initialBodyFatPct, startDate } = data;
+            const hasInitialWeight =
+                track.initialWeight !== null && track.initialWeight !== undefined;
+            if (
+                initialBodyFatPct !== undefined &&
+                (!Number.isFinite(initialBodyFatPct) ||
+                    initialBodyFatPct < 0 ||
+                    initialBodyFatPct >= 100)
+            ) {
+                throw new ValidationError('Initial body-fat percentage must be a valid percentage below 100');
+            }
+            if (
+                initialBodyFatPct !== undefined &&
+                track.initialBodyFatPct !== null &&
+                track.initialBodyFatPct !== undefined &&
+                initialBodyFatPct !== track.initialBodyFatPct
+            ) {
+                throw new ValidationError('Initial body-fat percentage can only be set once');
+            }
+            if (hasInitialWeight && initialWeight !== track.initialWeight) {
+                throw new ValidationError('Initial body weight can only be set once');
+            }
+            if (!hasInitialWeight && (!Number.isFinite(initialWeight) || initialWeight <= 0)) {
+                throw new ValidationError('Initial body weight must be greater than zero');
+            }
+
+            if (!hasInitialWeight) {
+                const parsedStartDate = startDate ? new Date(startDate) : new Date();
+                if (Number.isNaN(parsedStartDate.getTime())) {
+                    throw new ValidationError('Start date must be a valid date');
+                }
+                track.initialWeight = initialWeight;
+                track.startDate = parsedStartDate;
+            }
+            if (
+                initialBodyFatPct !== undefined &&
+                (track.initialBodyFatPct === null || track.initialBodyFatPct === undefined)
+            ) {
+                track.initialBodyFatPct = initialBodyFatPct;
+            }
+            await track.save();
+            await publishDashboardUpdate(req, models);
+            return { status: 'success' };
+        }
+
         if (track.chartType !== 'muscle') {
             throw new ValidationError('Only muscle tracks can be updated');
         }
 
-        const { initialLBM, initialBodyFatPct, startDate } = data;
+        const { initialWeight, initialBodyFatPct, startDate } = data;
         if (
             initialBodyFatPct !== undefined &&
             (!Number.isFinite(initialBodyFatPct) ||
@@ -71,23 +117,30 @@ function EditTrack({ models }) {
             throw new ValidationError('Initial body-fat percentage can only be set once');
         }
         if (
-            initialLBM !== undefined &&
-            (track.initialLBM !== null && track.initialLBM !== undefined
-                ? initialLBM !== track.initialLBM
-                : !Number.isFinite(initialLBM) || initialLBM <= 0)
+            initialWeight !== undefined &&
+            (track.initialWeight !== null && track.initialWeight !== undefined
+                ? initialWeight !== track.initialWeight
+                : false)
         ) {
-            throw new ValidationError('Initial LBM can only be set once');
+            throw new ValidationError('Initial weight can only be set once');
+        }
+        if (
+            !Number.isFinite(track.initialWeight) &&
+            initialWeight !== undefined &&
+            (!Number.isFinite(initialWeight) || initialWeight <= 0)
+        ) {
+            throw new ValidationError('Initial weight must be greater than zero');
         }
 
         if (
-            initialLBM !== undefined &&
-            (track.initialLBM === null || track.initialLBM === undefined)
+            initialWeight !== undefined &&
+            (track.initialWeight === null || track.initialWeight === undefined)
         ) {
             const parsedStartDate = startDate ? new Date(startDate) : new Date();
             if (Number.isNaN(parsedStartDate.getTime())) {
                 throw new ValidationError('Start date must be a valid date');
             }
-            track.initialLBM = initialLBM;
+            track.initialWeight = initialWeight;
             track.startDate = parsedStartDate;
         }
         if (

@@ -3,6 +3,7 @@ const {
     validateAliases,
     validateGoalParams,
     validateGoalName,
+    getLegacyTrackInitialWeight,
 } = require('../../scripts/migrateMongooseSchema');
 
 describe('Mongoose schema migration helpers', () => {
@@ -45,5 +46,25 @@ describe('Mongoose schema migration helpers', () => {
         expect(() => validateGoalName({ type: 'MUSCLE_GAIN', name: 'Muscle gain' })).not.toThrow();
         expect(() => validateGoalName({ type: 'WEIGHT_LOSS', name: 'Custom goal' }))
             .toThrow('custom name for a supported goal type');
+    });
+
+    test('converts legacy muscle LBM and fat weight to the shared initial weight', () => {
+        expect(getLegacyTrackInitialWeight({
+            chartType: 'muscle',
+            initialLBM: 60,
+            initialBodyFatPct: 25,
+        })).toBe(80);
+        expect(getLegacyTrackInitialWeight({
+            chartType: 'fat',
+            initialWeightKg: 80,
+        })).toBe(80);
+    });
+
+    test('rejects legacy muscle LBM when its original body-fat percentage is unavailable', () => {
+        expect(() => getLegacyTrackInitialWeight({
+            chartType: 'muscle',
+            initialLBM: 60,
+            initialBodyFatPct: null,
+        })).toThrow('Cannot derive initial weight from a legacy muscle track');
     });
 });

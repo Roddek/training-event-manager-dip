@@ -9,7 +9,7 @@ function GetTracks({ models }) {
             return {
                 id: track._id.toString(),
                 chartType: track.chartType,
-                initialLBM: track.initialLBM,
+                initialWeight: track.initialWeight ?? null,
                 initialBodyFatPct: track.initialBodyFatPct ?? null,
                 startDate: (track.startDate || track._id.getTimestamp()).toISOString(),
                 ...trackData,

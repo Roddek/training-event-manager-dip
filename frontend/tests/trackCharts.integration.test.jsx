@@ -13,7 +13,7 @@ jest.mock('react-native-gifted-charts', () => {
             <Text testID={`${testID}-data`}>
                 {data.map((item) => `${item.label ?? ''}:${item.value ?? ''}`).join('|')}
             </Text>
-            <Text>{JSON.stringify(props)}</Text>
+            <Text testID={`${testID}-props`}>{JSON.stringify({ data, ...props })}</Text>
         </View>
     );
 
@@ -128,6 +128,28 @@ describe('Track screen chart integrations', () => {
         expect(screen.getByText('Start: 18.0 kg | Last: 16.5 kg')).toBeOnTheScreen();
         fireEvent.press(screen.getByRole('button', { name: 'Show measurement from 2025-01-08T00:00:00.000Z' }));
         expect(screen.getByText('17.8 kg')).toBeOnTheScreen();
+    });
+
+    it('keeps fat-loss labels biweekly and positions the first label inside the chart', () => {
+        renderChart(CHARTS.FAT, {
+            fatData: Array.from({ length: 8 }, (_, index) => ({
+                fatMassKg: 18 - index * 0.2,
+                day: index * 7,
+            })),
+        });
+
+        const chartProps = JSON.parse(screen.getByTestId('line-chart-props').props.children);
+        expect(chartProps.initialSpacing).toBe(0);
+        expect(chartProps.pointerConfig.pointerLabelWidth).toBe(104);
+        expect(chartProps.pointerConfig.pointerLabelHeight).toBe(50);
+        expect(chartProps.pointerConfig.autoAdjustPointerLabelPosition).toBe(true);
+        expect(chartProps.data[0].labelTextStyle.transform).toEqual([{ translateX: 8 }]);
+        expect(chartProps.data.filter((point) => point.label).map((point) => point.label)).toEqual([
+            '01. 01.',
+            '01. 15.',
+            '01. 29.',
+            '02. 12.',
+        ]);
     });
 
     it('renders measurement bars, empty state, and measurement selection', () => {

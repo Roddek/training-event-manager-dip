@@ -8,7 +8,6 @@ export const style = {
     contentContainer: {
         padding: 20,
         paddingTop: 20,
-        // paddingBottom: 112,
         paddingBottom: 16,
     },
     metricsRow: {
@@ -134,67 +133,26 @@ export const style = {
     },
     etaText: {
         color: Colors.subtitle,
+        flex: 1,
         fontSize: 14,
         lineHeight: 21,
     },
-    /*
-    emptyState: {
-        alignItems: 'center',
-        paddingHorizontal: 24,
-        paddingTop: 44,
+    etaMessageRow: {
+        alignItems: 'flex-start',
+        flexDirection: 'row',
+        gap: 8,
     },
-    emptyTitle: {
-        color: Colors.title,
-        fontSize: 18,
-        fontWeight: '700',
-        marginBottom: 8,
-        textAlign: 'center',
+    additionalInfoButton: {
+        padding: 2,
     },
-    emptyText: {
+    additionalInfoText: {
         color: Colors.subtitle,
         fontSize: 14,
         lineHeight: 21,
-        textAlign: 'center',
     },
-    */
     errorText: {
         color: '#b91c1c',
         fontSize: 13,
         marginBottom: 12,
     },
-    /*
-    Previous dropdown/FAB styles are kept commented out:
-    container: { padding: 0 },
-    scrollView: { padding: 8, paddingTop: 40, flex: 1 },
-    goalContainer: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        gap: 8,
-        alignItems: 'flex-end',
-    },
-    goalField: { width: '32%', minWidth: 0 },
-    calendarButton: {
-        width: '32%',
-        minHeight: 40,
-        borderRadius: 8,
-        paddingHorizontal: 6,
-        marginBottom: 14,
-    },
-    fab: {
-        position: 'absolute',
-        right: 16,
-        bottom: 16,
-        backgroundColor: Colors.buttonPrimary,
-    },
-    etaText: {
-        color: Colors.otherText,
-        fontSize: 12,
-        paddingLeft: 8,
-        marginBottom: 8,
-    },
-    targetDateText: { color: Colors.otherText, fontSize: 12, flexShrink: 1 },
-    saveButton: { height: 26, marginHorizontal: 40, marginBottom: 8 },
-    goalCardSpacing: { marginBottom: 12 },
-    goalTitle: { color: Colors.title, fontSize: 16, fontWeight: '700' },
-    */
 };

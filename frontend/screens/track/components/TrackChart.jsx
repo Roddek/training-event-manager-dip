@@ -87,6 +87,8 @@ export function TrackChart({
     const chartContentWidth = Math.max(chartWidth - 32 - chartRightPadding, 0);
     const lineChartHeight = chartContentWidth > 0 ? chartContentWidth * 9 / 16 : 0;
     const yAxisWidth = 40;
+    const pointerLabelWidth = 104;
+    const pointerLabelHeight = 50;
     const plotWidth = Math.max(chartContentWidth - yAxisWidth, 0);
     const chartData = chart === CHARTS.MUSCLE ? muscleData : chart === CHARTS.FAT ? fatData : [];
 
@@ -105,6 +107,13 @@ export function TrackChart({
         const value = new Date(date);
         if (Number.isNaN(value.getTime())) return '';
         return `${String(value.getUTCMonth() + 1).padStart(2, '0')}. ${String(value.getUTCDate()).padStart(2, '0')}.`;
+    };
+    const xAxisLabelTextStyle = {
+        color: Colors.subtitle,
+        fontSize: 11,
+        overflow: 'visible',
+        textAlign: 'center',
+        width: 58,
     };
     const lineValues = [
         ...(chartData?.map((point) =>
@@ -140,13 +149,21 @@ export function TrackChart({
     const yAxisLabelTexts = Array.from({ length: 5 }, (_, index) =>
         (axisOffset + (axisRange / 4) * index).toFixed(1),
     );
-    const lineData = (chartData ?? []).map((point, index, points) => {
+    const dateTickIndexes = new Set(
+        (chartData ?? []).reduce((indexes, point, index) => {
+            if (Number.isFinite(point.day) && point.day % 14 === 0) {
+                indexes.push(index);
+            }
+            return indexes;
+        }, []),
+    );
+    const lineData = (chartData ?? []).map((point, index) => {
         const fallbackDate = startDate && Number.isFinite(point.day)
             ? new Date(new Date(startDate).getTime() + point.day * 86400000)
             : null;
         const parsedDate = point.date ? new Date(point.date) : null;
         const currentDate = parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : fallbackDate;
-        const isDateTick = index === 0 || index === Math.floor((points.length - 1) / 2) || index === points.length - 1;
+        const isDateTick = dateTickIndexes.has(index);
         const label = chart === CHARTS.FAT
             ? isDateTick && currentDate
                 ? formatDayMonth(currentDate)
@@ -158,6 +175,9 @@ export function TrackChart({
             value: chart === CHARTS.FAT ? point.fatMassKg : point.value,
             originalValue: chart === CHARTS.FAT ? point.fatMassKg : point.value,
             label,
+            labelTextStyle: index === 0
+                ? { ...xAxisLabelTextStyle, transform: [{ translateX: 8 }] }
+                : undefined,
             monthName: chart === CHARTS.FAT && currentDate
                 ? formatDayMonth(currentDate)
                 : currentDate
@@ -200,25 +220,12 @@ export function TrackChart({
         )
         .map((point) => ({
             ...point,
-                left: yAxisWidth + (plotWidth * point.monthPosition) / Math.max(activeMonths, 1),
+            left: yAxisWidth + (plotWidth * point.monthPosition) / Math.max(activeMonths, 1),
             top: lineChartHeight -
                 (((point.lbm ?? point.fatMassKg) - axisOffset) / axisRange) * lineChartHeight,
         }));
 
     const selectedTrackedDot = trackedDots.find((dot) => dot.key === selectedTrackedLBMKey);
-
-    // const fatChartData = generateThomasMartinHeymsfieldData({
-    //   initialWeightKg: 61,
-    //   currentBodyFatPct: 14,
-    //   heightCm: 160,
-    //   ageYears: 27,
-    //   isMale: true,
-    //   activityMultiplier: 1.55,
-    //   dailyCalorieIntake: 2000,
-    //   startDate: new Date(),
-    //   months: 12,
-    //   stepDays: 7,
-    // }).data;
 
     const renderPieLegend = () => (
         <View style={styles.legend}>
@@ -447,7 +454,6 @@ export function TrackChart({
                                         ? plotWidth / Math.max(muscleMonths, 1)
                                         : plotWidth / Math.max(lineData.length - 1, 1)
                                 }
-                                //adjustToWidth
                                 disableScroll
                                 curved
                                 hideDataPoints
@@ -465,13 +471,7 @@ export function TrackChart({
                                 rulesColor="rgba(148, 163, 184, 0.25)"
                                 yAxisTextStyle={{ color: Colors.subtitle }}
                                 xAxisTextNumberOfLines={1}
-                                xAxisLabelTextStyle={{
-                                    color: Colors.subtitle,
-                                    fontSize: 11,
-                                    overflow: 'visible',
-                                    textAlign: 'center',
-                                    width: 58,
-                                }}
+                                xAxisLabelTextStyle={xAxisLabelTextStyle}
                                 noOfSections={4}
                                 pointerConfig={{
                                     activatePointersOnLongPress: true,
@@ -481,6 +481,8 @@ export function TrackChart({
                                     pointerColor: lineColor,
                                     pointerStripColor: 'transparent',
                                     pointerStripWidth: 0,
+                                    pointerLabelWidth,
+                                    pointerLabelHeight,
                                     radius: 5,
                                     autoAdjustPointerLabelPosition: true,
                                     pointerLabelComponent: (items) => {
@@ -490,7 +492,12 @@ export function TrackChart({
                                         }
 
                                         return (
-                                            <View style={[styles.pointerLabel, { borderColor: lineColor }]}>
+                                            <View
+                                                style={[
+                                                    styles.pointerLabel,
+                                                    { borderColor: lineColor, width: pointerLabelWidth },
+                                                ]}
+                                            >
                                                 <Text style={styles.pointerLabelMonth}>
                                                     {point.monthName || point.label}
                                                 </Text>

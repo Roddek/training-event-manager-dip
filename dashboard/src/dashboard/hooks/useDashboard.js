@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getBackendHealth, getDashboard, subscribeToDashboard } from '../services/dashboardService';
+import { getBackendHealth, getDashboard, subscribeToDashboard } from '../../services/dashboardService';
 
 export function useDashboard() {
     const connectedOnce = useRef(false);

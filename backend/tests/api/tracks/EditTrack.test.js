@@ -17,58 +17,102 @@ describe('EditTrack', () => {
         })).rejects.toMatchObject({ message: 'Only muscle tracks can be updated' });
     });
 
-    test('sets initial LBM and start date, and supports a missing initial date', async () => {
+    test('sets initial weight and start date, and supports a missing initial date', async () => {
         const firstTrack = {
             chartType: 'muscle',
-            initialLBM: null,
+            initialWeight: null,
             startDate: null,
             save: jest.fn().mockResolvedValue(),
         };
         await expect(EditTrack({ models: trackModel(firstTrack) })({
             params: { trackId: 'track-1' },
-            data: { initialLBM: 62, startDate: '2026-01-01' },
+            data: { initialWeight: 82, startDate: '2026-01-01' },
         })).resolves.toEqual({ status: 'success' });
-        expect(firstTrack.initialLBM).toBe(62);
+        expect(firstTrack.initialWeight).toBe(82);
         expect(firstTrack.startDate).toEqual(new Date('2026-01-01'));
 
         const secondTrack = {
             chartType: 'muscle',
-            initialLBM: null,
+            initialWeight: null,
             startDate: null,
             save: jest.fn().mockResolvedValue(),
         };
         await EditTrack({ models: trackModel(secondTrack) })({
             params: { trackId: 'track-2' },
-            data: { initialLBM: 63 },
+            data: { initialWeight: 83 },
         });
         expect(secondTrack.startDate).toEqual(expect.any(Date));
+    });
+
+    test('sets a fat track initial body weight once and updates its start date', async () => {
+        const track = {
+            chartType: 'fat',
+            initialWeight: null,
+            initialBodyFatPct: null,
+            startDate: null,
+            save: jest.fn().mockResolvedValue(),
+        };
+        await expect(EditTrack({ models: trackModel(track) })({
+            params: { trackId: 'track-1' },
+            data: {
+                initialWeight: 74.5,
+                initialBodyFatPct: 24.5,
+                startDate: '2026-03-01',
+            },
+        })).resolves.toEqual({ status: 'success' });
+        expect(track.initialWeight).toBe(74.5);
+        expect(track.initialBodyFatPct).toBe(24.5);
+        expect(track.startDate).toEqual(new Date('2026-03-01'));
+
+        await expect(EditTrack({ models: trackModel(track) })({
+            params: { trackId: 'track-1' },
+            data: { initialWeight: 75 },
+        })).rejects.toMatchObject({ message: 'Initial body weight can only be set once' });
+    });
+
+    test('rejects invalid initial body weight and dates for fat tracks', async () => {
+        const track = {
+            chartType: 'fat',
+            initialWeight: null,
+            startDate: null,
+            save: jest.fn(),
+        };
+        await expect(EditTrack({ models: trackModel(track) })({
+            params: { trackId: 'track-1' },
+            data: { initialWeight: 0 },
+        })).rejects.toMatchObject({ message: 'Initial body weight must be greater than zero' });
+
+        await expect(EditTrack({ models: trackModel(track) })({
+            params: { trackId: 'track-1' },
+            data: { initialWeight: 74.5, startDate: 'invalid' },
+        })).rejects.toMatchObject({ message: 'Start date must be a valid date' });
     });
 
     test('validates one-time LBM and start-date updates', async () => {
         const existing = {
             chartType: 'muscle',
-            initialLBM: 62,
+            initialWeight: 82,
             startDate: null,
             save: jest.fn(),
         };
         await expect(EditTrack({ models: trackModel(existing) })({
             params: { trackId: 'track-1' },
-            data: { initialLBM: 63 },
-        })).rejects.toMatchObject({ message: 'Initial LBM can only be set once' });
+            data: { initialWeight: 83 },
+        })).rejects.toMatchObject({ message: 'Initial weight can only be set once' });
 
-        const invalidInitial = { chartType: 'muscle', initialLBM: null, startDate: null };
+        const invalidInitial = { chartType: 'muscle', initialWeight: null, startDate: null };
         await expect(EditTrack({ models: trackModel(invalidInitial) })({
             params: { trackId: 'track-1' },
-            data: { initialLBM: 0 },
-        })).rejects.toMatchObject({ message: 'Initial LBM can only be set once' });
+            data: { initialWeight: 0 },
+        })).rejects.toMatchObject({ message: 'Initial weight must be greater than zero' });
 
-        const invalidDate = { chartType: 'muscle', initialLBM: null, startDate: null };
+        const invalidDate = { chartType: 'muscle', initialWeight: null, startDate: null };
         await expect(EditTrack({ models: trackModel(invalidDate) })({
             params: { trackId: 'track-1' },
-            data: { initialLBM: 62, startDate: 'invalid' },
+            data: { initialWeight: 82, startDate: 'invalid' },
         })).rejects.toMatchObject({ message: 'Start date must be a valid date' });
 
-        const dateOnly = { chartType: 'muscle', initialLBM: 62, startDate: null, save: jest.fn() };
+        const dateOnly = { chartType: 'muscle', initialWeight: 82, startDate: null, save: jest.fn() };
         await expect(EditTrack({ models: trackModel(dateOnly) })({
             params: { trackId: 'track-1' },
             data: { startDate: '2026-02-01' },
@@ -79,14 +123,14 @@ describe('EditTrack', () => {
     test('stores initial body-fat percentage once with muscle setup', async () => {
         const track = {
             chartType: 'muscle',
-            initialLBM: null,
+            initialWeight: null,
             initialBodyFatPct: null,
             startDate: null,
             save: jest.fn().mockResolvedValue(),
         };
         await EditTrack({ models: trackModel(track) })({
             params: { trackId: 'track-1' },
-            data: { initialLBM: 62, initialBodyFatPct: 24.5 },
+            data: { initialWeight: 82, initialBodyFatPct: 24.5 },
         });
         expect(track.initialBodyFatPct).toBe(24.5);
 

@@ -25,6 +25,34 @@ export const updateDashboardOrder = (trackIds) =>
         method: 'PATCH',
         body: JSON.stringify({ trackIds }),
     });
+export const updateInitialWeight = (trackId, initialWeight, initialBodyFatPct) =>
+    request(`/track/${encodeURIComponent(trackId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ initialWeight, initialBodyFatPct }),
+    });
+export const updateMeasurement = (trackId, measurement) =>
+    request(`/track/${encodeURIComponent(trackId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+            measurementType: measurement.type,
+            value: measurement.value,
+            date: new Date().toISOString(),
+        }),
+    });
+export const updateMeasurementColor = (trackId, measurementType, color) =>
+    request(`/track/${encodeURIComponent(trackId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ measurementType, color }),
+    });
+export const updateUserBodyFat = (currentBodyFatPct) =>
+    request('/user', {
+        method: 'PATCH',
+        body: JSON.stringify({ currentBodyFatPct }),
+    });
+export const deleteTrackedMeasurement = (trackId, measurementId) =>
+    request(`/track/${encodeURIComponent(trackId)}/data/${encodeURIComponent(measurementId)}`, {
+        method: 'DELETE',
+    });
 export const addTrackedLBM = (trackId, lbm) =>
     request(`/track/${encodeURIComponent(trackId)}/data`, {
         method: 'POST',

@@ -1,7 +1,5 @@
 import React, { useState } from 'react';
 import Button from '@mui/material/Button';
-import IconButton from '@mui/material/IconButton';
-import TextField from '@mui/material/TextField';
 import { SvgLineChart } from './SvgLineChart.jsx';
 import {
     addTrackedFatMass,
@@ -10,10 +8,13 @@ import {
     deleteTrackedLBM,
 } from '../services/dashboardService.js';
 import {
+    calculateCurrentLeanBodyMass,
     calculateMaxPossibleMuscleMass,
     generateGompertzData,
 } from '../../../frontend/shared/utils/gompertz.js';
 import { generateThomasMartinHeymsfieldData } from '../../../frontend/shared/utils/thomasMartinHeymsfield.js';
+import { updateInitialWeight } from '../services/dashboardService.js';
+import { MeasurementInputRow } from './MeasurementInputRow.jsx';
 
 function monthPosition(date, start) {
     const current = new Date(date);
@@ -24,86 +25,69 @@ function monthPosition(date, start) {
     return month + (current.getUTCDate() - 1) / days;
 }
 
-function BodyWeightControls({ value, onChange, onSave, onRevert, canRevert }) {
-    return (
-        <div className="control-row">
-            <label>
-                Current body weight
-                <span className="input-with-unit">
-                    <TextField
-                        value={value}
-                        onChange={(event) => onChange(event.target.value)}
-                        inputProps={{ inputMode: 'decimal', 'aria-label': 'Current body weight' }}
-                        size="small"
-                        sx={{
-                            flex: 1,
-                            minWidth: 0,
-                            '& .MuiOutlinedInput-root': {
-                                height: 40,
-                                borderRadius: '8px',
-                                backgroundColor: '#fff',
-                            },
-                            '& .MuiOutlinedInput-notchedOutline': {
-                                borderColor: '#cbd5e1',
-                            },
-                            '& .MuiOutlinedInput-input': {
-                                padding: '9px 12px',
-                            },
-                        }}
-                    />
-                    <span>kg</span>
-                </span>
-            </label>
-            <IconButton
-                onClick={onSave}
-                aria-label="Save current body weight"
-                sx={{
-                    width: 40,
-                    height: 40,
-                    padding: 0,
-                    borderRadius: '8px',
-                    backgroundColor: '#2563eb',
-                    color: '#fff',
-                    '&:hover': { backgroundColor: '#1d4ed8' },
-                }}
-            >
-                ✓
-            </IconButton>
-            <IconButton
-                onClick={onRevert}
-                disabled={!canRevert}
-                aria-label="Remove last body weight"
-                sx={{
-                    width: 40,
-                    height: 40,
-                    padding: 0,
-                    borderRadius: '8px',
-                    backgroundColor: '#2563eb',
-                    color: '#fff',
-                    '&:hover': { backgroundColor: '#1d4ed8' },
-                    '&.Mui-disabled': { opacity: 0.45, color: '#fff' },
-                }}
-            >
-                ↶
-            </IconButton>
-        </div>
-    );
-}
-
 export function MuscleChart({ track, user, onUpdated }) {
     const [input, setInput] = useState('');
     const [months, setMonths] = useState(12);
-    if (!user || !Number.isFinite(track.initialLBM)) return <Empty text="Complete your profile and initialize this chart to see muscle-growth prediction." />;
+    const [setupError, setSetupError] = useState('');
+    const [isCreating, setIsCreating] = useState(false);
+    const createChart = async () => {
+        const bodyWeight = Number(user?.weight);
+        const bodyFatPct = Number.isFinite(track.initialBodyFatPct)
+            ? track.initialBodyFatPct
+            : user?.currentBodyFatPct;
+        if (!Number.isFinite(bodyWeight) || bodyWeight <= 0) {
+            setSetupError('Add a valid weight to your profile.');
+            return;
+        }
+        if (!Number.isFinite(bodyFatPct) || bodyFatPct < 0 || bodyFatPct >= 100) {
+            setSetupError('Complete your body-fat profile before creating this chart.');
+            return;
+        }
+
+        setIsCreating(true);
+        setSetupError('');
+        try {
+            await updateInitialWeight(track.id, bodyWeight, bodyFatPct);
+            onUpdated();
+        } catch (error) {
+            setSetupError(`Unable to create chart: ${error.message}`);
+        } finally {
+            setIsCreating(false);
+        }
+    };
+
+    if (!Number.isFinite(track.initialWeight)) {
+        return (
+            <div className="muscle-setup">
+                <p>Use your profile weight as the starting point.</p>
+                {setupError ? <p className="setup-error">{setupError}</p> : null}
+                <Button
+                    variant="contained"
+                    onClick={createChart}
+                    disabled={isCreating}
+                    sx={{ alignSelf: 'start', textTransform: 'none' }}
+                >
+                    {isCreating ? 'Creating chart...' : 'Create chart'}
+                </Button>
+            </div>
+        );
+    }
+
+    if (!user) {
+        return <Empty text="Complete your profile to see muscle-growth prediction." />;
+    }
+
     const bodyFatPct = Number.isFinite(track.initialBodyFatPct)
         ? track.initialBodyFatPct
         : user.currentBodyFatPct;
     const required = [user.height, user.wrist, user.ankle, bodyFatPct, user.experienceLevel];
     if (!required.every(Number.isFinite)) return <Empty text="Complete your profile to see muscle-growth prediction." />;
+    const initialLBM = calculateCurrentLeanBodyMass(track.initialWeight, bodyFatPct);
     const maxLBM = calculateMaxPossibleMuscleMass(user.height, user.wrist, user.ankle, bodyFatPct);
     let result;
     try {
         result = generateGompertzData({
-            initialCurrentLBM: track.initialLBM,
+            initialCurrentLBM: initialLBM,
             maxLBM,
             experienceLevel: user.experienceLevel,
             startDate: track.startDate,
@@ -136,8 +120,19 @@ export function MuscleChart({ track, user, onUpdated }) {
     };
     return (
         <>
-            <p className="initial-value">Initial LBM <b>{track.initialLBM.toFixed(1)} kg</b></p>
-            <BodyWeightControls value={input} onChange={setInput} onSave={save} onRevert={revert} canRevert={measurements.length > 0} />
+            <p className="initial-value">Initial LBM <b>{initialLBM.toFixed(1)} kg</b></p>
+            <MeasurementInputRow
+                id={`current-body-weight-${track.id}`}
+                label="Current body weight"
+                value={input}
+                onChange={setInput}
+                onSave={save}
+                onRevert={revert}
+                unit="kg"
+                canRevert={(track.trackedDatas || []).some((item) => item.type === 'lbm')}
+                saveLabel="Save current body weight"
+                revertLabel="Remove last body weight"
+            />
             <div className="range-selector">
                 {[6, 12, 24, 36, 48].map((value) => (
                     <Button
@@ -177,15 +172,57 @@ export function MuscleChart({ track, user, onUpdated }) {
 
 export function FatChart({ track, user, onUpdated }) {
     const [input, setInput] = useState('');
+    const [setupError, setSetupError] = useState('');
+    const [isCreating, setIsCreating] = useState(false);
     const bodyFatPct = Number.isFinite(track.initialBodyFatPct)
         ? track.initialBodyFatPct
         : user?.currentBodyFatPct;
-    const required = [user?.weight, bodyFatPct, user?.height, user?.age, user?.activityLevel, user?.dailyCalorieIntake];
+    const createChart = async () => {
+        const bodyWeight = Number(user?.weight);
+        if (!Number.isFinite(bodyWeight) || bodyWeight <= 0) {
+            setSetupError('Add a valid weight to your profile.');
+            return;
+        }
+        if (!Number.isFinite(bodyFatPct) || bodyFatPct <= 0 || bodyFatPct >= 100) {
+            setSetupError('Complete your body-fat profile before creating this chart.');
+            return;
+        }
+
+        setIsCreating(true);
+        setSetupError('');
+        try {
+            await updateInitialWeight(track.id, bodyWeight, bodyFatPct);
+            onUpdated();
+        } catch (error) {
+            setSetupError(`Unable to create chart: ${error.message}`);
+        } finally {
+            setIsCreating(false);
+        }
+    };
+
+    if (!Number.isFinite(track.initialWeight)) {
+        return (
+            <div className="muscle-setup">
+                <p>Use your profile weight as the starting point.</p>
+                {setupError ? <p className="setup-error">{setupError}</p> : null}
+                <Button
+                    variant="contained"
+                    onClick={createChart}
+                    disabled={isCreating}
+                    sx={{ alignSelf: 'start', textTransform: 'none' }}
+                >
+                    {isCreating ? 'Creating chart...' : 'Create chart'}
+                </Button>
+            </div>
+        );
+    }
+
+    const required = [track.initialWeight, bodyFatPct, user?.height, user?.age, user?.activityLevel, user?.dailyCalorieIntake];
     if (!required.every(Number.isFinite)) return <Empty text="Complete your profile to see fat-loss prediction." />;
     let result;
     try {
         result = generateThomasMartinHeymsfieldData({
-            initialWeightKg: user.weight,
+            initialWeightKg: track.initialWeight,
             currentBodyFatPct: bodyFatPct,
             heightCm: user.height,
             ageYears: user.age,
@@ -218,8 +255,19 @@ export function FatChart({ track, user, onUpdated }) {
     };
     return (
         <>
-            <p className="initial-value">Initial fat mass <b>{(user.weight * bodyFatPct / 100).toFixed(1)} kg</b></p>
-            <BodyWeightControls value={input} onChange={setInput} onSave={save} onRevert={revert} canRevert={measurements.length > 0} />
+            <p className="initial-value">Initial fat mass <b>{(track.initialWeight * bodyFatPct / 100).toFixed(1)} kg</b></p>
+            <MeasurementInputRow
+                id={`current-body-weight-${track.id}`}
+                label="Current body weight"
+                value={input}
+                onChange={setInput}
+                onSave={save}
+                onRevert={revert}
+                unit="kg"
+                canRevert={measurements.length > 0}
+                saveLabel="Save current body weight"
+                revertLabel="Remove last body weight"
+            />
             <SvgLineChart
                 points={points}
                 measurements={measurements}
