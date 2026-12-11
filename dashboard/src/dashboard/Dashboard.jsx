@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import Box from '@mui/material/Box';
-import { useDashboard } from '../hooks/useDashboard.js';
+import { useDashboard } from './hooks/useDashboard.js';
 import DashboardContent from './components/DashboardContent.jsx';
 import DashboardHeader from './components/DashboardHeader.jsx';
 import { useDashboardChartOrder } from './hooks/useDashboardChartOrder.js';

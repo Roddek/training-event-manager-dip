@@ -6,14 +6,14 @@ import {
     addTrackedLBM,
     deleteTrackedFatMass,
     deleteTrackedLBM,
-} from '../services/dashboardService.js';
+} from '../../services/dashboardService.js';
 import {
     calculateCurrentLeanBodyMass,
     calculateMaxPossibleMuscleMass,
     generateGompertzData,
-} from '../../../frontend/shared/utils/gompertz.js';
-import { generateThomasMartinHeymsfieldData } from '../../../frontend/shared/utils/thomasMartinHeymsfield.js';
-import { updateInitialWeight } from '../services/dashboardService.js';
+} from '../../../../frontend/shared/utils/gompertz.js';
+import { generateThomasMartinHeymsfieldData } from '../../../../frontend/shared/utils/thomasMartinHeymsfield.js';
+import { updateInitialWeight } from '../../services/dashboardService.js';
 import { MeasurementInputRow } from './MeasurementInputRow.jsx';
 
 function monthPosition(date, start) {
@@ -226,7 +226,6 @@ export function FatChart({ track, user, onUpdated }) {
             currentBodyFatPct: bodyFatPct,
             heightCm: user.height,
             ageYears: user.age,
-            isMale: true,
             activityMultiplier: user.activityLevel,
             dailyCalorieIntake: user.dailyCalorieIntake,
             startDate: track.startDate,

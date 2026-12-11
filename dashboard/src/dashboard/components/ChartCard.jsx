@@ -3,9 +3,9 @@ import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import { removeDashboardChart } from '../../services/dashboardService.js';
-import { EventBarChart, EventDonutChart } from '../../charts/EventCharts.jsx';
-import { MeasurementChart } from '../../charts/MeasurementChart.jsx';
-import { FatChart, MuscleChart } from '../../charts/PredictionCharts.jsx';
+import { EventBarChart, EventDonutChart } from './EventCharts.jsx';
+import { MeasurementChart } from './MeasurementChart.jsx';
+import { FatChart, MuscleChart } from './PredictionCharts.jsx';
 import { chartTitles } from '../chartTitles.js';
 
 const colors = ['#2563eb', '#16a34a', '#dc2626', '#9333ea', '#ea580c', '#0891b2'];
