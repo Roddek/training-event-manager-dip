@@ -7,22 +7,15 @@ import { WeeklyView } from './components/WeeklyView';
 import { ListView } from './components/ListView';
 import { AppButton } from '@/shared/components/ui/AppButton';
 import { DEFAULT_DAY_COLOR, Views } from './constants/homeConstants';
-import {
-    buildDayMetaFromEvents,
-    normalizeEventDateKey,
-    normalizeHexColor,
-    toDateKey,
-} from './utils/eventUtils';
+import { normalizeEventDateKey, normalizeHexColor, toDateKey } from './utils/eventUtils';
 import { homeStyles } from './style/styles.js';
 
 export default function HomeScreen() {
     const { showModal } = useModals();
     const [eventsRaw, , , eventsApiCall] = useApi(AXIOS_METHODS.GET, '/event');
     const [tags] = useApi(AXIOS_METHODS.GET, '/tag');
-    const [selectedDate, setSelectedDate] = useState(null);
     const [view, setView] = useState(Views.CALENDAR);
     const currentDate = toDateKey(new Date());
-    const presentedMonth = selectedDate?.slice(0, 7) ?? currentDate.slice(0, 7);
 
     const events = useMemo(() => {
         const list = Array.isArray(eventsRaw)
@@ -39,21 +32,7 @@ export default function HomeScreen() {
             .filter(Boolean);
     }, [eventsRaw]);
 
-    const dayMetaByDate = useMemo(
-        () =>
-            buildDayMetaFromEvents(
-                events,
-                (value) => normalizeEventDateKey(value, toDateKey),
-                DEFAULT_DAY_COLOR,
-            ),
-        [events],
-    );
-
     const openInfoModal = (eventLabel, dateKey) => {
-        if (dateKey) {
-            setSelectedDate(dateKey);
-        }
-
         const list = Array.isArray(events) ? events : [];
         const selectedEvent = list.find(
             (event) =>
@@ -68,10 +47,6 @@ export default function HomeScreen() {
     };
 
     const openAddEventModal = (eventLabel, dateKey) => {
-        if (dateKey) {
-            setSelectedDate(dateKey);
-        }
-
         showModal(MODALS.ADD_EVENT_MODAL, {
             tags,
             normalizeHexColor: (color) => normalizeHexColor(color, DEFAULT_DAY_COLOR),
@@ -87,6 +62,14 @@ export default function HomeScreen() {
         setView(viewKeys[nextIndex]);
     };
 
+    const commonViewProps = {
+        currentDate,
+        events,
+        openInfoModal,
+        openAddEventModal,
+        normalizeHexColor: (value) => normalizeHexColor(value, DEFAULT_DAY_COLOR),
+    };
+
     return (
         <View style={homeStyles.container}>
             <AppButton
@@ -100,36 +83,9 @@ export default function HomeScreen() {
                 onPress={shiftToNextview}
                 style={homeStyles.viewToggleButton}
             />
-            {view === Views.CALENDAR && (
-                <CalendarView
-                    currentDate={currentDate}
-                    presentedMonth={presentedMonth}
-                    events={events}
-                    dayMetaByDate={dayMetaByDate}
-                    openInfoModal={openInfoModal}
-                    openAddEventModal={openAddEventModal}
-                    setSelectedDate={setSelectedDate}
-                    normalizeHexColor={(value) => normalizeHexColor(value, DEFAULT_DAY_COLOR)}
-                />
-            )}
-            {view === Views.WEEKLY && (
-                <WeeklyView
-                    currentDate={currentDate}
-                    events={events}
-                    openInfoModal={openInfoModal}
-                    openAddEventModal={openAddEventModal}
-                    normalizeHexColor={(value) => normalizeHexColor(value, DEFAULT_DAY_COLOR)}
-                />
-            )}
-            {view === Views.LIST && (
-                <ListView
-                    currentDate={currentDate}
-                    events={events}
-                    openInfoModal={openInfoModal}
-                    openAddEventModal={openAddEventModal}
-                    normalizeHexColor={(value) => normalizeHexColor(value, DEFAULT_DAY_COLOR)}
-                />
-            )}
+            {view === Views.CALENDAR && <CalendarView {...commonViewProps} />}
+            {view === Views.WEEKLY && <WeeklyView {...commonViewProps} />}
+            {view === Views.LIST && <ListView {...commonViewProps} />}
         </View>
     );
 }

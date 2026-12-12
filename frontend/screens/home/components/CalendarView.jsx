@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { Calendar } from 'react-native-calendars';
 import { Colors } from '@/shared/constants/theme';
@@ -7,6 +7,9 @@ import { HEX_COLOR_REGEX } from '@/shared/constants/constants';
 import { EventBarChart } from '@/shared/components/charts/EventBarChart';
 import { BaseModal } from '@/shared/components/modals/BaseModal';
 import { formatDateYMD } from '@/shared/constants/date';
+import { CalendarDay } from './CalendarDay';
+import { DEFAULT_DAY_COLOR } from '../constants/homeConstants';
+import { buildDayMetaFromEvents, normalizeEventDateKey, toDateKey } from '../utils/eventUtils';
 
 const CHART_RIGHT_PADDING = 16;
 
@@ -21,42 +24,6 @@ const calendarViewStyles = StyleSheet.create({
     shadowOpacity: 0.08,
     shadowRadius: 18,
     elevation: 5,
-  },
-  dayContainer: {
-    width: 42,
-    height: 45,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Colors.white,
-  },
-  emptyDay: {
-    width: 42,
-    height: 45,
-    borderRadius: 10,
-    backgroundColor: 'transparent',
-  },
-  currentDayContainer: {
-    borderColor: Colors.currentDay,
-    borderWidth: 1,
-  },
-  currentDayText: {
-    color: Colors.currentDay,
-  },
-  dayNumber: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: Colors.black,
-    textAlign: 'center',
-  },
-  dayLabel: {
-    fontSize: 8,
-    color: Colors.black,
-    textAlign: 'center',
-    width: '100%',
-  },
-  dayDisabled: {
-    color: Colors.otherMonthDay,
   },
   chartCard: {
     flex: 1,
@@ -96,19 +63,27 @@ const calendarViewStyles = StyleSheet.create({
 
 export function CalendarView({
   currentDate,
-  presentedMonth,
   events,
-  dayMetaByDate,
   openInfoModal,
   openAddEventModal,
-  setSelectedDate,
   normalizeHexColor,
 }) {
     const { height: screenHeight } = useWindowDimensions();
     const [chartWidth, setChartWidth] = useState(0);
     const [selectedEventEntries, setSelectedEventEntries] = useState(null);
+    const [presentedMonth, setPresentedMonth] = useState(currentDate.slice(0, 7));
     const chartHeight = screenHeight * 0.18;
     const calendarHeight = screenHeight * 0.6;
+
+    const dayMetaByDate = useMemo(
+      () =>
+        buildDayMetaFromEvents(
+          events,
+          (value) => normalizeEventDateKey(value, toDateKey),
+          DEFAULT_DAY_COLOR,
+        ),
+      [events],
+    );
 
     const buildEventFrequencyChartData = (events, presentedMonthInCalendar, onSelectEvent) => {
       if (!Array.isArray(events) || events.length === 0) {
@@ -166,55 +141,19 @@ export function CalendarView({
           current={currentDate}
           firstDay={1}
           onMonthChange={(month) => {
-            const nextMonthStr = `${month.year}-${String(month.month).padStart(2, '0')}-01`;
-            setSelectedDate(nextMonthStr);
+            setPresentedMonth(`${month.year}-${String(month.month).padStart(2, '0')}`);
           }}
-          dayComponent={({ date, state }) => {
-            if (!date) {
-              return <View style={calendarViewStyles.emptyDay} />;
-            }
-
-            const dateKey = date.dateString;
-            const isCurrentDate = dateKey === currentDate;
-            const isDisabled = state === 'disabled';
-            const dayMeta = dayMetaByDate[dateKey];
-            const label = dayMeta?.label ?? '—';
-            const cellColor = dayMeta?.color ?? Colors.white;
-            const safeCellColor = normalizeHexColor?.(cellColor) ?? Colors.white;
-
-            return (
-              <TouchableOpacity
-                onPress={() => openInfoModal(label, dateKey)}
-                onLongPress={() => openAddEventModal(label, dateKey)}
-                style={[
-                  calendarViewStyles.dayContainer,
-                  { backgroundColor: safeCellColor },
-                  isCurrentDate && calendarViewStyles.currentDayContainer,
-                ]}
-              >
-                <Text
-                  style={[
-                    calendarViewStyles.dayNumber,
-                    isDisabled && calendarViewStyles.dayDisabled,
-                    isCurrentDate && calendarViewStyles.currentDayText,
-                  ]}
-                >
-                  {date.day}
-                </Text>
-                <Text
-                  style={[
-                    calendarViewStyles.dayLabel,
-                    isDisabled && calendarViewStyles.dayDisabled,
-                    isCurrentDate && calendarViewStyles.currentDayText,
-                  ]}
-                  numberOfLines={1}
-                  ellipsizeMode="tail"
-                >
-                  {label}
-                </Text>
-              </TouchableOpacity>
-            );
-          }}
+          dayComponent={({ date, state }) => (
+            <CalendarDay
+              date={date}
+              state={state}
+              currentDate={currentDate}
+              dayMetaByDate={dayMetaByDate}
+              normalizeHexColor={normalizeHexColor}
+              openInfoModal={openInfoModal}
+              openAddEventModal={openAddEventModal}
+            />
+          )}
         />
       </Animated.View>
 
