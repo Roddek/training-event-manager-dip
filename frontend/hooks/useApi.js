@@ -34,8 +34,6 @@ export function doApiCall(method, uri, onSuccess, onFailure = false, data = unde
    }).then(res => {
       onSuccess(res.data)
    }).catch(err => {
-      console.log(err);
-      
       if (onFailure === false) {
          return
       }

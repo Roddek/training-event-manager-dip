@@ -5,9 +5,7 @@ function AddEvent({ models }) {
         const tagByName = await models.Tag.findOne({ name: tagName });
         let tag = tagByName;
 
-        if(!tag) {
-            console.log('no tag found');
-            
+        if(!tag) {            
             tag = new models.Tag({
                 name: tagName,
                 color,

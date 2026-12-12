@@ -6,12 +6,8 @@ import { SwipeToDismiss } from '@/shared/components/ui/SwipeToDismiss';
 import { FieldWithLabel } from '@/shared/components/ui/FieldWithLabel';
 import { AppButton } from '@/shared/components/ui/AppButton';
 import { OptionFab } from '@/shared/components/ui/OptionFab';
-import {
-    calculateCurrentLeanBodyMass,
-    calculateMaxPossibleMuscleMass,
-    generateGompertzData,
-} from '@/shared/utils/gompertz';
-import { generateThomasMartinHeymsfieldData } from '@/shared/utils/thomasMartinHeymsfield';
+import { calculateCurrentLeanBodyMass } from '@/shared/utils/bodyComposition';
+import { getGompertzChartData } from '@/shared/utils/predictionChartData';
 import { TrackChart } from './components/TrackChart';
 import { CHART_OPTIONS } from './constants/trackConstants';
 import { buildBodyCompositionTrackUpdate, getDateKey } from './utils/trackUtils';
@@ -106,156 +102,39 @@ export default function TrackScreen() {
     }, [eventsRaw]);
 
     const getMuscleChart = (track) => {
-        if (!userProfile) {
-            return { data: [], error: null, parameters: null };
-        }
+        const prediction = track.prediction || {
+            data: [],
+            error: null,
+            parameters: null,
+        };
 
-        try {
-            const { currentBodyFatPct, height, wrist, ankle, experienceLevel } = userProfile;
-            const bodyFatPct = Number.isFinite(track.initialBodyFatPct)
-                ? track.initialBodyFatPct
-                : currentBodyFatPct;
-            const requiredValues = [
-                bodyFatPct,
-                height,
-                wrist,
-                ankle,
-                experienceLevel,
-            ];
-
-            if (!requiredValues.every(Number.isFinite)) {
-                return {
-                    data: [],
-                    error: 'Complete your body fat, height, wrist, ankle and training experience in your profile.',
-                    parameters: null,
-                };
-            }
-
-            if (bodyFatPct < 0 || bodyFatPct >= 100) {
-                return {
-                    data: [],
-                    error: 'Your body-fat percentage is invalid.',
-                    parameters: null,
-                };
-            }
-
-            const initialLBM =
-                Number.isFinite(track.initialWeight) && Number.isFinite(bodyFatPct)
-                    ? calculateCurrentLeanBodyMass(track.initialWeight, bodyFatPct)
-                    : NaN;
-            if (!Number.isFinite(initialLBM)) {
-                return { data: [], error: null, parameters: null };
-            }
-            const maxLBM = calculateMaxPossibleMuscleMass(height, wrist, ankle, bodyFatPct);
-
-            if (initialLBM >= maxLBM) {
-                return {
-                    data: [],
-                    error: 'Your initial LBM must be below the estimated maximum LBM for this model.',
-                    parameters: null,
-                };
-            }
-
-            return {
-                ...generateGompertzData({
-                    initialCurrentLBM: initialLBM,
-                    maxLBM,
-                    experienceLevel,
-                    startDate: track.startDate,
-                    months: muscleMonths,
-                    stepMonths: 1,
-                }),
-                error: null,
-            };
-        } catch (error) {
-            return {
-                data: [],
-                error: error.message || 'Unable to calculate muscle-growth prediction.',
-                parameters: null,
-            };
-        }
+        return {
+            ...prediction,
+            data: getGompertzChartData(
+                prediction.data || [],
+                muscleMonths,
+                track.startDate,
+            ),
+        };
     };
 
     const getFatChart = (track) => {
-        if (!userProfile) {
-            return { data: [], error: null, parameters: null };
-        }
+        const prediction = track.prediction || {
+            data: [],
+            error: null,
+            parameters: null,
+        };
+        const firstNonPositiveIndex = prediction.data.findIndex(
+            (point) => point.fatMassKg <= 0,
+        );
 
-        try {
-            const {
-                currentBodyFatPct: profileBodyFatPct,
-                height,
-                age,
-                activityLevel,
-                dailyCalorieIntake,
-            } = userProfile;
-            const bodyFatPct = Number.isFinite(track.initialBodyFatPct)
-                ? track.initialBodyFatPct
-                : profileBodyFatPct;
-            const requiredValues = [
-                track.initialWeight,
-                bodyFatPct,
-                height,
-                age,
-                activityLevel,
-                dailyCalorieIntake,
-            ];
-
-            if (!requiredValues.every(Number.isFinite)) {
-                return {
-                    data: [],
-                    error: 'Enter an initial body weight and complete your body fat, height, age, activity level and daily calorie intake in your profile.',
-                    parameters: null,
-                };
-            }
-
-            if (
-                track.initialWeight <= 0 ||
-                bodyFatPct <= 0 ||
-                bodyFatPct >= 100 ||
-                height <= 0 ||
-                age <= 0 ||
-                activityLevel <= 0 ||
-                dailyCalorieIntake <= 0
-            ) {
-                return {
-                    data: [],
-                    error: 'Your fat-loss prediction inputs must be greater than zero, and body-fat percentage must be between 0 and 100.',
-                    parameters: null,
-                };
-            }
-
-            const result = generateThomasMartinHeymsfieldData({
-                    initialWeightKg: track.initialWeight,
-                    currentBodyFatPct: bodyFatPct,
-                    heightCm: height,
-                    ageYears: age,
-                    isMale: true,
-                    activityMultiplier: activityLevel,
-                    dailyCalorieIntake,
-                    startDate: track.startDate,
-                    months: 48,
-                    stepDays: 7,
-                });
-            const firstNonPositiveIndex = result.data.findIndex(
-                (point) => point.fatMassKg <= 0,
-            );
-
-            return {
-                ...result,
-                data:
-                    firstNonPositiveIndex === -1
-                        ? result.data
-                        : result.data.slice(0, firstNonPositiveIndex),
-                error: null,
-            };
-        } catch (error) {
-            return {
-                data: [],
-                error: error.message || 'Unable to calculate fat-loss prediction.',
-                parameters: null,
-            };
-        }
+        return {
+            ...prediction,
+            data:
+                firstNonPositiveIndex === -1
+                    ? prediction.data
+                    : prediction.data.slice(0, firstNonPositiveIndex),
+        };
     };
 
     const createMuscleTrack = (track) => {
@@ -401,7 +280,7 @@ export default function TrackScreen() {
                 refreshTracks();
                 if (measurement.type === 'bodyFatPct') {
                     doApiCall(
-                        AXIOS_METHODS.PATCH,
+                        AXIOS_METHODS.POST,
                         '/user',
                         () => {},
                         (errorMessage) =>

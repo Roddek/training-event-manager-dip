@@ -143,7 +143,7 @@ export default function ProfileScreen() {
     const onButtonPress = () => {
         setIsSaving(true);
         doApiCall(
-            'PATCH',
+            'POST',
             '/user',
             (responseData) => {
                 console.log(responseData);

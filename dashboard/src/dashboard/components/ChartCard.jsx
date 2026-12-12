@@ -125,7 +125,7 @@ export default function ChartCard({
                 <Box component="p" className="chart-info">
                     {chart.chartType === 'muscle'
                         ? 'Gompertz model predicts lean body mass development.'
-                        : 'Thomas–Martin–Heymsfield model predicts body-weight changes based on energy balance.'}
+                        : 'Wishnofsky-based model estimates body-weight changes from daily energy balance.'}
                 </Box>
             ) : null}
             {(chart.chartType === 'bar' || chart.chartType === 'pie') ? (

@@ -1,5 +1,6 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import HomeScreen from '@/screens/home/HomeScreen';
 import { ModalContextProvider } from '@/hooks/useModal';
 
@@ -68,9 +69,16 @@ jest.mock('react-native-gifted-charts', () => {
 
 function renderHome() {
     return render(
-        <ModalContextProvider>
-            <HomeScreen />
-        </ModalContextProvider>,
+        <SafeAreaProvider
+            initialMetrics={{
+                frame: { x: 0, y: 0, width: 375, height: 812 },
+                insets: { top: 0, right: 0, bottom: 0, left: 0 },
+            }}
+        >
+            <ModalContextProvider>
+                <HomeScreen />
+            </ModalContextProvider>
+        </SafeAreaProvider>,
     );
 }
 
@@ -166,7 +174,8 @@ describe('Home event creation popup integration', () => {
         expect(screen.queryByText('Add Event')).not.toBeOnTheScreen();
     });
 
-    it('keeps the popup open and receives the API failure callback', async () => {
+    it('shows a retry toast after a failed save and keeps the popup open', async () => {
+        const consoleLog = jest.spyOn(console, 'log').mockImplementation(() => {});
         renderHome();
         openEventPopup();
         fireEvent.changeText(screen.getByPlaceholderText('Event Name'), 'Failed event');
@@ -174,7 +183,12 @@ describe('Home event creation popup integration', () => {
 
         const [, , , onFailure] = mockPostEvent.mock.calls[0];
         expect(onFailure).toEqual(expect.any(Function));
-        await waitFor(() => expect(screen.getByText('Add Event')).toBeOnTheScreen());
+        act(() => onFailure('Server unavailable'));
+
+        expect(await screen.findByText('An error occured, please try again')).toBeOnTheScreen();
+        expect(consoleLog).toHaveBeenCalledWith('Error saving event:', 'Server unavailable');
+        expect(screen.getByText('Add Event')).toBeOnTheScreen();
         expect(screen.getByDisplayValue('Failed event')).toBeOnTheScreen();
+        consoleLog.mockRestore();
     });
 });

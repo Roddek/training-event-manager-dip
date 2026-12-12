@@ -55,6 +55,19 @@ describe('GetGoals', () => {
         expect(cached.save).not.toHaveBeenCalled();
     });
 
+    test('uses the calculation date as the cache marker, even when the message is empty', async () => {
+        const today = new Date().toISOString().slice(0, 10);
+        const cached = goal('WEIGHT_LOSS', {
+            message: null,
+            dateOfCalculation: today,
+        });
+
+        const result = await GetGoals({ models: modelsFor([cached]) })();
+
+        expect(result[0].message).toBeNull();
+        expect(cached.save).not.toHaveBeenCalled();
+    });
+
     test('returns Mongoose Double values as numbers for OpenAPI validation', async () => {
         const today = new Date().toISOString().slice(0, 10);
         const mongooseGoal = new GoalModel({

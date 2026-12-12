@@ -7,12 +7,7 @@ import {
     deleteTrackedFatMass,
     deleteTrackedLBM,
 } from '../../services/dashboardService.js';
-import {
-    calculateCurrentLeanBodyMass,
-    calculateMaxPossibleMuscleMass,
-    generateGompertzData,
-} from '../../../../frontend/shared/utils/gompertz.js';
-import { generateThomasMartinHeymsfieldData } from '../../../../frontend/shared/utils/thomasMartinHeymsfield.js';
+import { getGompertzChartData } from '../../../../frontend/shared/utils/predictionChartData.js';
 import { updateInitialWeight } from '../../services/dashboardService.js';
 import { MeasurementInputRow } from './MeasurementInputRow.jsx';
 
@@ -77,29 +72,23 @@ export function MuscleChart({ track, user, onUpdated }) {
         return <Empty text="Complete your profile to see muscle-growth prediction." />;
     }
 
-    const bodyFatPct = Number.isFinite(track.initialBodyFatPct)
-        ? track.initialBodyFatPct
-        : user.currentBodyFatPct;
-    const required = [user.height, user.wrist, user.ankle, bodyFatPct, user.experienceLevel];
-    if (!required.every(Number.isFinite)) return <Empty text="Complete your profile to see muscle-growth prediction." />;
-    const initialLBM = calculateCurrentLeanBodyMass(track.initialWeight, bodyFatPct);
-    const maxLBM = calculateMaxPossibleMuscleMass(user.height, user.wrist, user.ankle, bodyFatPct);
-    let result;
-    try {
-        result = generateGompertzData({
-            initialCurrentLBM: initialLBM,
-            maxLBM,
-            experienceLevel: user.experienceLevel,
-            startDate: track.startDate,
-            months,
-            stepMonths: 1,
-        });
-    } catch (error) {
-        return <Empty text={error.message} />;
+    const prediction = track.prediction || { data: [], error: null, parameters: null };
+    if (prediction.error) return <Empty text={prediction.error} />;
+    const initialLBM = prediction.parameters?.initialCurrentLBM;
+    if (!Number.isFinite(initialLBM)) {
+        return <Empty text="No muscle-growth prediction data is available." />;
     }
-    const points = result.data.map((point, index) => ({
+    const points = getGompertzChartData(
+        prediction.data || [],
+        months,
+        track.startDate,
+    ).map((point) => ({
         ...point,
-        date: new Date(Date.UTC(new Date(track.startDate).getUTCFullYear(), new Date(track.startDate).getUTCMonth() + index, 1)).toISOString(),
+        date: new Date(Date.UTC(
+            new Date(track.startDate).getUTCFullYear(),
+            new Date(track.startDate).getUTCMonth() + point.month,
+            1,
+        )).toISOString(),
     }));
     const measurements = (track.trackedDatas || [])
         .filter((item) => item.type === 'lbm')
@@ -217,25 +206,12 @@ export function FatChart({ track, user, onUpdated }) {
         );
     }
 
-    const required = [track.initialWeight, bodyFatPct, user?.height, user?.age, user?.activityLevel, user?.dailyCalorieIntake];
-    if (!required.every(Number.isFinite)) return <Empty text="Complete your profile to see fat-loss prediction." />;
-    let result;
-    try {
-        result = generateThomasMartinHeymsfieldData({
-            initialWeightKg: track.initialWeight,
-            currentBodyFatPct: bodyFatPct,
-            heightCm: user.height,
-            ageYears: user.age,
-            activityMultiplier: user.activityLevel,
-            dailyCalorieIntake: user.dailyCalorieIntake,
-            startDate: track.startDate,
-            months: 48,
-            stepDays: 7,
-        });
-    } catch (error) {
-        return <Empty text={error.message} />;
-    }
-    const points = result.data.filter((point) => point.fatMassKg > 0).map((point) => ({ ...point, value: point.fatMassKg }));
+    const prediction = track.prediction || { data: [], error: null, parameters: null };
+    if (prediction.error) return <Empty text={prediction.error} />;
+    const points = prediction.data
+        .filter((point) => point.fatMassKg > 0)
+        .map((point) => ({ ...point, value: point.fatMassKg }));
+    if (points.length === 0) return <Empty text="No fat-loss prediction data is available." />;
     const measurements = (track.trackedDatas || [])
         .filter((item) => item.type === 'fatMass');
     const save = async () => {

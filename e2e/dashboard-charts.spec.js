@@ -22,7 +22,7 @@ test('renders prediction charts, units, controls, and measurement tooltips', asy
     await muscle.getByRole('button', { name: 'Show information about Muscle gain' }).click();
     await expect(muscle).toContainText('Gompertz model predicts lean body mass development.');
     await fat.getByRole('button', { name: 'Show information about Fat loss' }).click();
-    await expect(fat).toContainText('Thomas–Martin–Heymsfield model predicts body-weight changes');
+    await expect(fat).toContainText('Wishnofsky-based model estimates body-weight changes');
     await expect(muscle.locator('.range-selector button', { hasText: '6 months' })).toBeVisible();
     await expect(muscle.locator('.range-selector button.active')).toHaveText('1 year');
     await expect(muscle.locator('.line-chart svg')).toHaveAttribute('role', 'img');

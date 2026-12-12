@@ -15,7 +15,7 @@ function GetGoals({ models }) {
 
         const enrichedGoals = await Promise.all(
             goals.map(async (goal) => {
-                const needsRecalc = !goal.message || goal.dateOfCalculation !== today;
+                const needsRecalc = goal.dateOfCalculation !== today;
                 if (!needsRecalc) {
                     return goal;
                 }

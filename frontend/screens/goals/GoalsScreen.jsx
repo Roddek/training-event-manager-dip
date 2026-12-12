@@ -211,15 +211,15 @@ export default function GoalsScreen() {
                 {goalsError ? (
                     <Text style={style.errorText}>Unable to load goals: {goalsError}</Text>
                 ) : null}
-                {goalsList.map((goal, index) => (
-                    <GoalCard
-                        key={goal?._localId ?? `${index}`}
-                        goal={goal}
-                        onChange={(changes) => handleGoalChange(index, changes)}
-                        onSave={() => handleSaveGoal(index)}
-                        onSelectDate={() => handleOpenCalendarDialog(index)}
-                    />
-                ))}
+{goalsList.map((goal, index) => (
+    <GoalCard
+        key={goal?._localId ?? `${index}`}
+        goal={goal}
+        onChange={(changes) => handleGoalChange(index, changes)}
+        onSave={() => handleSaveGoal(index)}
+        onSelectDate={() => handleOpenCalendarDialog(index)}
+    />
+))}
             </View>
         </View>
     );

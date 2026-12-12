@@ -92,23 +92,11 @@ paths:
                     $ref: '#/components/responses/UserSuccessResponse'
                 default:
                     $ref: '#/components/responses/APIErrorResponse'
-        put:
+        post:
             tags:
                 - Users
-            summary: Create a user
-            operationId: createUser
-            requestBody:
-                $ref: '#/components/requestBodies/UserRequestBody'
-            responses:
-                200:
-                    $ref: '#/components/responses/RequestStatusResponse'
-                default:
-                    $ref: '#/components/responses/APIErrorResponse'
-        patch:
-            tags:
-                - Users
-            summary: Update user data
-            operationId: editUser
+            summary: Create or update user data
+            operationId: addOrEditUser
             requestBody:
                 $ref: '#/components/requestBodies/UserRequestBody'
             responses:
@@ -544,6 +532,22 @@ components:
                     type: array
                     items:
                         $ref: '#/components/schemas/TrackedData'
+                prediction:
+                    $ref: '#/components/schemas/Prediction'
+        Prediction:
+            type: object
+            required: [data, error, parameters]
+            properties:
+                data:
+                    type: array
+                    items:
+                        type: object
+                error:
+                    type: string
+                    nullable: true
+                parameters:
+                    type: object
+                    nullable: true
         TrackUpdate:
             type: object
             additionalProperties: false

@@ -1,6 +1,9 @@
 const getTrackData = require('../tracks/getTrackData');
+const getTrackPrediction = require('../tracks/getTrackPrediction');
 
-function serializeTrack(track, trackData, order) {
+function serializeTrack(track, trackData, order, user) {
+    const prediction = getTrackPrediction(track, user);
+
     return {
         id: track._id.toString(),
         chartType: track.chartType,
@@ -8,28 +11,32 @@ function serializeTrack(track, trackData, order) {
         initialBodyFatPct: track.initialBodyFatPct ?? null,
         startDate: (track.startDate || track._id.getTimestamp()).toISOString(),
         order,
+        ...(prediction ? { prediction } : {}),
         ...trackData,
     };
 }
 
 async function getDashboard({ models }) {
-    const entries = await models.RemoteDashboardChart.find().sort({ order: 1 }).lean();
+    const [entries, events, user] = await Promise.all([
+        models.RemoteDashboardChart.find().sort({ order: 1 }).lean(),
+        models.Event.find().populate({ path: 'tag' }).lean(),
+        models.User.findOne().lean(),
+    ]);
     const tracks = await models.Track.find({
         _id: { $in: entries.map((entry) => entry.trackId) },
     }).lean();
     const trackById = new Map(tracks.map((track) => [track._id.toString(), track]));
-    const charts = [];
-
-    for (const entry of entries) {
+    const charts = (await Promise.all(entries.map(async (entry) => {
         const track = trackById.get(entry.trackId.toString());
-        if (!track) continue;
-        charts.push(serializeTrack(track, await getTrackData(models, track._id), entry.order));
-    }
+        if (!track) return null;
 
-    const [events, user] = await Promise.all([
-        models.Event.find().populate({ path: 'tag' }).lean(),
-        models.User.findOne().lean(),
-    ]);
+        return serializeTrack(
+            track,
+            await getTrackData(models, track._id),
+            entry.order,
+            user,
+        );
+    }))).filter(Boolean);
 
     return {
         charts,

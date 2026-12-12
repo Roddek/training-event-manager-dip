@@ -7,7 +7,7 @@ import { Colors, Fonts } from '@/shared/constants/theme';
 import { EventBarChart } from '@/shared/components/charts/EventBarChart';
 import { MeasurementChart } from './MeasurementChart';
 import { FieldWithLabel } from '@/shared/components/ui/FieldWithLabel';
-import { calculateMonthPosition } from '@/shared/utils/gompertz';
+import { calculateMonthPosition } from '@/shared/utils/bodyComposition';
 import { CHARTS, CHART_OPTIONS } from '../constants/trackConstants';
 import { normalizeChartColor } from '../utils/trackUtils';
 import { styles } from '../style/styles.js';
@@ -272,7 +272,7 @@ export function TrackChart({
                                 <Text style={styles.infoTooltipText}>
                                     {chart === CHARTS.MUSCLE
                                         ? 'Gompertz model predicts lean body mass development.'
-                                        : 'Thomas–Martin–Heymsfield model predicts body-weight changes based on energy balance.'}
+                                        : 'Wishnofsky-based model estimates body-weight changes from daily energy balance.'}
                                 </Text>
                             </View>
                         ) : null}
@@ -324,7 +324,7 @@ export function TrackChart({
                         <Text style={styles.emptyStateText}>
                             {chart === CHARTS.MUSCLE
                                 ? muscleError || 'Loading muscle-growth prediction...'
-                                : fatError || 'Loading fat-loss prediction...'}
+                                : fatError || 'No fat-loss prediction data is available.'}
                         </Text>
                     </View>
                 ) : (

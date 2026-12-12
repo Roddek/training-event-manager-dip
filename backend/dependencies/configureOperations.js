@@ -1,6 +1,5 @@
-const CreateUser = require('../api/user/CreateUser');
 const GetUser = require('../api/user/GetUser');
-const EditUser = require('../api/user/EditUser');
+const AddOrEditUser = require('../api/user/AddOrEditUser');
 
 const AddTag = require('../api/tags/AddTag');
 const GetTags = require('../api/tags/GetTags');
@@ -26,9 +25,8 @@ const RemoveDashboardChart = require('../api/dashboard/RemoveDashboardChart');
 const UpdateDashboardOrder = require('../api/dashboard/UpdateDashboardOrder');
 
 function configureOperations({ models, services }) {
-    const createUser = CreateUser({ models, services });
     const getUser = GetUser({ models, services });
-    const editUser = EditUser({ models, services });
+    const addOrEditUser = AddOrEditUser({ models, services });
     const addTag = AddTag({ models, services });
     const getTags = GetTags({ models, services });
     const editTag = EditTag({ models, services });
@@ -51,9 +49,8 @@ function configureOperations({ models, services }) {
     const updateDashboardOrder = UpdateDashboardOrder({ models });
 
     return {
-        createUser,
         getUser,
-        editUser,
+        addOrEditUser,
         addTag,
         getTags,
         editTag,

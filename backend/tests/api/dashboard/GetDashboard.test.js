@@ -78,6 +78,11 @@ describe('GetDashboard', () => {
                 initialBodyFatPct: 24.5,
                 startDate: '2026-01-01T00:00:00.000Z',
                 order: 1,
+                prediction: {
+                    data: [],
+                    error: 'Enter an initial body weight and complete your body fat, height, age, activity level and daily calorie intake in your profile.',
+                    parameters: null,
+                },
                 trackDataSeries: [{ id: 'series-1', type: 'weight', color: '#2563eb' }],
                 trackedDatas: [{
                     id: 'data-1',

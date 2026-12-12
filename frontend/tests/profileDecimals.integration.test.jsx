@@ -47,6 +47,8 @@ describe('profile decimal inputs', () => {
         fireEvent.press(screen.getByText('Save Profile'));
 
         await waitFor(() => expect(mockDoApiCall).toHaveBeenCalled());
+        expect(mockDoApiCall.mock.calls[0][0]).toBe('POST');
+        expect(mockDoApiCall.mock.calls[0][1]).toBe('/user');
         expect(mockDoApiCall.mock.calls[0][4]).toMatchObject({
             height: 175.5,
             weight: 61.4,

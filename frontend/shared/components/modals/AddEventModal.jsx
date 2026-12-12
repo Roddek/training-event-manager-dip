@@ -114,7 +114,8 @@ const handleSave = async () => {
     try {
         await saveEvent();
         onClose();
-    } catch {
+    } catch (error) {
+        console.log('Error saving event:', error);
         setErrorMessage('An error occured, please try again');
     }
 };
