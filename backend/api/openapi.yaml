@@ -13,7 +13,74 @@ tags:
       description: Manage events
     - name: Goals
       description: Manage goals
+    - name: Dashboard
+      description: Manage the remote dashboard
 paths:
+    /dashboard:
+        get:
+            tags: [Dashboard]
+            summary: Get the remote dashboard
+            operationId: getDashboard
+            responses:
+                200:
+                    $ref: '#/components/responses/DashboardSuccessResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+    /dashboard/charts:
+        post:
+            tags: [Dashboard]
+            summary: Add a chart to the remote dashboard
+            operationId: addDashboardChart
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [trackId]
+                            properties:
+                                trackId:
+                                    type: string
+            responses:
+                200:
+                    $ref: '#/components/responses/DashboardSuccessResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+        patch:
+            tags: [Dashboard]
+            summary: Reorder dashboard charts
+            operationId: updateDashboardOrder
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [trackIds]
+                            properties:
+                                trackIds:
+                                    type: array
+                                    items: { type: string }
+            responses:
+                200:
+                    $ref: '#/components/responses/DashboardSuccessResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
+    /dashboard/charts/{trackId}:
+        delete:
+            tags: [Dashboard]
+            summary: Remove a chart from the remote dashboard
+            operationId: removeDashboardChart
+            parameters:
+                - name: trackId
+                  in: path
+                  required: true
+                  schema: { type: string }
+            responses:
+                200:
+                    $ref: '#/components/responses/DashboardSuccessResponse'
+                default:
+                    $ref: '#/components/responses/APIErrorResponse'
     /user:
         get:
             tags:
@@ -25,23 +92,11 @@ paths:
                     $ref: '#/components/responses/UserSuccessResponse'
                 default:
                     $ref: '#/components/responses/APIErrorResponse'
-        put:
+        post:
             tags:
                 - Users
-            summary: Create a user
-            operationId: createUser
-            requestBody:
-                $ref: '#/components/requestBodies/UserRequestBody'
-            responses:
-                200:
-                    $ref: '#/components/responses/RequestStatusResponse'
-                default:
-                    $ref: '#/components/responses/APIErrorResponse'
-        patch:
-            tags:
-                - Users
-            summary: Update user data
-            operationId: editUser
+            summary: Create or update user data
+            operationId: addOrEditUser
             requestBody:
                 $ref: '#/components/requestBodies/UserRequestBody'
             responses:
@@ -117,33 +172,6 @@ paths:
             operationId: addEvent
             requestBody:
                 $ref: '#/components/requestBodies/EventRequestBody'
-            responses:
-                200:
-                    $ref: '#/components/responses/RequestStatusResponse'
-                default:
-                    $ref: '#/components/responses/APIErrorResponse'
-    /event/{eventId}:
-        patch:
-            tags:
-                - Events
-            summary: Update an event
-            operationId: editEvent
-            parameters:
-                - $ref: '#/components/parameters/EventIdParam'
-            requestBody:
-                $ref: '#/components/requestBodies/EventRequestBody'
-            responses:
-                200:
-                    $ref: '#/components/responses/RequestStatusResponse'
-                default:
-                    $ref: '#/components/responses/APIErrorResponse'
-        delete:
-            tags:
-                - Events
-            summary: Delete an event
-            operationId: deleteEvent
-            parameters:
-                - $ref: '#/components/parameters/EventIdParam'
             responses:
                 200:
                     $ref: '#/components/responses/RequestStatusResponse'
@@ -226,7 +254,7 @@ paths:
         patch:
             tags:
                 - Tracks
-            summary: Update a muscle track
+            summary: Update a body-composition track
             operationId: editTrack
             parameters:
                 - $ref: '#/components/parameters/TrackIdParam'
@@ -249,63 +277,30 @@ paths:
                     $ref: '#/components/responses/RequestStatusResponse'
                 default:
                     $ref: '#/components/responses/APIErrorResponse'
-    /track/{trackId}/tracked-lbm:
+    /track/{trackId}/data:
         post:
             tags:
                 - Tracks
-            summary: Add a tracked LBM measurement
-            operationId: addTrackedLBM
+            summary: Add tracked data
+            operationId: addTrackedData
             parameters:
                 - $ref: '#/components/parameters/TrackIdParam'
             requestBody:
-                $ref: '#/components/requestBodies/TrackedLBMRequestBody'
+                $ref: '#/components/requestBodies/TrackedDataRequestBody'
             responses:
                 200:
                     $ref: '#/components/responses/RequestStatusResponse'
                 default:
                     $ref: '#/components/responses/APIErrorResponse'
-    /track/{trackId}/tracked-lbm/{trackedLBMId}:
+    /track/{trackId}/data/{trackedDataId}:
         delete:
             tags:
                 - Tracks
-            summary: Delete a tracked LBM measurement
-            operationId: deleteTrackedLBM
+            summary: Delete tracked data
+            operationId: deleteTrackedData
             parameters:
                 - $ref: '#/components/parameters/TrackIdParam'
-                - name: trackedLBMId
-                  in: path
-                  required: true
-                  schema:
-                      type: string
-            responses:
-                200:
-                    $ref: '#/components/responses/RequestStatusResponse'
-                default:
-                    $ref: '#/components/responses/APIErrorResponse'
-    /track/{trackId}/tracked-fat-mass:
-        post:
-            tags:
-                - Tracks
-            summary: Add a tracked fat mass measurement
-            operationId: addTrackedFatMass
-            parameters:
-                - $ref: '#/components/parameters/TrackIdParam'
-            requestBody:
-                $ref: '#/components/requestBodies/TrackedFatMassRequestBody'
-            responses:
-                200:
-                    $ref: '#/components/responses/RequestStatusResponse'
-                default:
-                    $ref: '#/components/responses/APIErrorResponse'
-    /track/{trackId}/tracked-fat-mass/{trackedFatMassId}:
-        delete:
-            tags:
-                - Tracks
-            summary: Delete a tracked fat mass measurement
-            operationId: deleteTrackedFatMass
-            parameters:
-                - $ref: '#/components/parameters/TrackIdParam'
-                - name: trackedFatMassId
+                - name: trackedDataId
                   in: path
                   required: true
                   schema:
@@ -388,38 +383,32 @@ components:
                     type: integer
                 height:
                     type: number
-                    format: float
+                    format: double
                 weight:
                     type: number
-                    format: float
+                    format: double
                 experienceLevel:
                     type: integer
                 currentBodyFatPct:
                     type: number
-                    format: float
+                    format: double
                 activityLevel:
                     type: number
-                    format: float
+                    format: double
                     description: Activity multiplier used for TDEE (e.g. 1.2, 1.375, 1.55, 1.725, 1.9)
                 dailyCalorieIntake:
                     type: number
-                    format: float
+                    format: double
                     description: Average daily calorie intake used by the fat-loss prediction model
                 isMale:
                     type: boolean
                     description: Temporarily defaults to true when not provided
                 wrist:
                     type: number
-                    format: float
+                    format: double
                 ankle:
                     type: number
-                    format: float
-                targetWeight:
-                    type: number
-                    format: float
-                targetBodyFatPct:
-                    type: number
-                    format: float
+                    format: double
         Tag:
             type: object
             additionalProperties: false
@@ -428,6 +417,9 @@ components:
                     type: string
                 color:
                     type: string
+                colorId:
+                    type: string
+                    nullable: true
         Tags:
             type: array
             items:
@@ -440,8 +432,6 @@ components:
                     type: string
                 date:
                     type: string
-                isDone:
-                    type: boolean
                 tag:
                     type: object
                     properties:
@@ -463,25 +453,28 @@ components:
                     type: string
                 type:
                     type: string
-                name:
-                    type: string
                 targetValue:
                     type: number
-                    format: float
+                    format: double
                 targetValue2:
                     type: number
-                    format: float
+                    format: double
                 targetDate:
                     type: string
                 currentValue:
                     type: number
-                    format: float
-                params:
-                    type: object
+                    format: double
+                message:
+                    type: string
                     nullable: true
-                    additionalProperties: true
-                eta:
-                    type: object
+                isRealistic:
+                    type: boolean
+                    nullable: true
+                etaAdditionalInfo:
+                    type: string
+                    nullable: true
+                etaExplanation:
+                    type: string
                     nullable: true
                 dateOfCalculation:
                     type: string
@@ -501,57 +494,106 @@ components:
                         - pie
                         - muscle
                         - fat
-                initialLBM:
+                        - measurement
+                initialWeight:
                     type: number
-                    format: float
+                    format: double
+                    nullable: true
+                initialBodyFatPct:
+                    type: number
+                    format: double
                     nullable: true
                 startDate:
                     type: string
                     format: date-time
                     nullable: true
-                trackedLBMs:
+                trackDataSeries:
                     type: array
                     items:
-                        $ref: '#/components/schemas/TrackedLBM'
-                trackedFatMasses:
+                        type: object
+                        required: [id, type, color]
+                        properties:
+                            id:
+                                type: string
+                            type:
+                                type: string
+                                enum:
+                                    - bodyFatPct
+                                    - musclePct
+                                    - BMI
+                                    - RM
+                                    - weight
+                                    - visceral
+                                    - lbm
+                                    - fatMass
+                            color:
+                                type: string
+                trackedDatas:
                     type: array
                     items:
-                        $ref: '#/components/schemas/TrackedFatMass'
+                        $ref: '#/components/schemas/TrackedData'
+                prediction:
+                    $ref: '#/components/schemas/Prediction'
+        Prediction:
+            type: object
+            required: [data, error, parameters]
+            properties:
+                data:
+                    type: array
+                    items:
+                        type: object
+                error:
+                    type: string
+                    nullable: true
+                parameters:
+                    type: object
+                    nullable: true
         TrackUpdate:
             type: object
             additionalProperties: false
             properties:
-                initialLBM:
+                initialWeight:
                     type: number
-                    format: float
+                    format: double
+                initialBodyFatPct:
+                    type: number
+                    format: double
                 startDate:
                     type: string
                     format: date-time
-        TrackedLBM:
-            type: object
-            required:
-                - lbm
-                - date
-            properties:
-                id:
+                measurementType:
                     type: string
-                lbm:
+                value:
                     type: number
-                    format: float
+                    format: double
                 date:
                     type: string
                     format: date-time
-        TrackedFatMass:
+                color:
+                    type: string
+        TrackedData:
             type: object
             required:
-                - fatMassKg
+                - type
+                - value
                 - date
             properties:
                 id:
                     type: string
-                fatMassKg:
+                type:
+                    type: string
+                    enum:
+                        - bodyFatPct
+                        - musclePct
+                        - BMI
+                        - RM
+                        - weight
+                        - visceral
+                        - lbm
+                        - fatMass
+                value:
                     type: number
-                    format: float
+                    format: double
                 date:
                     type: string
                     format: date-time
@@ -603,26 +645,19 @@ components:
                     schema:
                         $ref: '#/components/schemas/Track'
         TrackUpdateRequestBody:
-            description: Muscle track update request body
+            description: Body-composition track update request body
             required: true
             content:
                 application/json:
                     schema:
                         $ref: '#/components/schemas/TrackUpdate'
-        TrackedLBMRequestBody:
-            description: Tracked LBM measurement request body
+        TrackedDataRequestBody:
+            description: Tracked data request body
             required: true
             content:
                 application/json:
                     schema:
-                        $ref: '#/components/schemas/TrackedLBM'
-        TrackedFatMassRequestBody:
-            description: Tracked fat mass measurement request body
-            required: true
-            content:
-                application/json:
-                    schema:
-                        $ref: '#/components/schemas/TrackedFatMass'
+                        $ref: '#/components/schemas/TrackedData'
     responses:
         APIErrorResponse:
             description: An error response
@@ -668,3 +703,20 @@ components:
                 application/json:
                     schema:
                         $ref: '#/components/schemas/Tracks'
+        DashboardSuccessResponse:
+            description: Remote dashboard response
+            content:
+                application/json:
+                    schema:
+                        type: object
+                        required: [charts, events, user]
+                        properties:
+                            charts:
+                                type: array
+                                items: { type: object }
+                            events:
+                                type: array
+                                items: { type: object }
+                            user:
+                                nullable: true
+                                type: object

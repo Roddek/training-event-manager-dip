@@ -192,5 +192,6 @@ module.exports = {
     LYLE_GROWTH_RATE_REFERENCES,
     numericalDerivative,
     getTrainingLevelByGrowthRate,
+    calculateMaxPossibleMuscleMass,
     calculateMonthsToGainMuscle
 };

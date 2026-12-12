@@ -129,5 +129,7 @@ function calculateMonthsToLoseWeight(targetWeightKg, targetDate, userProfile) {
 
 module.exports = {
     ACTIVITY_LEVELS,
-    calculateMonthsToLoseWeight
+    calculateMonthsToLoseWeight,
+    calculateRMR,
+    calculateTDEE,
 };

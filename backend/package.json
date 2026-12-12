@@ -4,7 +4,11 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "jest"
+    "test": "jest",
+    "migrate:series-dashboard": "node scripts/migrateSeriesDashboard.js",
+    "migrate:mongoose-schema": "node scripts/migrateMongooseSchema.js",
+    "migrate:mongoose-schema:apply": "node scripts/migrateMongooseSchema.js --apply",
+    "test:coverage": "jest --coverage --coverageReporters=text --coverageReporters=html --coverageReporters=lcov"
   },
   "author": "",
   "license": "ISC",
@@ -19,6 +23,7 @@
     "mongoose": "^9.3.0",
     "multer": "^2.1.1",
     "nodemon": "^3.1.11",
+    "socket.io": "^4.8.4",
     "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {

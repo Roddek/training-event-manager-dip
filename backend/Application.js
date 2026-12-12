@@ -9,6 +9,8 @@ const config = require('./config');
 const jsyaml = require('js-yaml');
 const fs = require('fs');
 const registerOpenAPIRoutes = require('./api/registerOpenAPIRoutes');
+const http = require('http');
+const { Server } = require('socket.io');
 
 class Application {
     
@@ -16,6 +18,11 @@ class Application {
         this.dependencies = dependencies;
 
         this.app = express();
+        this.httpServer = http.createServer(this.app);
+        this.io = new Server(this.httpServer, {
+            cors: { origin: process.env.ALLOWED_ORIGINS?.split(',').map((item) => item.trim()) || '*' },
+        });
+        this.app.set('io', this.io);
         this.setupMiddleware();
         this.setupRoutes();
     }
@@ -58,7 +65,7 @@ class Application {
     async start() {
         await this.dependencies.connectMongo();
 
-        this.app.listen(config.port, () => {
+        this.httpServer.listen(config.port, () => {
             console.log('Listening on', config.port);
         });
     }

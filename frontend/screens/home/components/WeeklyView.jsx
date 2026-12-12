@@ -133,10 +133,7 @@ export function WeeklyView({
                 return acc;
             }
 
-            if (!acc[dateKey]) {
-                acc[dateKey] = [];
-            }
-            acc[dateKey].push(event);
+            acc[dateKey] = event;
             return acc;
         }, {});
     }, [events]);
@@ -188,8 +185,8 @@ export function WeeklyView({
             {weekDays.map((date) => {
                 const dateKey = formatDate(date);
                 const isCurrentDay = dateKey === currentDate;
-                const dayEvents = eventsByDate[dateKey] ?? [];
-                const primaryEventLabel = dayEvents[0]?.name ?? '—';
+                const dayEvent = eventsByDate[dateKey] ?? null;
+                const primaryEventLabel = dayEvent?.name ?? '—';
 
                 return (
                     <EventDayRow
@@ -197,7 +194,7 @@ export function WeeklyView({
                         dateKey={dateKey}
                         weekdayLabel={getDayLabelByDate(date)}
                         isCurrentDay={isCurrentDay}
-                        dayEvents={dayEvents}
+                        dayEvent={dayEvent}
                         normalizeHexColor={normalizeHexColor}
                         onPress={() => openInfoModal?.(primaryEventLabel, dateKey)}
                         onLongPress={() => openAddEventModal?.(primaryEventLabel, dateKey)}

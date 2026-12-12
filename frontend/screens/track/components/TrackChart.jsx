@@ -5,8 +5,9 @@ import { LineChart, PieChart } from 'react-native-gifted-charts';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { Colors, Fonts } from '@/shared/constants/theme';
 import { EventBarChart } from '@/shared/components/charts/EventBarChart';
+import { MeasurementChart } from './MeasurementChart';
 import { FieldWithLabel } from '@/shared/components/ui/FieldWithLabel';
-import { calculateMonthPosition } from '@/shared/utils/gompertz';
+import { calculateMonthPosition } from '@/shared/utils/bodyComposition';
 import { CHARTS, CHART_OPTIONS } from '../constants/trackConstants';
 import { normalizeChartColor } from '../utils/trackUtils';
 import { styles } from '../style/styles.js';
@@ -33,6 +34,19 @@ export function TrackChart({
     onLineChartTouchEnd,
     fatData,
     fatError,
+    isOnDashboard,
+    onToggleDashboard,
+    measurementTrack,
+    onMeasurementChartTouchStart,
+    onMeasurementChartTouchEnd,
+    measurementModalVisible,
+    selectedMeasurementTypes,
+    onOpenMeasurementModal,
+    onCloseMeasurementModal,
+    onAddMeasurementType,
+    onReorderMeasurementTypes,
+    onSaveMeasurement,
+    onUpdateColor,
 }) {
     const [chartWidth, setChartWidth] = useState(0);
     const [isInfoVisible, setIsInfoVisible] = useState(false);
@@ -71,7 +85,10 @@ export function TrackChart({
     const chartHeight = 250;
     const chartRightPadding = chart === CHARTS.MUSCLE ? 62 : 44;
     const chartContentWidth = Math.max(chartWidth - 32 - chartRightPadding, 0);
+    const lineChartHeight = chartContentWidth > 0 ? chartContentWidth * 9 / 16 : 0;
     const yAxisWidth = 40;
+    const pointerLabelWidth = 104;
+    const pointerLabelHeight = 50;
     const plotWidth = Math.max(chartContentWidth - yAxisWidth, 0);
     const chartData = chart === CHARTS.MUSCLE ? muscleData : chart === CHARTS.FAT ? fatData : [];
 
@@ -86,6 +103,18 @@ export function TrackChart({
     const monthLabel = latestMonth ? `${latestMonth} (last productive month)` : 'No event data yet';
     const totalEvents = eventCounts.reduce((total, event) => total + event.value, 0);
     const lineColor = chart === CHARTS.MUSCLE ? Colors.currentDay : '#dc2626';
+    const formatDayMonth = (date) => {
+        const value = new Date(date);
+        if (Number.isNaN(value.getTime())) return '';
+        return `${String(value.getUTCMonth() + 1).padStart(2, '0')}. ${String(value.getUTCDate()).padStart(2, '0')}.`;
+    };
+    const xAxisLabelTextStyle = {
+        color: Colors.subtitle,
+        fontSize: 11,
+        overflow: 'visible',
+        textAlign: 'center',
+        width: 58,
+    };
     const lineValues = [
         ...(chartData?.map((point) =>
             chart === CHARTS.FAT ? point.fatMassKg : point.value,
@@ -95,54 +124,90 @@ export function TrackChart({
             ? (trackedFatMasses || []).map((point) => point.fatMassKg)
             : []),
     ];
-    const lineMinimum = lineValues.length > 0 ? Math.min(...lineValues) : 0;
+    const trackedCompositionValues = chart === CHARTS.FAT
+        ? (trackedFatMasses || []).map((point) => point.fatMassKg)
+        : chart === CHARTS.MUSCLE
+            ? (trackedLBMs || []).map((point) => point.lbm)
+            : [];
+    const generatedCompositionMinimum = chart === CHARTS.FAT && lastFatPoint
+        ? lastFatPoint.fatMassKg
+        : chart === CHARTS.MUSCLE && chartData?.[0]
+            ? chartData[0].value
+            : null;
+    const compositionAxisMinimum = Number.isFinite(generatedCompositionMinimum)
+        ? Math.min(generatedCompositionMinimum, ...trackedCompositionValues)
+        : null;
+    const lineMinimum = Number.isFinite(compositionAxisMinimum)
+        ? compositionAxisMinimum
+        : (lineValues.length > 0 ? Math.min(...lineValues) : 0);
     const lineMaximum = lineValues.length > 0 ? Math.max(...lineValues) : 1;
-    const lineRange = Math.max(lineMaximum - lineMinimum, 1);
-    const axisRange = lineRange * 3;
-    const axisOffset = (lineMinimum + lineMaximum) / 2 - axisRange / 2;
+    const lineRange = Math.max(lineMaximum - lineMinimum, 0.1);
+    const axisRange = isBodyComposition ? lineRange : lineRange * 3;
+    const axisOffset = isBodyComposition
+        ? lineMinimum
+        : (lineMinimum + lineMaximum) / 2 - axisRange / 2;
     const yAxisLabelTexts = Array.from({ length: 5 }, (_, index) =>
         (axisOffset + (axisRange / 4) * index).toFixed(1),
     );
-    const lineData = (chartData ?? []).map((point, index, points) => {
-        const currentDate = point.date ? new Date(point.date) : null;
-        const previousDate =
-            index > 0 && points[index - 1].date ? new Date(points[index - 1].date) : null;
-
-        const isNewMonth =
-            currentDate &&
-            (!previousDate || currentDate.getUTCMonth() !== previousDate.getUTCMonth());
-
-        const label =
-            chart === CHARTS.FAT
-                ? isNewMonth
-                    ? currentDate.toLocaleDateString('en-US', {
-                          month: 'short',
-                          timeZone: 'UTC',
-                      })
-                    : ''
-                : point.label;
+    const dateTickIndexes = new Set(
+        (chartData ?? []).reduce((indexes, point, index) => {
+            if (Number.isFinite(point.day) && point.day % 14 === 0) {
+                indexes.push(index);
+            }
+            return indexes;
+        }, []),
+    );
+    const lineData = (chartData ?? []).map((point, index) => {
+        const fallbackDate = startDate && Number.isFinite(point.day)
+            ? new Date(new Date(startDate).getTime() + point.day * 86400000)
+            : null;
+        const parsedDate = point.date ? new Date(point.date) : null;
+        const currentDate = parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : fallbackDate;
+        const isDateTick = dateTickIndexes.has(index);
+        const label = chart === CHARTS.FAT
+            ? isDateTick && currentDate
+                ? formatDayMonth(currentDate)
+                : ''
+            : point.label;
 
         return {
             ...point,
             value: chart === CHARTS.FAT ? point.fatMassKg : point.value,
             originalValue: chart === CHARTS.FAT ? point.fatMassKg : point.value,
             label,
-            monthName: currentDate
-                ? currentDate.toLocaleDateString('en-US', {
-                      month: 'short',
-                      year: 'numeric',
-                      timeZone: 'UTC',
-                  })
-                : point.monthName,
+            labelTextStyle: index === 0
+                ? { ...xAxisLabelTextStyle, transform: [{ translateX: 8 }] }
+                : undefined,
+            monthName: chart === CHARTS.FAT && currentDate
+                ? formatDayMonth(currentDate)
+                : currentDate
+                    ? currentDate.toLocaleDateString('en-US', {
+                          month: 'short',
+                          year: 'numeric',
+                          timeZone: 'UTC',
+                      })
+                    : point.monthName,
         };
     });
 
     const trackedDots = (chart === CHARTS.MUSCLE ? trackedLBMs : trackedFatMasses || [])
         .map((point, index) => {
-            const monthPosition = calculateMonthPosition(point.date, startDate);
+            const pointDate = new Date(point.date);
+            const normalizedDate = Number.isNaN(pointDate.getTime()) && startDate
+                ? new Date(startDate)
+                : pointDate;
+            const monthPosition = chart === CHARTS.FAT && startDate && lastFatPoint
+                ? Math.max(
+                      0,
+                      (normalizedDate.getTime() - new Date(startDate).getTime()) /
+                          86400000 /
+                          Math.max(lastFatPoint.day, 1),
+                  ) * activeMonths
+                : calculateMonthPosition(normalizedDate, startDate);
 
             return {
                 ...point,
+                date: normalizedDate.toISOString(),
                 key: `${point.id || point.date}-${index}`,
                 monthPosition,
             };
@@ -155,26 +220,12 @@ export function TrackChart({
         )
         .map((point) => ({
             ...point,
-                left: yAxisWidth + (plotWidth * point.monthPosition) / Math.max(activeMonths, 1),
-            top:
-                chartHeight -
-                (((point.lbm ?? point.fatMassKg) - axisOffset) / axisRange) * chartHeight,
+            left: yAxisWidth + (plotWidth * point.monthPosition) / Math.max(activeMonths, 1),
+            top: lineChartHeight -
+                (((point.lbm ?? point.fatMassKg) - axisOffset) / axisRange) * lineChartHeight,
         }));
 
     const selectedTrackedDot = trackedDots.find((dot) => dot.key === selectedTrackedLBMKey);
-
-    // const fatChartData = generateThomasMartinHeymsfieldData({
-    //   initialWeightKg: 61,
-    //   currentBodyFatPct: 14,
-    //   heightCm: 160,
-    //   ageYears: 27,
-    //   isMale: true,
-    //   activityMultiplier: 1.55,
-    //   dailyCalorieIntake: 2000,
-    //   startDate: new Date(),
-    //   months: 12,
-    //   stepDays: 7,
-    // }).data;
 
     const renderPieLegend = () => (
         <View style={styles.legend}>
@@ -202,7 +253,7 @@ export function TrackChart({
             <View style={styles.chartTitleRow}>
                 <Text style={styles.chartTitle}>{title}</Text>
                 {isBodyComposition ? (
-                    <>
+                    <View style={styles.chartActions}>
                         <Pressable
                             accessibilityLabel={`Show information about ${title}`}
                             accessibilityRole="button"
@@ -221,21 +272,59 @@ export function TrackChart({
                                 <Text style={styles.infoTooltipText}>
                                     {chart === CHARTS.MUSCLE
                                         ? 'Gompertz model predicts lean body mass development.'
-                                        : 'Thomas–Martin–Heymsfield model predicts body-weight changes based on energy balance.'}
+                                        : 'Wishnofsky-based model estimates body-weight changes from daily energy balance.'}
                                 </Text>
                             </View>
                         ) : null}
-                    </>
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`${isOnDashboard ? 'Remove' : 'Add'} ${title} ${isOnDashboard ? 'from' : 'to'} dashboard`}
+                            onPress={onToggleDashboard}
+                            style={styles.infoButton}
+                        >
+                            <Ionicons
+                                name="desktop-outline"
+                                size={20}
+                                color={isOnDashboard ? Colors.buttonPrimary : Colors.black}
+                            />
+                        </Pressable>
+                    </View>
+                ) : null}
+                {!isBodyComposition ? (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${isOnDashboard ? 'Remove' : 'Add'} ${title} ${isOnDashboard ? 'from' : 'to'} dashboard`}
+                        onPress={onToggleDashboard}
+                        style={styles.infoButton}
+                    >
+                        <Ionicons name="desktop-outline" size={20} color={isOnDashboard ? Colors.buttonPrimary : Colors.black} />
+                    </Pressable>
                 ) : null}
             </View>
-            {!isBodyComposition ? <Text style={styles.chartSubtitle}>{monthLabel}</Text> : null}
-            {isBodyComposition ? (
+            {!isBodyComposition && chart !== CHARTS.MEASUREMENT ? (
+                <Text style={styles.chartSubtitle}>{monthLabel}</Text>
+            ) : null}
+            {chart === CHARTS.MEASUREMENT ? (
+                <MeasurementChart
+                    track={measurementTrack}
+                    onChartTouchStart={onMeasurementChartTouchStart}
+                    onChartTouchEnd={onMeasurementChartTouchEnd}
+                    openModal={measurementModalVisible}
+                    selectedTypes={selectedMeasurementTypes}
+                    onOpenModal={onOpenMeasurementModal}
+                    onCloseModal={onCloseMeasurementModal}
+                    onAddType={onAddMeasurementType}
+                    onReorderTypes={onReorderMeasurementTypes}
+                    onSaveMeasurement={onSaveMeasurement}
+                    onUpdateColor={onUpdateColor}
+                />
+            ) : isBodyComposition ? (
                 !chartData || chartData.length === 0 ? (
                     <View style={styles.emptyState}>
                         <Text style={styles.emptyStateText}>
                             {chart === CHARTS.MUSCLE
                                 ? muscleError || 'Loading muscle-growth prediction...'
-                                : fatError || 'Loading fat-loss prediction...'}
+                                : fatError || 'No fat-loss prediction data is available.'}
                         </Text>
                     </View>
                 ) : (
@@ -357,7 +446,7 @@ export function TrackChart({
                             <LineChart
                                 data={lineData}
                                 width={chartContentWidth}
-                                height={chartHeight}
+                                height={lineChartHeight}
                                 initialSpacing={0}
                                 endSpacing={0}
                                 spacing={
@@ -365,7 +454,6 @@ export function TrackChart({
                                         ? plotWidth / Math.max(muscleMonths, 1)
                                         : plotWidth / Math.max(lineData.length - 1, 1)
                                 }
-                                //adjustToWidth
                                 disableScroll
                                 curved
                                 hideDataPoints
@@ -383,13 +471,7 @@ export function TrackChart({
                                 rulesColor="rgba(148, 163, 184, 0.25)"
                                 yAxisTextStyle={{ color: Colors.subtitle }}
                                 xAxisTextNumberOfLines={1}
-                                xAxisLabelTextStyle={{
-                                    color: Colors.subtitle,
-                                    fontSize: 11,
-                                    overflow: 'visible',
-                                    textAlign: 'center',
-                                    width: 34,
-                                }}
+                                xAxisLabelTextStyle={xAxisLabelTextStyle}
                                 noOfSections={4}
                                 pointerConfig={{
                                     activatePointersOnLongPress: true,
@@ -399,6 +481,8 @@ export function TrackChart({
                                     pointerColor: lineColor,
                                     pointerStripColor: 'transparent',
                                     pointerStripWidth: 0,
+                                    pointerLabelWidth,
+                                    pointerLabelHeight,
                                     radius: 5,
                                     autoAdjustPointerLabelPosition: true,
                                     pointerLabelComponent: (items) => {
@@ -408,7 +492,12 @@ export function TrackChart({
                                         }
 
                                         return (
-                                            <View style={styles.pointerLabel}>
+                                            <View
+                                                style={[
+                                                    styles.pointerLabel,
+                                                    { borderColor: lineColor, width: pointerLabelWidth },
+                                                ]}
+                                            >
                                                 <Text style={styles.pointerLabelMonth}>
                                                     {point.monthName || point.label}
                                                 </Text>
@@ -442,6 +531,8 @@ export function TrackChart({
                                         style={[
                                             styles.trackedDot,
                                             {
+                                                backgroundColor: lineColor,
+                                                borderColor: lineColor,
                                                 position: 'absolute',
                                                 left: dot.left - 5,
                                                 top: dot.top - 5,
@@ -450,7 +541,7 @@ export function TrackChart({
                                         ]}
                                     />
                                 ))}
-                            {chart === CHARTS.MUSCLE && selectedTrackedDot && (
+                            {isBodyComposition && selectedTrackedDot && (
                                 <View
                                     pointerEvents="none"
                                     style={{
@@ -466,16 +557,18 @@ export function TrackChart({
                                         zIndex: 10,
                                     }}
                                 >
-                                    <View style={styles.pointerLabel}>
+                                    <View style={[styles.pointerLabel, { borderColor: lineColor }]}>
                                         <Text style={styles.pointerLabelMonth}>
-                                            {new Date(selectedTrackedDot.date).toLocaleDateString(
-                                                undefined,
-                                                {
-                                                    year: 'numeric',
-                                                    month: 'short',
-                                                    day: 'numeric',
-                                                },
-                                            )}
+                                            {chart === CHARTS.FAT
+                                                ? formatDayMonth(selectedTrackedDot.date)
+                                                : new Date(selectedTrackedDot.date).toLocaleDateString(
+                                                      undefined,
+                                                      {
+                                                          year: 'numeric',
+                                                          month: 'short',
+                                                          day: 'numeric',
+                                                      },
+                                                  )}
                                         </Text>
 
                                         <Text style={styles.pointerLabelValue}>

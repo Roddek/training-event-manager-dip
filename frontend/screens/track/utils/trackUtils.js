@@ -25,3 +25,7 @@ export function normalizeChartColor(value) {
     const color = value.trim();
     return HEX_COLOR_REGEX.test(color) ? color : Colors.currentDay;
 }
+
+export function buildBodyCompositionTrackUpdate(initialWeight, initialBodyFatPct) {
+    return { initialWeight, initialBodyFatPct };
+}

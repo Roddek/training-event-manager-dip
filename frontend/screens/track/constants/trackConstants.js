@@ -3,13 +3,24 @@ export const CHARTS = {
     PIE: 'pie',
     MUSCLE: 'muscle',
     FAT: 'fat',
+    MEASUREMENT: 'measurement',
 };
+
+export const MEASUREMENT_TYPES = [
+    { key: 'bodyFatPct', label: 'Body fat percentage', unit: '%' },
+    { key: 'BMI', label: 'BMI', unit: '' },
+    { key: 'musclePct', label: 'Muscle percentage', unit: '%' },
+    { key: 'RM', label: 'RM', unit: '' },
+    { key: 'weight', label: 'Weight', unit: 'kg' },
+    { key: 'visceral', label: 'Visceral fat', unit: '' },
+];
 
 export const CHART_OPTIONS = [
     { key: CHARTS.BAR, label: 'Completed events', icon: 'bar-chart' },
     { key: CHARTS.PIE, label: 'Event distribution', icon: 'pie-chart' },
     { key: CHARTS.MUSCLE, label: 'Muscle gain', icon: 'trending-up' },
     { key: CHARTS.FAT, label: 'Fat loss', icon: 'trending-down' },
+    { key: CHARTS.MEASUREMENT, label: 'Measurements', icon: 'body-outline' },
 ];
 
 export const FAT_DATA = [

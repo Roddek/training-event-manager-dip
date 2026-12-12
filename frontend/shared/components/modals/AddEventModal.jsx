@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, View, TextInput } from 'react-native';
+import { Snackbar } from 'react-native-paper';
 import { BaseModal } from './BaseModal';
 import DropdownSelect from '../DropdownSelect';
 import ColorPicker, {
@@ -27,6 +28,11 @@ const addEventStyles = StyleSheet.create({
         paddingHorizontal: 12,
         backgroundColor: Colors.white,
         color: Colors.title,
+    },
+    snackbarWrapper: {
+        bottom: 56,
+        left: 0,
+        right: 0,
     },
 });
 
@@ -73,6 +79,7 @@ export function AddEventModal({ onClose, data }) {
     const [newEventName, setNewEventName] = useState('');
     const [selectedTagName, setSelectedTagName] = useState('');
     const [selectedTagColor, setSelectedTagColor] = useState(Colors.white);
+    const [errorMessage, setErrorMessage] = useState(null);
 
     const saveEvent = () => {
         return new Promise((resolve, reject) => {
@@ -95,7 +102,6 @@ export function AddEventModal({ onClose, data }) {
                     resolve();
                 },
                 (errorMessage) => {
-                    console.log('Error saving event:', errorMessage);
                     reject(errorMessage);
                 },
                 payload,
@@ -103,10 +109,16 @@ export function AddEventModal({ onClose, data }) {
         });
     };
 
-    const handleSave = async () => {
+const handleSave = async () => {
+    setErrorMessage(null);
+    try {
         await saveEvent();
         onClose();
-    };
+    } catch (error) {
+        console.log('Error saving event:', error);
+        setErrorMessage('An error occured, please try again');
+    }
+};
 
     const onColorPick = (color) => {
         const nextColor = data.normalizeHexColor(color.hex);
@@ -135,7 +147,13 @@ export function AddEventModal({ onClose, data }) {
     };
 
     return (
-        <BaseModal visible={true} title="Add Event" closeLabel="Save" onClose={onClose} onConfirm={handleSave}>
+        <BaseModal
+            visible={true}
+            title="Add Event"
+            closeLabel="Save"
+            onClose={onClose}
+            onConfirm={handleSave}
+        >
             <View>
                 <View style={addEventStyles.inputRow}>
                     <TextInput
@@ -177,6 +195,15 @@ export function AddEventModal({ onClose, data }) {
                     </ColorPicker>
                 </View>
             </View>
+            <Snackbar
+                visible={Boolean(errorMessage)}
+                onDismiss={() => setErrorMessage(null)}
+                duration={4000}
+                wrapperStyle={addEventStyles.snackbarWrapper}
+                testID="add-event-error-toast"
+            >
+                {errorMessage}
+            </Snackbar>
         </BaseModal>
     );
 }

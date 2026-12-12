@@ -10,6 +10,7 @@ const BASE_URL =
    Platform.OS === 'web' || !expoHost
       ? configuredBaseUrl
       : `${Constants.expoConfig?.extra?.BACKEND_BASE_URL?.replace('localhost', expoHost)}`;
+export { BASE_URL };
 export const AXIOS_METHODS = {
    'GET': 'GET',
    'POST': 'POST',
@@ -25,8 +26,6 @@ export function setApiToken(newToken) {
 }
 
 export function doApiCall(method, uri, onSuccess, onFailure = false, data = undefined, contentType = 'application/json') {
-   console.log(`Making API call: ${method} ${BASE_URL}${uri}`);
-   
    axios({
       method,
       url: `${BASE_URL}${uri}`,
@@ -35,8 +34,6 @@ export function doApiCall(method, uri, onSuccess, onFailure = false, data = unde
    }).then(res => {
       onSuccess(res.data)
    }).catch(err => {
-      console.log(err);
-      
       if (onFailure === false) {
          return
       }
@@ -54,10 +51,7 @@ export function useApi(method, uri, postData = undefined, deps = []) {
    const postDataRef = useRef(postData)
    postDataRef.current = postData
    const serializedPostData = JSON.stringify(postData)
-   console.log("useApi called with: ", { method, uri, postData, deps });
    const apiCallCallback = useCallback((apiPostData) => {
-      console.log("asd"); 
-      
       setLoading(true)
       doApiCall(method, uri, (responseData) => {         
          setData(responseData)

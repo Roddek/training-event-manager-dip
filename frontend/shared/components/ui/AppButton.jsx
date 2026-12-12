@@ -1,21 +1,18 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Button as PaperButton } from 'react-native-paper';
 import { Colors } from '@/shared/constants/theme';
 
 const buttonStyles = StyleSheet.create({
   button: {
-    height: 44,
-    paddingHorizontal: 12,
     borderRadius: 10,
-    backgroundColor: Colors.buttonPrimary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pressed: {
-    opacity: 0.85,
   },
   disabled: {
     opacity: 0.6,
+  },
+  content: {
+    height: 44,
+    paddingHorizontal: 12,
   },
   text: {
     color: Colors.white,
@@ -32,20 +29,27 @@ export function AppButton({
   textStyle,
   accessibilityLabel,
 }) {
+  const resolvedStyle = StyleSheet.flatten(style);
+
   return (
-    <Pressable
-      accessibilityRole="button"
+    <PaperButton
+      mode="contained"
+      compact
+      uppercase={false}
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [
+      buttonColor={Colors.buttonPrimary}
+      textColor={Colors.white}
+      style={[
         buttonStyles.button,
-        pressed && !disabled && buttonStyles.pressed,
         disabled && buttonStyles.disabled,
         style,
       ]}
+      contentStyle={[buttonStyles.content, { height: resolvedStyle?.height ?? 44 }]}
+      labelStyle={[buttonStyles.text, textStyle]}
     >
-      <Text style={[buttonStyles.text, textStyle]}>{label}</Text>
-    </Pressable>
+      {label}
+    </PaperButton>
   );
 }

@@ -1,3 +1,13 @@
+const DOUBLE_FIELDS = [
+    'height',
+    'weight',
+    'currentBodyFatPct',
+    'activityLevel',
+    'dailyCalorieIntake',
+    'wrist',
+    'ankle',
+];
+
 function GetUser({ models }) {
     return async function getUser(req, res) {
         const user = await models.User.findOne().sort({ _id: 1 });
@@ -6,20 +16,23 @@ function GetUser({ models }) {
             return {}
         }
 
-        return {
+        const profile = {
             age: user.age,
-            height: user.height,
-            weight: user.weight,
             experienceLevel: user.experienceLevel,
-            currentBodyFatPct: user.currentBodyFatPct,
-            activityLevel: user.activityLevel,
-            dailyCalorieIntake: user.dailyCalorieIntake,
             isMale: user.isMale,
-            wrist: user.wrist,
-            ankle: user.ankle,
-            targetWeight: user.targetWeight,
-            targetBodyFatPct: user.targetBodyFatPct,
         };
+
+        for (const field of DOUBLE_FIELDS) {
+            if (user[field] !== undefined && user[field] !== null) {
+                const value = Number(user[field]);
+                if (!Number.isFinite(value)) {
+                    throw new Error(`User profile field "${field}" is not a finite number`);
+                }
+                profile[field] = value;
+            }
+        }
+
+        return profile;
     };
 }
 
