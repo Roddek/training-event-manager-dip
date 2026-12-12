@@ -65,11 +65,11 @@ function EditTrack({ models }) {
                 initialBodyFatPct !== undefined &&
                 track.initialBodyFatPct !== null &&
                 track.initialBodyFatPct !== undefined &&
-                initialBodyFatPct !== track.initialBodyFatPct
+                initialBodyFatPct !== Number(track.initialBodyFatPct)
             ) {
                 throw new ValidationError('Initial body-fat percentage can only be set once');
             }
-            if (hasInitialWeight && initialWeight !== track.initialWeight) {
+            if (hasInitialWeight && initialWeight !== Number(track.initialWeight)) {
                 throw new ValidationError('Initial body weight can only be set once');
             }
             if (!hasInitialWeight && (!Number.isFinite(initialWeight) || initialWeight <= 0)) {
@@ -100,6 +100,8 @@ function EditTrack({ models }) {
         }
 
         const { initialWeight, initialBodyFatPct, startDate } = data;
+        const hasInitialWeight =
+            track.initialWeight !== null && track.initialWeight !== undefined;
         if (
             initialBodyFatPct !== undefined &&
             (!Number.isFinite(initialBodyFatPct) ||
@@ -112,20 +114,19 @@ function EditTrack({ models }) {
             initialBodyFatPct !== undefined &&
             track.initialBodyFatPct !== null &&
             track.initialBodyFatPct !== undefined &&
-            initialBodyFatPct !== track.initialBodyFatPct
+            initialBodyFatPct !== Number(track.initialBodyFatPct)
         ) {
             throw new ValidationError('Initial body-fat percentage can only be set once');
         }
         if (
             initialWeight !== undefined &&
-            (track.initialWeight !== null && track.initialWeight !== undefined
-                ? initialWeight !== track.initialWeight
-                : false)
+            hasInitialWeight &&
+            initialWeight !== Number(track.initialWeight)
         ) {
             throw new ValidationError('Initial weight can only be set once');
         }
         if (
-            !Number.isFinite(track.initialWeight) &&
+            !hasInitialWeight &&
             initialWeight !== undefined &&
             (!Number.isFinite(initialWeight) || initialWeight <= 0)
         ) {
@@ -134,7 +135,7 @@ function EditTrack({ models }) {
 
         if (
             initialWeight !== undefined &&
-            (track.initialWeight === null || track.initialWeight === undefined)
+            !hasInitialWeight
         ) {
             const parsedStartDate = startDate ? new Date(startDate) : new Date();
             if (Number.isNaN(parsedStartDate.getTime())) {

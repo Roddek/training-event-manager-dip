@@ -1,4 +1,5 @@
 const EditTrack = require('../../../api/tracks/EditTrack');
+const mongoose = require('mongoose');
 
 function trackModel(track) {
     return { Track: { findById: jest.fn().mockResolvedValue(track) } };
@@ -69,6 +70,25 @@ describe('EditTrack', () => {
             data: { initialWeight: 75 },
         })).rejects.toMatchObject({ message: 'Initial body weight can only be set once' });
     });
+
+    test.each(['fat', 'muscle'])(
+        'accepts unchanged Mongoose Double initial values for %s tracks',
+        async (chartType) => {
+            const track = {
+                chartType,
+                initialWeight: new mongoose.Types.Double(80),
+                initialBodyFatPct: new mongoose.Types.Double(25),
+                startDate: new Date('2026-01-01T00:00:00.000Z'),
+                save: jest.fn().mockResolvedValue(),
+            };
+
+            await expect(EditTrack({ models: trackModel(track) })({
+                params: { trackId: 'track-1' },
+                data: { initialWeight: 80, initialBodyFatPct: 25 },
+            })).resolves.toEqual({ status: 'success' });
+            expect(track.save).toHaveBeenCalledTimes(1);
+        },
+    );
 
     test('rejects invalid initial body weight and dates for fat tracks', async () => {
         const track = {

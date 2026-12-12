@@ -15,8 +15,8 @@ test('loads persisted charts in persisted order with real event values', async (
     await expect(page.locator('.card').nth(1).locator('h2')).toContainText('Completed events');
     await expect(page.locator('.legend')).toContainText('Run: 2 (67%)');
     await expect(page.locator('.legend')).toContainText('Swim: 1 (33%)');
-    await expect(page.locator('.bar-item').filter({ hasText: 'Run' }).locator('b')).toHaveText('2');
-    await expect(page.locator('.bar-item').filter({ hasText: 'Swim' }).locator('b')).toHaveText('1');
+    await expect(page.locator('.bar-category').filter({ hasText: 'Run' }).locator('b')).toHaveText('2');
+    await expect(page.locator('.bar-category').filter({ hasText: 'Swim' }).locator('b')).toHaveText('1');
 });
 
 test('shows the empty state when no charts are selected', async ({ page }) => {

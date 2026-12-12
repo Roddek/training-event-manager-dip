@@ -64,7 +64,7 @@ test('refreshes a measurement chart after a mobile measurement is saved', async 
     expect(dashboard.charts[0].trackedDatas).toContainEqual(
         expect.objectContaining({ type: 'weight', value: 81.5 }),
     );
-    await expect(page.locator('.measurement-series-label')).toContainText('Weight');
+    await expect(page.getByRole('textbox', { name: 'Weight', exact: true })).toBeVisible();
     await expect(page.locator('.measurement-bar')).toHaveCount(1);
 });
 
@@ -85,9 +85,10 @@ test('renders measurement series with shared axes and matching trend lines', asy
 
     await page.goto('/');
     await expect(page.locator('.measurement-chart-svg')).toHaveCount(1);
-    await expect(page.locator('.measurement-series-label')).toHaveCount(2);
+    await expect(page.getByRole('textbox', { name: 'Body fat percentage', exact: true })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Muscle percentage', exact: true })).toBeVisible();
     await expect(page.locator('.measurement-bar')).toHaveCount(4);
-    await expect(page.locator('.measurement-grid-line')).toHaveCount(5);
+    await expect(page.locator('.measurement-grid-line')).toHaveCount(3);
     await expect(page.locator('.measurement-trend-line')).toHaveCount(4);
     const chartWidth = Number((await page.locator('.measurement-chart-svg').getAttribute('viewBox')).split(' ')[2]);
     const trendEnd = Number(await page.locator('.measurement-trend-line').last().getAttribute('x2'));
