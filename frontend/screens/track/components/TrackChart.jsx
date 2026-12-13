@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { LineChart, PieChart } from 'react-native-gifted-charts';
+import { LineChart, PieChart } from '@/shared/components/charts/giftedCharts';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { Colors, Fonts } from '@/shared/constants/theme';
 import { EventBarChart } from '@/shared/components/charts/EventBarChart';

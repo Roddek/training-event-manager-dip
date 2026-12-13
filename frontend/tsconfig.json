@@ -28,6 +28,8 @@
     "components/ThemedText.jsx",
     "components/themed-view.jsx",
     "hooks/use-color-scheme.web.js",
-    "hooks/use-theme-color.js"
+    "hooks/use-theme-color.js",
+    ".expo/types/**/*.ts",
+    "expo-env.d.ts"
   ]
 }
