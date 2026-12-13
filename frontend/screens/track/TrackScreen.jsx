@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { Snackbar } from 'react-native-paper';
 import { AXIOS_METHODS, BASE_URL, doApiCall, useApi } from '@/hooks/useApi';
 import { subscribeToDashboard } from '@/services/dashboardSocket';
 import { SwipeToDismiss } from '@/shared/components/ui/SwipeToDismiss';
@@ -23,6 +24,9 @@ export default function TrackScreen() {
     const [userRaw, , userRequestError, refreshUser] = useApi(AXIOS_METHODS.GET, '/user');
     const [tracks, setTracks] = useState([]);
     const [userProfile, setUserProfile] = useState(null);
+    const [snackbarMessage, setSnackbarMessage] = useState(null);
+    const showError = (title, message) =>
+        setSnackbarMessage(message ? `${title}: ${message}` : title);
     const [muscleError, setMuscleError] = useState(null);
     const [muscleMonths, setMuscleMonths] = useState(12);
     const [fatError, setFatError] = useState(null);
@@ -149,7 +153,15 @@ export default function TrackScreen() {
             bodyFat < 0 ||
             bodyFat >= 100
         ) {
-            Alert.alert('Unable to create chart', 'Add a valid weight and body-fat percentage to your profile.');
+            showError('Unable to create chart', 'Add a valid weight and body-fat percentage to your profile.');
+            return;
+        }
+
+        if (!(Number(userProfile?.wrist) > 0) || !(Number(userProfile?.ankle) > 0)) {
+            showError(
+                'Missing wrist or ankle measurement',
+                'The muscle gain prediction needs your wrist and ankle measurements. Please add them on the Profile screen.',
+            );
             return;
         }
 
@@ -158,7 +170,7 @@ export default function TrackScreen() {
             `/track/${track.id}`,
             () => refreshTracks(),
             (errorMessage) =>
-                Alert.alert('Unable to create chart', errorMessage || 'Please try again.'),
+                showError('Unable to create chart', errorMessage || 'Please try again.'),
             buildBodyCompositionTrackUpdate(weight, bodyFat),
         );
     };
@@ -175,7 +187,7 @@ export default function TrackScreen() {
             bodyFat <= 0 ||
             bodyFat >= 100
         ) {
-            Alert.alert('Unable to create chart', 'Add a valid weight and body-fat percentage to your profile.');
+            showError('Unable to create chart', 'Add a valid weight and body-fat percentage to your profile.');
             return;
         }
 
@@ -184,7 +196,7 @@ export default function TrackScreen() {
             `/track/${track.id}`,
             () => refreshTracks(),
             (errorMessage) =>
-                Alert.alert('Unable to create chart', errorMessage || 'Please try again.'),
+                showError('Unable to create chart', errorMessage || 'Please try again.'),
             buildBodyCompositionTrackUpdate(weight, bodyFat),
         );
     };
@@ -193,7 +205,7 @@ export default function TrackScreen() {
         const weight = Number(bodyWeight);
         const bodyFat = userProfile?.currentBodyFatPct;
         if (!Number.isFinite(weight) || weight <= 0 || !Number.isFinite(bodyFat)) {
-            Alert.alert('Unable to save body weight', 'Enter a valid current body weight.');
+            showError('Unable to save body weight', 'Enter a valid current body weight.');
             return;
         }
         doApiCall(
@@ -201,7 +213,7 @@ export default function TrackScreen() {
             `/track/${track.id}/data`,
             () => refreshTracks(),
             (errorMessage) =>
-                Alert.alert('Unable to save body weight', errorMessage || 'Please try again.'),
+                showError('Unable to save body weight', errorMessage || 'Please try again.'),
             { type: 'lbm', value: calculateCurrentLeanBodyMass(weight, bodyFat), date: new Date().toISOString() },
         );
     };
@@ -210,7 +222,7 @@ export default function TrackScreen() {
         const weight = Number(bodyWeight);
         const bodyFat = userProfile?.currentBodyFatPct;
         if (!Number.isFinite(weight) || weight <= 0 || !Number.isFinite(bodyFat)) {
-            Alert.alert('Unable to save body weight', 'Enter a valid current body weight.');
+            showError('Unable to save body weight', 'Enter a valid current body weight.');
             return;
         }
         doApiCall(
@@ -218,7 +230,7 @@ export default function TrackScreen() {
             `/track/${track.id}/data`,
             () => refreshTracks(),
             (errorMessage) =>
-                Alert.alert('Unable to save body weight', errorMessage || 'Please try again.'),
+                showError('Unable to save body weight', errorMessage || 'Please try again.'),
             { type: 'fatMass', value: weight * (bodyFat / 100), date: new Date().toISOString() },
         );
     };
@@ -229,7 +241,7 @@ export default function TrackScreen() {
             `/track/${track.id}/data/${trackedLBMId}`,
             () => refreshTracks(),
             (errorMessage) =>
-                Alert.alert('Unable to revert body weight', errorMessage || 'Please try again.'),
+                showError('Unable to revert body weight', errorMessage || 'Please try again.'),
         );
     };
 
@@ -239,7 +251,7 @@ export default function TrackScreen() {
             `/track/${track.id}/data/${trackedFatMassId}`,
             () => refreshTracks(),
             (errorMessage) =>
-                Alert.alert('Unable to revert body weight', errorMessage || 'Please try again.'),
+                showError('Unable to revert body weight', errorMessage || 'Please try again.'),
         );
     };
 
@@ -256,7 +268,7 @@ export default function TrackScreen() {
                 }
             },
             (errorMessage) =>
-                Alert.alert('Unable to add chart', errorMessage || 'Please try again.'),
+                showError('Unable to add chart', errorMessage || 'Please try again.'),
             {
                 chartType,
                 ...(['muscle', 'fat'].includes(chartType) &&
@@ -284,7 +296,7 @@ export default function TrackScreen() {
                         '/user',
                         () => {},
                         (errorMessage) =>
-                            Alert.alert(
+                            showError(
                                 'Unable to update profile',
                                 errorMessage || 'Please try again.',
                             ),
@@ -294,7 +306,7 @@ export default function TrackScreen() {
                 onSaved?.();
             },
             (errorMessage) =>
-                Alert.alert('Unable to save measurement', errorMessage || 'Please try again.'),
+                showError('Unable to save measurement', errorMessage || 'Please try again.'),
             {
                 measurementType: measurement.type,
                 value: measurement.value,
@@ -309,7 +321,7 @@ export default function TrackScreen() {
             `/track/${track.id}`,
             () => refreshTracks(),
             (errorMessage) =>
-                Alert.alert('Unable to save chart color', errorMessage || 'Please try again.'),
+                showError('Unable to save chart color', errorMessage || 'Please try again.'),
             { measurementType, color },
         );
     };
@@ -321,7 +333,7 @@ export default function TrackScreen() {
             `/track/${trackId}`,
             () => refreshTracks(),
             (errorMessage) => {
-                Alert.alert('Unable to delete chart', errorMessage || 'Please try again.');
+                showError('Unable to delete chart', errorMessage || 'Please try again.');
                 refreshTracks();
             },
         );
@@ -334,7 +346,7 @@ export default function TrackScreen() {
             selected ? `/dashboard/charts/${trackId}` : '/dashboard/charts',
             () => refreshDashboard(),
             (errorMessage) =>
-                Alert.alert(
+                showError(
                     'Unable to update dashboard',
                     errorMessage || 'Please try again.',
                 ),
@@ -504,6 +516,15 @@ export default function TrackScreen() {
                 onSelect={(option) => selectChart(option.key)}
                 accessibilityLabel="Open chart options"
             />
+            <Snackbar
+                visible={Boolean(snackbarMessage)}
+                onDismiss={() => setSnackbarMessage(null)}
+                duration={4000}
+                wrapperStyle={styles.snackbarWrapper}
+                style={styles.snackbarError}
+            >
+                {snackbarMessage}
+            </Snackbar>
         </View>
     );
 }

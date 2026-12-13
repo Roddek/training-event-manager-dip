@@ -4,6 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "start": "node index.js",
     "test": "jest",
     "migrate:series-dashboard": "node scripts/migrateSeriesDashboard.js",
     "migrate:mongoose-schema": "node scripts/migrateMongooseSchema.js",

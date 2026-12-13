@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { BarChart } from 'react-native-gifted-charts';
+import { BarChart } from '@/shared/components/charts/giftedCharts';
 import { Colors, Fonts } from '@/shared/constants/theme';
 
 const Y_AXIS_LABEL_WIDTH = 35;

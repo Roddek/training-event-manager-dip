@@ -345,4 +345,12 @@ export const styles = StyleSheet.create({
         shadowRadius: 8,
         width: 60,
     },
+    snackbarWrapper: {
+        bottom: 0,
+        left: 0,
+        right: 0,
+    },
+    snackbarError: {
+        backgroundColor: '#b91c1c',
+    },
 });
