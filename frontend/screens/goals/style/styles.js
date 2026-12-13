@@ -155,4 +155,12 @@ export const style = {
         fontSize: 13,
         marginBottom: 12,
     },
+    snackbarWrapper: {
+        bottom: 0,
+        left: 0,
+        right: 0,
+    },
+    snackbarError: {
+        backgroundColor: '#b91c1c',
+    },
 };

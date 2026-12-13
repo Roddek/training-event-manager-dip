@@ -1,4 +1,5 @@
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Snackbar } from 'react-native-paper';
 import { MODALS, useModals } from '@/hooks/useModal';
 import { AXIOS_METHODS, doApiCall, useApi } from '@/hooks/useApi';
 import { useEffect, useState } from 'react';
@@ -23,6 +24,7 @@ const formatMetric = (value) => {
 
 export default function GoalsScreen() {
     const { showModal } = useModals();
+    const [snackbarMessage, setSnackbarMessage] = useState(null);
     const [goals, , goalsError, refreshGoals] = useApi(AXIOS_METHODS.GET, '/goal');
     const [userRaw, , userError] = useApi(AXIOS_METHODS.GET, '/user');
     const [goalsList, setGoalsList] = useState(() =>
@@ -90,7 +92,7 @@ export default function GoalsScreen() {
         }
 
         if (!goal?.type) {
-            Alert.alert('Missing goal type', 'Please select a goal type.');
+            setSnackbarMessage('Please select a goal type.');
             return;
         }
 
@@ -107,32 +109,36 @@ export default function GoalsScreen() {
 
         if (goal.type === 'WEIGHT_LOSS' || goal.type === 'MUSCLE_GAIN') {
             if (!goal?.targetDate) {
-                Alert.alert('Missing target date', 'Please select a target date.');
+                setSnackbarMessage('Please select a target date.');
                 return;
             }
         }
 
         if (goal.type === 'WEIGHT_LOSS' || goal.type === 'MUSCLE_GAIN' || goal.type === 'ONE_RM') {
             if (!Number.isFinite(currentValueNum) || currentValueNum <= 0) {
-                Alert.alert('Missing current value', 'Please enter a valid current value.');
+                setSnackbarMessage('Please enter a valid current value.');
                 return;
             }
             if (!Number.isFinite(targetValueNum) || targetValueNum <= 0) {
-                Alert.alert('Missing target value', 'Please enter a valid goal value.');
+                setSnackbarMessage('Please enter a valid goal value.');
                 return;
             }
         }
 
         if (goal.type === 'MUSCLE_GAIN') {
+            if (!(Number(profile?.wrist) > 0) || !(Number(profile?.ankle) > 0)) {
+                setSnackbarMessage('Please add wrist and ankle measurements on the Profile screen.');
+                return;
+            }
             if (!Number.isFinite(targetValue2Num) || targetValue2Num <= 0) {
-                Alert.alert('Missing target value 2', 'Please enter a valid second target value.');
+                setSnackbarMessage('Please enter a valid second target value.');
                 return;
             }
         }
 
         if (goal.type === 'BMI') {
             if (!Number.isFinite(currentValueNum) || currentValueNum <= 0) {
-                Alert.alert('Missing weight', 'Please enter your weight.');
+                setSnackbarMessage('Please enter your weight.');
                 return;
             }
         }
@@ -221,6 +227,15 @@ export default function GoalsScreen() {
     />
 ))}
             </View>
+            <Snackbar
+                visible={Boolean(snackbarMessage)}
+                onDismiss={() => setSnackbarMessage(null)}
+                duration={4000}
+                wrapperStyle={style.snackbarWrapper}
+                style={style.snackbarError}
+            >
+                {snackbarMessage}
+            </Snackbar>
         </View>
     );
 }
