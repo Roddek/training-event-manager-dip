@@ -1,5 +1,7 @@
 const getOrCreateTrackDataSeries = require('../dashboard/utils/getOrCreateTrackDataSeries');
 const publishDashboardUpdate = require('../dashboard/utils/publishDashboardUpdate');
+const { ValidationError } = require('../../common/errors');
+const { TRACKED_DATA_TYPES } = require('../../models/TrackedData');
 
 function AddTrackedData({ models }) {
     return async function addTrackedData({
@@ -7,8 +9,6 @@ function AddTrackedData({ models }) {
         data: { type, value, date },
         req,
     }) {
-        const { ValidationError } = require('../../common/errors');
-        const { TRACKED_DATA_TYPES } = require('../../models/TrackedData');
         const track = await models.Track.findById(trackId);
         const parsedDate = date ? new Date(date) : new Date();
 

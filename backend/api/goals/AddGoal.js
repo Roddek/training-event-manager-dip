@@ -1,10 +1,10 @@
+const { ValidationError } = require('../../common/errors');
+const { isSupportedGoalType } = require('../../common/goalTypes');
+
 function AddGoal({ models }) {
     return async function addGoal({
         data: { type, targetValue, targetValue2, targetDate, currentValue },
     }) {
-        const { ValidationError } = require('../../common/errors');
-
-        const { isSupportedGoalType } = require('../../common/goalTypes');
 
         if (!isSupportedGoalType(type)) {
             throw new ValidationError('Unsupported goal type');

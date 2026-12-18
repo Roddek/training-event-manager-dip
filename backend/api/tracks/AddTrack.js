@@ -1,10 +1,10 @@
 const TRACK_TYPES = ['bar', 'pie', 'muscle', 'fat', 'measurement'];
+const { ValidationError } = require('../../common/errors');
 
 function AddTrack({ models }) {
     return async function addTrack({
         data: { chartType, initialWeight, initialBodyFatPct },
     }) {
-        const { ValidationError } = require('../../common/errors');
 
         if (!TRACK_TYPES.includes(chartType)) {
             throw new ValidationError('Unsupported track chart type');

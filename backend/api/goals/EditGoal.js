@@ -1,8 +1,8 @@
+const { ValidationError } = require('../../common/errors');
+const { isSupportedGoalType } = require('../../common/goalTypes');
+
 function EditGoal({ models }) {
     return async function editGoal({ params: { goalId }, data }) {
-        const { ValidationError } = require('../../common/errors');
-        
-        const { isSupportedGoalType } = require('../../common/goalTypes');
 
         if (typeof data?.type !== 'undefined') {
             if (!isSupportedGoalType(data.type)) {

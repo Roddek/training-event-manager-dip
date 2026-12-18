@@ -1,10 +1,10 @@
 const { TRACKED_DATA_TYPES } = require('../../models/TrackedData');
 const getOrCreateTrackDataSeries = require('../dashboard/utils/getOrCreateTrackDataSeries');
 const publishDashboardUpdate = require('../dashboard/utils/publishDashboardUpdate');
+const { ValidationError } = require('../../common/errors');
 
 function EditTrack({ models }) {
     return async function editTrack({ params: { trackId }, data, req }) {
-        const { ValidationError } = require('../../common/errors');
         const track = await models.Track.findById(trackId);
 
         if (!track) {
